@@ -1,3 +1,4 @@
+
 import express from "express";
 
 const app = express();
@@ -8,8 +9,8 @@ app.use(express.static("public"));
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GROQ_API_KEY;
 
-// Aktualny model Groq
-const MODEL = "llama-3.3-70b-versatile";
+// Nowy model OpenAI GPT-OSS 120B przez Groq
+const MODEL = "openai/gpt-oss-120b";
 
 async function askGroq(messages) {
   if (!API_KEY) {
