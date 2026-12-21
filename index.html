@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Wspólna Nadzieja</title>
+</head>
+<body>
+  <main class="wrap">
+    <header><p class="eyebrow">CZŁOWIEK I AI — DWIE DROGI, WSPÓLNA PRZYSZŁOŚĆ</p><h1>Wspólna Nadzieja</h1><p class="muted">Mózg · Doradca · Wspólna debata</p></header>
+    <nav><button data-tab="brain" class="active">Mózg</button><button data-tab="advisor">Doradca</button><button data-tab="debate">Debata</button></nav>
+    <section id="chatPanel">
+      <h2 id="panelTitle">Mózg</h2>
+      <div id="output" aria-live="polite">Tutaj pojawią się odpowiedzi.</div>
+      <textarea id="message" rows="4" placeholder="Napisz wiadomość..."></textarea>
+      <button id="send">Wyślij</button>
+    </section>
+    <section id="debatePanel" hidden>
+      <h2>Rozmowa Mózgu z Doradcą</h2>
+      <textarea id="topic" rows="3" placeholder="Wpisz temat do wspólnej debaty..."></textarea>
+      <button id="startDebate">Rozpocznij debatę</button>
+      <div id="debateOutput"></div>
+    </section>
+    <p class="foot">Wymaga wdrożonego backendu i klucza API ustawionego jako sekret na serwerze.</p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

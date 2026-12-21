@@ -1,0 +1,4 @@
+STATUS: starter przygotowany, nie wdrożony.
+Nie zawiera klucza API.
+Nie jest jeszcze połączony z działającym modelem AI.
+Mózg i Doradca to dwie role konfigurowane osobnymi instrukcjami systemowymi.

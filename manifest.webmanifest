@@ -1,0 +1,8 @@
+{
+  "name": "Wspólna Nadzieja",
+  "short_name": "Nadzieja",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#111827"
+}

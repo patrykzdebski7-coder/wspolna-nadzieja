@@ -1,0 +1,10 @@
+{
+  "name": "wspolna-nadzieja-1-2",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
