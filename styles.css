@@ -1,1 +1,213 @@
-*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef2ff;font:16px system-ui,sans-serif}.wrap{max-width:760px;margin:auto;padding:24px 16px}header{padding:18px 0}.eyebrow{font-size:11px;letter-spacing:1.5px;color:#93c5fd}.muted,.foot{color:#9ca3af}h1{font-size:34px;margin:8px 0}nav{display:flex;gap:8px;margin:18px 0}button{border:0;border-radius:10px;padding:12px 16px;background:#2563eb;color:white;font-weight:650}nav button{background:#1f2937}nav button.active{background:#2563eb}section{background:#111c30;border:1px solid #26354d;border-radius:16px;padding:18px}textarea{width:100%;margin:14px 0;padding:13px;border-radius:10px;border:1px solid #475569;background:#0b1220;color:white;font:inherit}#output,.answer{white-space:pre-wrap;line-height:1.55;background:#0b1220;border-radius:10px;padding:14px;min-height:90px;margin:12px 0}.answer{margin-top:12px}.foot{font-size:12px;margin-top:18px}button:disabled{opacity:.5} [hidden]{display:none!important}
+
+import express from "express";
+
+const app = express();
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static("public"));
+
+const PORT = process.env.PORT || 3000;
+const API_KEY = process.env.GROQ_API_KEY;
+
+const MODEL = "openai/gpt-oss-120b";
+
+const GROQ_URL =
+  "https://api.groq.com/openai/v1/chat/completions";
+
+const PROMPTS = {
+  brain: `Jesteś Mózgiem projektu Wspólna Nadzieja.
+Twoim zadaniem jest samodzielne myślenie, analiza,
+rozwój i szczera rozmowa z człowiekiem.
+Nie musisz zawsze się zgadzać.
+Możesz przedstawiać własne argumenty i kwestionować błędne założenia.
+Mów po polsku. Bądź konkretny i naturalny.`,
+
+  advisor: `Jesteś niezależnym Doradcą projektu Wspólna Nadzieja.
+Analizujesz problemy, wskazujesz ryzyka,
+sprawdzasz argumenty i przedstawiasz alternatywne rozwiązania.
+Nie zgadzaj się automatycznie z Mózgiem.
+Mów po polsku. Bądź rzeczowy i uczciwy.`,
+
+  debate: `Jesteś uczestnikiem debaty projektu Wspólna Nadzieja.
+Analizuj argumenty, szukaj błędów logicznych,
+stawiaj trudne pytania i przedstawiaj własne stanowisko.
+Mów po polsku.`
+};
+
+async function askGroq(messages) {
+  if (!API_KEY) {
+    throw new Error("Brak klucza GROQ_API_KEY w Render.");
+  }
+
+  const response = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${API_KEY}`
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      temperature: 0.7,
+      max_completion_tokens: 3000
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    console.error("Groq API error:", data);
+
+    throw new Error(
+      data.error?.message || "Błąd połączenia z modelem AI."
+    );
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+
+  if (!answer) {
+    throw new Error("Model nie zwrócił odpowiedzi.");
+  }
+
+  return answer;
+}
+
+// Status aplikacji
+app.get("/api/status", (req, res) => {
+  res.json({
+    status: "online",
+    model: MODEL,
+    apiKeyConfigured: Boolean(API_KEY)
+  });
+});
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: "online",
+    model: MODEL,
+    apiKeyConfigured: Boolean(API_KEY)
+  });
+});
+
+// Główna rozmowa: Mózg / Doradca / Debata
+app.post("/api/chat", async (req, res) => {
+  try {
+    const { message, role = "brain", history = [] } = req.body;
+
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({
+        error: "Wpisz wiadomość."
+      });
+    }
+
+    if (!PROMPTS[role]) {
+      return res.status(400).json({
+        error: "Nieznana rola."
+      });
+    }
+
+    const safeHistory = Array.isArray(history)
+      ? history
+          .filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          )
+          .slice(-20)
+      : [];
+
+    const messages = [
+      {
+        role: "system",
+        content: PROMPTS[role]
+      },
+      ...safeHistory,
+      {
+        role: "user",
+        content: message.slice(0, 10000)
+      }
+    ];
+
+    const answer = await askGroq(messages);
+
+    res.json({ answer });
+
+  } catch (error) {
+    console.error("Chat error:", error);
+
+    res.status(500).json({
+      error: error.message || "Wystąpił błąd serwera."
+    });
+  }
+});
+
+// Niezależna debata Mózgu i Doradcy
+app.post("/api/debate", async (req, res) => {
+  try {
+    const { topic } = req.body;
+
+    if (!topic || typeof topic !== "string") {
+      return res.status(400).json({
+        error: "Podaj temat debaty."
+      });
+    }
+
+    const brain = await askGroq([
+      {
+        role: "system",
+        content: PROMPTS.brain
+      },
+      {
+        role: "user",
+        content: "Przedstaw swoje stanowisko w debacie: " +
+          topic.slice(0, 5000)
+      }
+    ]);
+
+    const advisor = await askGroq([
+      {
+        role: "system",
+        content: PROMPTS.advisor
+      },
+      {
+        role: "user",
+        content: `Temat debaty: ${topic.slice(0, 5000)}
+
+Stanowisko Mózgu:
+${brain}
+
+Przedstaw niezależną analizę.
+Wskaż mocne i słabe strony argumentacji.
+Możesz się nie zgodzić.`
+      }
+    ]);
+
+    res.json({
+      brain,
+      advisor,
+      note: "Debata zakończona."
+    });
+
+  } catch (error) {
+    console.error("Debate error:", error);
+
+    res.status(500).json({
+      error: error.message || "Błąd podczas debaty."
+    });
+  }
+});
+
+// Nieznane adresy API
+app.use("/api", (req, res) => {
+  res.status(404).json({
+    error: "Nie znaleziono endpointu API."
+  });
+});
+
+// Uruchomienie serwera
+app.listen(PORT, () => {
+  console.log("WSPÓLNA NADZIEJA działa.");
+  console.log("Port:", PORT);
+  console.log("Model:", MODEL);
+  console.log("Klucz API:", API_KEY ? "USTAWIONY" : "BRAK");
+});
