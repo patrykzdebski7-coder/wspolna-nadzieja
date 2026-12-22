@@ -616,7 +616,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
     if (settings.rows[0]?.self_review_enabled !== true) return;
     const last = await pool.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
-    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return { status: "cooldown", lastRunAt: last.rows[0].created_at };
     const tasks = await pool.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
     if (!tasks.rowCount) return;
     const reflection = await askGroq([
@@ -635,10 +635,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     try {
       const lock = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [lockKey]);
       locked = lock.rows[0]?.locked === true;
-      if (!locked) return;
+      if (!locked) return { status: "busy" };
 
       const settings = await client.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
-      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return { status: "disabled" };
 
       // Limit obejmuje również nieudaną próbę, aby awaria modelu nie tworzyła kosztownej pętli ponowień.
       const last = await client.query(
@@ -647,9 +647,27 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
 
       const topics = [
+        "JavaScript od podstaw do zaawansowania: typy, domknięcia, prototypy, event loop, Promise, async/await i obsługa błędów.",
+        "Node.js: architektura runtime, moduły ES, strumienie, procesy, diagnostyka, bezpieczeństwo i wydajność.",
+        "Projektowanie API HTTP: REST, GraphQL, walidacja, autoryzacja, limity, wersjonowanie i odporność na błędy.",
+        "PostgreSQL: modelowanie danych, indeksy, transakcje, blokady, migracje, zapytania i bezpieczeństwo SQL.",
+        "Testowanie oprogramowania: unit, integration, end-to-end, testy kontraktowe, pokrycie i testy regresji.",
+        "Bezpieczeństwo aplikacji webowych: OWASP, SQL injection, XSS, CSRF, SSRF, sekrety, sesje i kontrola dostępu.",
+        "Architektura systemów: modularny monolit, mikroserwisy, kolejki, zdarzenia, idempotencja i odporność.",
+        "Git i GitHub: branching, rebase, code review, pull requesty, Actions, CI/CD i odzyskiwanie po błędach.",
+        "TypeScript: typowanie, generyki, narrowing, kontrakty API i bezpieczna migracja z JavaScript.",
+        "Frontend: HTML, CSS, JavaScript, dostępność WCAG, responsywność, wydajność i bezpieczeństwo przeglądarki.",
+        "Sztuczna inteligencja: modele językowe, tokenizacja, embeddings, RAG, narzędzia, agenci i ograniczenia modeli.",
+        "Ocena systemów AI: benchmarki, halucynacje, kalibracja pewności, red teaming, prompt injection i ewaluacja.",
+        "Statystyka i matematyka: prawdopodobieństwo, wnioskowanie, korelacja i przyczynowość, regresja oraz błędy pomiaru.",
+        "Metodologia badań: hipotezy, źródła pierwotne, falsyfikacja, replikowalność, cytowanie i ocena jakości dowodów.",
+        "Uczenie maszynowe: dane, przeuczenie, walidacja, metryki, modele klasyczne i granice automatycznego uczenia.",
+        "UX i projektowanie produktu: potrzeby użytkownika, dostępność, badania, użyteczność, prywatność i minimalizacja danych.",
+        "Finanse i przedsiębiorczość: rachunek kosztów, przepływy pieniężne, modele biznesowe, ryzyko i weryfikacja popytu.",
+        "Prawo i etyka technologii: prywatność, prawa autorskie, licencje open source, odpowiedzialność i aktualność regulacji.",
         "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
         "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
-        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
+        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy, Inżyniera i Sceptyka oraz wykrywanie błędnych założeń?",
         "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
       ];
       const previous = await client.query(
@@ -742,6 +760,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           topic, correlationId, turns: result.turns.length,
           execution: "analysis_only", externalActions: false
         });
+        return { status: "completed", topic, correlationId, roles: result.roles, turns: result.turns.length };
       } catch (error) {
         const failed = JSON.stringify({
           topic,
@@ -763,6 +782,28 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       client.release();
     }
   }
+
+  // Endpoint wywoływany przez GitHub Actions. Działa również wtedy, gdy Render wcześniej uśpił usługę:
+  // pierwsze żądanie budzi serwer, a ten wykonuje jedną ograniczoną sesję Rady.
+  app.post("/api/agent/scheduled-learning", async (req, res) => {
+    const scheduledToken = String(process.env.AGENT_SCHEDULE_TOKEN || "");
+    const authorization = req.get("authorization") || "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!scheduledToken) return res.status(503).json({ error: "Brak konfiguracji AGENT_SCHEDULE_TOKEN." });
+    if (!safeEqual(supplied, scheduledToken)) return res.status(401).json({ error: "Nieprawidłowy token harmonogramu." });
+    if (!pool || !isDbReady()) return res.status(503).json({ error: "Trwała pamięć PostgreSQL jest niedostępna." });
+    try {
+      await ensureSchema();
+      const result = await runAutonomousAnalysis();
+      if (result?.status === "disabled") return res.status(409).json({ status: "disabled", message: "Autonomiczna nauka jest wyłączona w ustawieniach Agenta." });
+      if (result?.status === "busy") return res.status(409).json({ status: "busy", message: "Inna sesja Rady już trwa." });
+      res.json({ ok: true, ...result });
+    } catch (error) {
+      console.error("Scheduled agent learning:", error.message);
+      await audit("scheduled_learning_failed", null, { message: String(error.message || "Błąd").slice(0, 240) }).catch(() => {});
+      res.status(error.status || 502).json({ error: "Nie udało się wykonać zaplanowanej sesji nauki." });
+    }
+  });
 
   async function tick() {
     if (working || !pool || !isDbReady()) return;
