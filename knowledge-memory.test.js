@@ -17,6 +17,8 @@ test("accepts a bounded claim and normalizes HTTP(S) evidence", () => {
 test("rejects malformed claims, confidence and unsafe source URLs", () => {
   assert.equal(validateKnowledgeClaimInput({ claim: "short" }).ok, false);
   assert.equal(validateKnowledgeClaimInput({ claim: "A sufficiently long claim", confidenceEstimate: 1.1 }).ok, false);
+  assert.equal(validateKnowledgeClaimInput({ claim: "A sufficiently long claim", supersedesId: -1 }).ok, false);
+  assert.equal(validateKnowledgeClaimInput({ claim: "A sufficiently long claim", supersedesId: 12 }).value.supersedesId, 12);
   assert.equal(validateKnowledgeClaimInput({ claim: "A sufficiently long claim", sources: [{ title: "x", url: "javascript:alert(1)" }] }).ok, false);
   assert.equal(validateKnowledgeClaimInput({ claim: "A sufficiently long claim", sources: Array(11).fill({ title: "x", url: "https://example.com" }) }).ok, false);
 });
