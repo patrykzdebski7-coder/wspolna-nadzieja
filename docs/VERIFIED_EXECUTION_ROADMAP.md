@@ -2,7 +2,7 @@
 
 **Stan na:** 2026-12-22  
 **Repozytorium:** `patrykzdebski7-coder/wspolna-nadzieja`  
-**Punkt odniesienia:** `main` — `f7389ee3cb7be2ac0ae42f9a7197e5318fa161e2`
+**Punkt odniesienia:** `main` — `56f4f0926e278fa78ec8285d198d43ee14c65eff`
 
 Ten dokument opisuje stan repozytorium i następne kroki. Testy CI nie dowodzą działania na produkcji.
 
@@ -25,9 +25,10 @@ Scalone PR-y:
 - **#65** — status/roadmapa po rejestrze wiedzy i API harmonogramu.
 - **#66** — mobilny panel właściciela do przeglądu twierdzeń, źródeł, statusów i historii; testy oraz build APK PASS.
 - **#67** — workflow Android publikuje GitHub Release tylko przy ręcznym `workflow_dispatch` na `main`.
+- **#70** — panel Rady Agentów, opcjonalna rozszerzona wymiana argumentów i trwałe wątki wiadomości `reply_to`.
 - Wcześniejszy PR #40 również jest w historii `main`.
 
-PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53 zamknięto jako zastąpione lub nieaktualne po sprawdzeniu diffów. PR #36 pozostaje otwarty jako osobny workflow, ale nie został scalony; endpoint jest już w main przez #64. Workflow nie jest aktywny, a sekretów nie konfigurowano.
+PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63 zamknięto jako zastąpione lub nieaktualne po sprawdzeniu diffów. PR #68 pozostaje otwarty jako osobny workflow; endpoint jest już w main przez #64. Workflow nie jest aktywny, a sekretów nie konfigurowano.
 
 ## 2. Kontrole i granice dowodów
 
@@ -35,6 +36,8 @@ PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53 zamknięto jako z
 - PR-y #46–#64, które zostały scalone, miały zaliczone wymagane testy przed scaleniem.
 - PR #66: `test`, `syntax-and-tests`, `build` PASS.
 - PR #67: `test`, `syntax-and-tests`, `build` PASS; `release` SKIPPED.
+- PR #70: `test`, `syntax-and-tests`, `build` PASS; `release` SKIPPED.
+- Po scaleniu #70: check-runs `audit-and-propose`, `test` i `build` nadal w toku.
 - Merge #66 uruchomił jeszcze poprzednią regułę publikacji i automatycznie utworzył debug Release `android-v1.0.233` z commita `48cd45dee6d2864c8f7bdf118a4b8fdde50f9feb`; nie był to deploy produkcji. Nowa reguła #67 wymaga ręcznego dispatch.
 - Niepotwierdzone na hostingu: rzeczywiste wywołanie skonfigurowanego modelu, trwałość PostgreSQL na produkcji, pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
 - Nie przedstawiać starszego APK jako najnowszego. Każdy APK musi mieć commit źródłowy, workflow i artefakt.
@@ -59,7 +62,12 @@ PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53 zamknięto jako z
 2. Właściciel zmienia status z uzasadnieniem; `supported` nie jest automatycznie `verified`.
 3. Następny krok: end-to-end test zapisu z panelu i potwierdzenie, że tylko `agent_memory.verification_status='verified'` trafia do promptu.
 
-### Priorytet 4 — pełne testy end-to-end
+### Priorytet 4 — Rada Agentów i testy end-to-end
+1. Panel Rady i opcjonalny dialog są już w main (#70); tryb podstawowy nadal używa 9 wywołań modelu, rozszerzony 13.
+2. Sprawdzić na urządzeniu Android, czy Rada Agentów, historia wiadomości i `reply_to` działają end-to-end.
+3. Zmierzyć rzeczywistą latencję i zużycie tokenów w obu trybach, bez włączania rozszerzonego trybu domyślnie.
+
+### Priorytet 5 — pełne testy end-to-end
 Osobno oznaczać PASS / FAIL / BLOCKED dla:
 - czatu Mózgu i Doradcy;
 - historii rozmów i pamięci;
