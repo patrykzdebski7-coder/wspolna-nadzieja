@@ -180,3 +180,15 @@ test("skrypt Android dodaje wymagane uprawnienia idempotentnie", () => {
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test("autonomiczny worker prowadzi trwałe dzienne laboratorium wynalazków i przychodów", () => {
+  const agent = readFileSync("agent.js", "utf8");
+  assert.ok(agent.includes("async function runAutonomousPortfolio()"));
+  assert.ok(agent.includes('"autonomous_innovation"'));
+  assert.ok(agent.includes('"autonomous_business"'));
+  assert.ok(agent.includes("pg_try_advisory_lock"));
+  assert.ok(agent.includes("autonomous_analysis_enabled"));
+  assert.ok(agent.includes("await runAutonomousPortfolio()"));
+  assert.ok(agent.includes("externalActions: false"));
+  assert.ok(agent.includes("Nie wymyślaj źródeł ani dowodów"));
+});
