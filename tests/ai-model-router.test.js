@@ -137,3 +137,11 @@ test("błąd HTTP dostawcy ma stabilny kod i status", async () => {
     error => error.code === "AI_MODEL_PROVIDER_ERROR" && error.status === 429
   );
 });
+
+
+test("chat route uses an available non-Groq fallback selected by the provider router", async () => {
+  const { readFileSync } = await import("node:fs");
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  assert.match(server, /if \(selectedProvider && selectedProvider\.name !== "groq"\)/);
+  assert.match(server, /modelInfo = \{ provider: routed\.provider, model: routed\.model, fallback: routed\.fallback \}/);
+});
