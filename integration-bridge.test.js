@@ -130,3 +130,51 @@ test("restricted bridge authenticates, limits inbox scope, acknowledges and acce
   assert.equal(inserts[0].params[1], "brain");
   assert.equal(inserts[0].params[2], "review_result");
 });
+
+
+test("restricted bridge rejects oversized and malformed advisor messages before database writes", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const before = bridge.pool.calls.length;
+
+  const oversized = await fetch(bridge.url + "/api/integration/messages", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({
+      recipient: "brain",
+      type: "review_result",
+      topic: "Limit treści",
+      content: "x".repeat(5001)
+    })
+  });
+  assert.equal(oversized.status, 400);
+
+  const malformed = await fetch(bridge.url + "/api/integration/messages", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({
+      recipient: "brain",
+      type: "review_result",
+      topic: "Brak treści",
+      content: "   "
+    })
+  });
+  assert.equal(malformed.status, 400);
+
+  const invalidType = await fetch(bridge.url + "/api/integration/messages", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({
+      recipient: "brain",
+      type: "analysis_request",
+      topic: "Nieprawidłowy typ",
+      content: "Doradca nie może inicjować tego typu żądania."
+    })
+  });
+  assert.equal(invalidType.status, 400);
+
+  assert.equal(
+    bridge.pool.calls.slice(before).filter(call => call.statement.includes("INSERT INTO agent_messages")).length,
+    0,
+    "nieprawidłowe wiadomości nie mogą trafić do bazy"
+  );
+});
