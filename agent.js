@@ -912,7 +912,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
         client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
-        client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
+        loadProjectMemoryRows(client, topic, 20),
         client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status"),
         loadRepositorySnapshot()
       ]);
