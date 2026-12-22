@@ -93,7 +93,16 @@ function normalizeHistory(value) {
     .filter(m => m.content.trim()).slice(-30);
 }
 
+const WRITING_STYLE_PROMPT = `Pisz naturalnie, poprawnie i starannie w języku użytkownika. Dbaj o gramatykę, ortografię, interpunkcję, odmianę, logiczny tok myśli i zrozumiałość. Brzmij jak człowiek, nie jak szablon ani generator list.
+Używaj zwykłego tekstu i krótkich, czytelnych akapitów. Nie używaj gwiazdek, kółeczek, punktorów, ozdobnych symboli, emotikonów, poziomych kresek ani pauz jako dekoracji. Nie twórz list zaczynających się od myślników lub symboli. Nie używaj składni Markdown, takich jak **pogrubienie**, nagłówki z kratkami, cytaty blokowe ani bloki kodu, chyba że użytkownik wyraźnie o to poprosi.
+Jeśli trzeba uporządkować kilka punktów, użyj prostych nagłówków zapisanych zwykłym tekstem albo numeracji 1., 2., 3. bez ozdobników. Nie rozbijaj każdej myśli na osobny punkt. Nie wstawiaj sztucznych separatorów. Zachowuj czytelne akapity i naturalne zdania.
+Przed wysłaniem sprawdź odpowiedź pod kątem błędów językowych, powtórzeń, urwanych zdań i niepotrzebnych znaków. Nie zmieniaj znaczenia, liczb, nazw ani poziomu pewności informacji. `;
+
 async function askGroq(messages) {
+  messages = [
+    { role: "system", content: WRITING_STYLE_PROMPT },
+    ...messages
+  ];
   if (!GROQ_API_KEY) {
     const error = new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
     error.status = 503;
