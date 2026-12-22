@@ -132,6 +132,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS priority INTEGER NOT NULL DEFAULT 50 CHECK (priority BETWEEN 1 AND 100);
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+      ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS lease_token TEXT;
       CREATE INDEX IF NOT EXISTS agent_tasks_status_priority_created_idx ON agent_tasks(status, priority DESC, created_at ASC);
       CREATE TABLE IF NOT EXISTS agent_task_metrics (id BIGSERIAL PRIMARY KEY, task_id TEXT NOT NULL, outcome TEXT NOT NULL CHECK (outcome IN ('completed','failed')), duration_ms INTEGER NOT NULL CHECK (duration_ms >= 0), prompt_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, advisor_review_status TEXT NOT NULL DEFAULT 'pending_review', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
       CREATE INDEX IF NOT EXISTS agent_task_metrics_created_idx ON agent_task_metrics(created_at DESC);
@@ -907,10 +908,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         SELECT id FROM agent_tasks WHERE status='approved'
         ORDER BY priority DESC, created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED
       )
-      UPDATE agent_tasks t SET status='running',started_at=NOW(),updated_at=NOW()
+      UPDATE agent_tasks t SET status='running',started_at=NOW(),updated_at=NOW(),lease_token=$1
       FROM candidate c WHERE t.id=c.id
-      RETURNING t.id,t.kind,t.title,t.description,t.priority
-    `);
+      RETURNING t.id,t.kind,t.title,t.description,t.priority,t.lease_token
+    `, [crypto.randomUUID()]);
     if (!claimed.rowCount) return false;
     const task = claimed.rows[0];
     const startedAt = Date.now();
@@ -919,8 +920,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     // Recovery only marks tasks stale when this heartbeat has stopped.
     const heartbeat = setInterval(() => {
       pool.query(
-        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running'",
-        [task.id]
+        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running' AND lease_token=$2",
+        [task.id, task.lease_token]
       ).catch(error => console.error("Agent task heartbeat:", error.message));
     }, 60_000);
     heartbeat.unref?.();
@@ -959,8 +960,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const reviewed = JSON.stringify({ result, advisorReview, reviewStatus: "pending_owner_review",
         research: research ? { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] } : undefined });
       const completed = await pool.query(
-        "UPDATE agent_tasks SET status='completed',result=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='running' RETURNING id",
-        [task.id, reviewed]
+        "UPDATE agent_tasks SET status='completed',result=$2,completed_at=NOW(),updated_at=NOW(),lease_token=NULL WHERE id=$1 AND status='running' AND lease_token=$3 RETURNING id",
+        [task.id, reviewed, task.lease_token]
       );
       // Fence off a worker whose lease was already recovered by another worker.
       if (!completed.rowCount) {
@@ -979,8 +980,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await audit("task_completed", task.id, { kind: task.kind, advisorReview: "completed", durationMs: Date.now()-startedAt });
     } catch (error) {
       const failed = await pool.query(
-        "UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='running' RETURNING id",
-        [task.id, String(error.message || "Błąd").slice(0, 500)]
+        "UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW(),lease_token=NULL WHERE id=$1 AND status='running' AND lease_token=$3 RETURNING id",
+        [task.id, String(error.message || "Błąd").slice(0, 500), task.lease_token]
       );
       // A stale worker must not overwrite recovery or a newer task state.
       if (!failed.rowCount) {
