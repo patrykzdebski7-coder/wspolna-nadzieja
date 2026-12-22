@@ -254,7 +254,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
     const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości"], limitations: ["brak autonomicznego routingu między modułami","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany"], limitations: ["brak samodzielnego routingu modułów w tle poza uruchomioną konsultacją","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji"] });
   });
 
   app.post("/api/agent/messages", requireOwner, async (req, res) => {
