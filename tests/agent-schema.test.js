@@ -7,3 +7,8 @@ test("agent schema uses valid PostgreSQL dollar-quoted DO block", () => {
   assert.match(source, /DO \$\$\s+BEGIN[\s\S]*?END \$\$;/);
   assert.doesNotMatch(source, /DO \$\s+BEGIN|END \$;/);
 });
+
+test("council history returns persisted model usage metadata", () => {
+  const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(source, /model_usage AS \\"modelUsage\\"/);
+});
