@@ -84,3 +84,14 @@ Rada może prowadzić zaplanowane, ograniczone sesje wewnętrzne: przedstawienie
 ## Dostęp do narzędzi programistycznych
 
 Mózg może uczyć się obsługi GitHub i Render przez backendowy moduł odczytu opisany w `docs/DEVELOPER_ACCESS_AND_TOOLING.md`. Sekrety pozostają w środowisku Render; endpoint `GET /api/agent/platform-status` jest chroniony tokenem właściciela. Pierwszy etap nie udostępnia operacji zapisu ani deployu.
+
+
+## Dzienne laboratorium wynalazków i przychodów
+
+Gdy właściciel włączy w panelu Agenta opcję „Autonomiczne analizy Rady”, worker uruchamia również dwa niezależne, ograniczone strumienie pracy:
+- `autonomous_innovation` — generuje koncepcje produktów i wynalazków, opisuje użytkownika, problem, mechanizm, zasoby, ryzyka i mały test;
+- `autonomous_business` — analizuje legalne ścieżki przychodu, przygotowuje szkice ofert i mierzalne eksperymenty rynkowe.
+
+Wyniki są zapisywane trwale w `agent_memory`, osobno według kategorii. Każdy strumień ma limit jednej próby na 24 godziny i osobną blokadę PostgreSQL, aby dwie instancje serwera nie uruchomiły tej samej pracy równolegle. Nieudana próba również zostawia zapis statusu, co zapobiega kosztownej pętli ponowień.
+
+To jest autonomiczna analiza i przygotowywanie szkiców, a nie automatyczne zarabianie pieniędzy. Aktualny research engine udostępnia tylko ograniczone publiczne źródła i nie stanowi pełnego monitoringu ofert ani rynku. Worker działa, gdy proces serwera jest aktywny; uśpiona lub ręcznie zawieszona usługa wymaga osobnego, skonfigurowanego harmonogramu zewnętrznego. Kontakt z klientami, publikacja, konta, umowy, płatności i wydatki pozostają wyłączone.

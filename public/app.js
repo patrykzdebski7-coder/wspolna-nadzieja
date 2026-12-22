@@ -104,19 +104,19 @@
     const chat = getChat(role);
     output.replaceChildren();
     if (!chat.history.length) {
-      output.textContent = role === "brain"
-        ? "Witaj. Jestem Mózgiem Wspólnej Nadziei. Możemy rozpocząć rozmowę."
-        : "Witaj. Jestem niezależnym Doradcą. Przedstaw mi problem lub pomysł.";
-      return;
+      const welcome = document.createElement("div"); welcome.className = "chat-welcome";
+      const mark = document.createElement("span"); mark.className = "chat-welcome-mark"; mark.textContent = role === "brain" ? "✦" : "☾";
+      const title = document.createElement("h3"); title.textContent = role === "brain" ? "Cześć. Jestem Mózg." : "Cześć. Jestem Doradca.";
+      const note = document.createElement("p"); note.textContent = role === "brain" ? "W czym mogę Ci dzisiaj pomóc?" : "Opowiedz mi o decyzji lub pomyśle. Ocenię go niezależnie i szczerze.";
+      welcome.append(mark,title,note); output.append(welcome); return;
     }
     for (const item of chat.history) {
-      const article = document.createElement("article"); article.className = "answer";
-      const heading = document.createElement("h3");
+      const article = document.createElement("article"); article.className = "chat-message " + (item.role === "user" ? "from-user" : "from-assistant");
+      const heading = document.createElement("div"); heading.className = "chat-message-author";
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
-      const header = document.createElement("div"); header.className = "answer-header";
-      header.append(heading, createCopyButton(item.content));
       const paragraph = document.createElement("p"); paragraph.textContent = item.content;
-      article.append(header, paragraph); output.append(article);
+      const footer = document.createElement("div"); footer.className = "chat-message-tools"; footer.append(createCopyButton(item.content));
+      article.append(heading,paragraph,footer); output.append(article);
     }
     output.scrollTop = output.scrollHeight;
   }
@@ -157,6 +157,7 @@
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
     const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
+    document.body.classList.toggle("avatar-expanded", isAvatar);
     chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     const innovationPanel = document.querySelector("#innovationPanel");
@@ -172,6 +173,9 @@
     if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
     if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
+  document.querySelector("[data-open-avatar]")?.addEventListener("click", () => {
+    document.querySelector('[data-tab="avatar"]')?.click();
+  });
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
@@ -216,14 +220,30 @@
       try {
         const data = await requestJSON("/api/debate", { method: "POST", body: JSON.stringify({ topic: debateTopic }) });
         debateOutput.replaceChildren();
-        for (const [heading, content] of [["Mózg", data.brain], ["Doradca", data.advisor]]) {
-          const article = document.createElement("article"); article.className = "answer";
-          const h = document.createElement("h3"); h.textContent = heading;
-          const answerText = content || "Brak odpowiedzi.";
+        const stageLabels = {
+          opening_position: "Runda 1 · Teza Mózgu",
+          independent_rebuttal: "Runda 2 · Kontrargumenty Doradcy",
+          brain_rebuttal_response: "Runda 3 · Odpowiedź Mózgu",
+          advisor_final_review: "Runda 4 · Końcowa ocena Doradcy",
+          evidence_based_synthesis: "Runda 5 · Bezstronne podsumowanie"
+        };
+        for (const turn of data.turns || []) {
+          const article = document.createElement("article"); article.className = "answer debate-turn";
+          const heading = document.createElement("h3");
+          heading.textContent = stageLabels[turn.stage] || turn.role || "Etap debaty";
+          const answerText = turn.content || "Brak odpowiedzi.";
           const header = document.createElement("div"); header.className = "answer-header";
-          header.append(h, createCopyButton(answerText));
+          header.append(heading, createCopyButton(answerText));
           const p = document.createElement("p"); p.textContent = answerText;
           article.append(header, p); debateOutput.append(article);
+        }
+        if (data.summary) {
+          const synthesis = document.createElement("article"); synthesis.className = "answer debate-synthesis";
+          const heading = document.createElement("h3"); heading.textContent = "Wynik debaty · Co wiemy, a czego jeszcze nie";
+          const header = document.createElement("div"); header.className = "answer-header";
+          header.append(heading, createCopyButton(data.summary));
+          const p = document.createElement("p"); p.textContent = data.summary;
+          synthesis.append(header, p); debateOutput.append(synthesis);
         }
         const note = document.createElement("p"); note.className = "foot"; note.textContent = data.note || "Debata zakończona.";
         debateOutput.append(note);
@@ -313,7 +333,7 @@
       const chat = getChat(name);
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
-        if (data.database && Array.isArray(data.history) && data.history.length && chat.history.length === 0) {
+        if (data.database && Array.isArray(data.history) && data.history.length > chat.history.length) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }

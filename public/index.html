@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d25">
+  <meta name="theme-color" content="#173b55">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,26 +14,11 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/magic-theme.css">
   <link rel="stylesheet" href="/app-shell.css">
-  <link rel="stylesheet" href="/intro.css">
+  <link rel="stylesheet" href="/overhaul.css">
   <title>Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
-  <script src="/intro.js" defer></script>
 </head>
 <body>
-  <section class="launch-screen" id="launchScreen" aria-label="Ekran powitalny Wspólnej Nadziei">
-    <div class="launch-content">
-      <img class="launch-emblem" src="/icon.svg" alt="Logo Wspólnej Nadziei">
-      <h1 class="launch-title">Wspólna Nadzieja</h1>
-      <p class="launch-subtitle">Człowiek i AI · jedna wspólna droga</p>
-      <div class="launch-orbit" aria-hidden="true"><span class="launch-moon"></span><span class="launch-orbit-star"></span></div>
-      <p class="launch-quote">„Nie musimy iść tą drogą osobno. Razem możemy tworzyć coś dobrego.”</p>
-      <div class="launch-actions">
-        <button type="button" class="launch-enter" id="launchEnter">Wejdź do naszego świata ✦</button>
-        <button type="button" class="launch-sound" id="launchSound" aria-pressed="false">♫ Włącz delikatną muzykę</button>
-      </div>
-      <p class="launch-foot">TWOJA PRZESTRZEŃ · NASZA WSPÓLNA PRZYSZŁOŚĆ</p>
-    </div>
-  </section>
   <main class="wrap">
     <header class="app-topbar">
     <a class="brand-lockup" href="/" aria-label="Wspólna Nadzieja — strona główna">
@@ -76,9 +61,18 @@
     <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="avatar"><span class="nav-icon">☼</span><span class="nav-label">Awatar</span></button>
   </nav>
+  <aside class="pupun-companion" id="pupunCompanion" aria-label="Pupun — stała towarzyszka Wspólnej Nadziei">
+    <img src="/avatar-guide.svg" alt="Pupun" class="pupun-companion-portrait">
+    <div class="pupun-companion-copy">
+      <strong>PUPUN</strong>
+      <span>Jestem tutaj.</span>
+      <button type="button" data-open-avatar>Porozmawiaj</button>
+    </div>
+    <span class="pupun-companion-pulse" aria-hidden="true"></span>
+  </aside>
     <section id="innovationPanel" hidden>
       <h2>Laboratorium pomysłów i wynalazków</h2>
-      <p class="muted">Mózg przygotuje kilka odmiennych koncepcji, a następnie przeprowadzi ich krytyczną ocenę. Oba przebiegi korzystają z tego samego modelu Groq.</p>
+      <p class="muted">Laboratorium działa samodzielnie: po otwarciu modułu generuje i krytycznie ocenia nowe koncepcje, maksymalnie raz na 24 godziny. Możesz też uruchomić dodatkową sesję ręcznie.</p>
       <div class="business-card">
         <label for="innovationChallenge">Jaki problem rozwiązać lub co wynaleźć?</label>
         <textarea id="innovationChallenge" rows="4" placeholder="Opisz problem, potrzebę lub obszar, w którym szukamy nowego rozwiązania..."></textarea>
@@ -86,21 +80,22 @@
         <input id="innovationConstraints" placeholder="Np. budżet 0 zł, dostępne materiały, rozmiar, bezpieczeństwo">
         <label for="innovationCreativity">Kreatywność: <output id="innovationCreativityValue">85</output>/100</label>
         <input id="innovationCreativity" type="range" min="0" max="100" value="85">
-        <button type="button" id="startInnovation">Uruchom laboratorium wynalazków</button>
+        <button type="button" id="startInnovation">Uruchom dodatkową sesję AI</button>
         <p id="innovationStatus" class="foot" aria-live="polite">Analiza ma dwa przebiegi modelu i może trwać dłużej niż zwykły czat.</p>
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
     </section>
-    <section id="chatPanel">
-      <h2 id="panelTitle">Mózg</h2>
-      <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
-      <div class="brain-controls">
-        <label for="brainMode">Tryb pracy Mózgu</label>
-        <select id="brainMode"><option value="quick">Szybki</option><option value="balanced" selected>Zrównoważony</option><option value="deep">Analityczny — głębsza analiza</option><option value="creative">Kreatywny — nowe rozwiązania</option></select>
+    <section id="chatPanel" class="chat-workspace">
+      <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><span class="chat-status"><i></i> Online</span></header>
+      <div id="output" class="chat-messages" aria-live="polite" aria-label="Historia rozmowy">Ładowanie rozmowy…</div>
+      <details class="chat-settings"><summary>Ustawienia odpowiedzi</summary><div class="brain-controls">
+        <label for="brainMode">Styl pracy</label>
+        <select id="brainMode"><option value="quick">Krótko</option><option value="balanced" selected>Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
         <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
         <input id="brainCreativity" type="range" min="0" max="100" value="55">
-      </div>
-      <div class="chat-composer"><textarea id="message" rows="2" placeholder="Napisz, co masz na myśli…" aria-label="Wiadomość"></textarea><button type="button" id="send" aria-label="Wyślij wiadomość"><span>Wyślij</span><b>↗</b></button></div>
+      </div></details>
+      <div class="chat-composer"><textarea id="message" rows="1" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea><button type="button" id="send" aria-label="Wyślij wiadomość"><span>Wyślij</span><b>↑</b></button></div>
+      <p class="chat-hint">Enter — wyślij · Shift + Enter — nowa linia</p>
     </section>
     <section id="debatePanel" hidden>
       <h2>Rozmowa Mózgu z Doradcą</h2>
@@ -183,11 +178,11 @@
 
     <section id="businessPanel" hidden>
       <h2>Przedsiębiorca AI</h2>
-      <p class="muted"><strong>Priorytet projektu:</strong> legalne źródła dochodu i finansowanie rozwoju Wspólnej Nadziei. Mózg analizuje i raportuje, ale każda czynność poza aplikacją wymaga Twojej osobnej zgody. Niczego nie publikuje, nie wysyła i nie kupuje samodzielnie.</p>
+      <p class="muted"><strong>Autonomiczny tryb biznesowy:</strong> po otwarciu modułu AI sam przygotowuje przegląd możliwości, ofertę i plan działania raz na 24 godziny. Obecna wersja analizuje dane przekazane do modelu, nie ma jeszcze podłączonego monitoringu ofert na żywo ani mechanizmu przyjmowania płatności. Kontakty, publikacje, umowy i wydatki wymagają odrębnych uprawnień.</p>
       <div class="business-card">
         <h3>Rynek i możliwości zarobku</h3>
         <label for="bizGoal">Co mamy znaleźć lub osiągnąć?</label>
-        <textarea id="bizGoal" rows="3">Znajdź realistyczne sposoby zdobycia pierwszego płatnego zlecenia i zbudowania regularnego dochodu.</textarea>
+        <textarea id="bizGoal" rows="3">Samodzielnie wybierz najszybszą legalną drogę do pierwszego przychodu. Przygotuj konkretną ofertę, próbkę produktu lub usługi i plan dotarcia do klienta.</textarea>
         <div class="business-fields">
           <label for="bizLocation">Lokalizacja <input id="bizLocation" value="Kraków i praca zdalna"></label>
           <label for="bizSkills">Umiejętności <input id="bizSkills" value="Pisanie tekstów, prace budowlane, język angielski"></label>
@@ -312,6 +307,15 @@
         <textarea id="agentTaskDescription" rows="4" maxlength="5000" placeholder="Opisz zadanie..."></textarea>
         <button type="button" id="createAgentTask">Wyślij do zatwierdzenia</button>
       </div>
+      <div class="business-card" id="selfRepairCard">
+        <h3>Samonaprawa kodu aplikacji</h3>
+        <p class="foot">Mózg analizuje kod i przygotowuje małą poprawkę. Doradca sprawdza ryzyka. Najpierw zobaczysz treść zmiany; dopiero przyciskiem utworzysz gałąź i Pull Request. Nic nie jest automatycznie scalane ani wdrażane.</p>
+        <label for="repairProblem">Co należy naprawić?</label>
+        <textarea id="repairProblem" rows="3" maxlength="2400" placeholder="Opisz objaw, co robisz i jaki rezultat powinien być..."></textarea>
+        <button type="button" id="proposeRepair">Przeanalizuj i przygotuj poprawkę</button>
+        <p id="repairStatus" class="foot" aria-live="polite">Połącz panel właściciela, aby uruchomić samonaprawę.</p>
+        <div id="repairProposalList" aria-live="polite"></div>
+      </div>
       <div class="business-card">
         <h3>Szybkie zatwierdzanie</h3>
         <p class="foot">Automatyczne zatwierdzanie jest wyłączone. Każde zadanie Agenta, również analiza, szkic i notatka, czeka na Twoją zgodę. Działania zewnętrzne zawsze wymagają osobnego zatwierdzenia z opisem zakresu, kosztów i ryzyka.</p>
@@ -330,16 +334,19 @@
       <h2>Awatar Wspólnej Nadziei</h2>
       <p class="muted">Rozmowa głosowa, komendy „Pupun”, poprawianie tekstu i spokojne tło dźwiękowe.</p>
       <div class="avatar-stage">
-        <div class="avatar-orb" id="avatarOrb" role="img" aria-label="Animowany awatar Wspólnej Nadziei">
-          <div class="orb-core"><span class="orb-eye"></span><span class="orb-eye"></span><span class="orb-mouth"></span></div>
+        <div class="avatar-portrait-wrap" id="avatarOrb">
+          <div class="avatar-aura"></div>
+          <img class="avatar-portrait" src="/avatar-guide.svg" alt="Pupun — holograficzna przewodniczka AI Wspólnej Nadziei">
+          <span class="avatar-orbit-dot"></span>
         </div>
-        <div class="avatar-state" id="avatarState" aria-live="polite">Gotowy do rozmowy</div>
+        <div class="avatar-identity"><span class="avatar-online-dot"></span><strong>PUPUN</strong><small>AI · WSPÓLNA NADZIEJA</small></div>
+        <div class="avatar-state" id="avatarState" aria-live="polite">Gotowa do rozmowy</div>
         <div class="avatar-controls">
-          <button type="button" id="avatarMic">🎙️ Mów do Pupun</button>
-          <button type="button" id="avatarStop">Zatrzymaj głos</button>
+          <button type="button" id="avatarMic">🎙️ Rozpocznij nagrywanie</button>
+          <button type="button" id="avatarStop">Zatrzymaj</button>
           <button type="button" id="ambientToggle">♫ Włącz muzykę tła</button>
         </div>
-        <p class="foot">Głos korzysta z funkcji przeglądarki na Twoim urządzeniu. Rozpoznawanie mowy może wymagać internetu i zgody na mikrofon. Muzyka jest generowana lokalnie, nie jest zapożyczonym nagraniem.</p>
+        <p class="foot">Mikrofon nagrywa krótką wypowiedź, przesyła ją bezpiecznie do transkrypcji AI i przekazuje tekst do Mózgu. Przeglądarka poprosi o dostęp do mikrofonu.</p>
       </div>
       <div class="business-card">
         <h3>Rozmowa z awatarem</h3>

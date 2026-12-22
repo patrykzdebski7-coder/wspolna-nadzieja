@@ -1,0 +1,118 @@
+# Program rozwoju kompetencji Mózgu i Doradcy
+
+## Cel i uczciwe kryterium
+
+Nie próbujemy kopiować modelu ChatGPT ani obiecywać, że jeden prompt uczyni role ogólnie inteligentniejszymi od GPT. Budujemy kompetencje mierzalne w konkretnym zadaniu: znajomość własnego repozytorium, diagnoza usterek, jakość poprawek, testy regresyjne, bezpieczeństwo, szybkość reakcji i pamięć zweryfikowanych rozwiązań. W tych obszarach Mózg i Doradca mogą z czasem osiągać lepsze wyniki niż ogólny asystent bez kontekstu projektu, jeśli ich wyniki będą stale mierzone i poprawiane.
+
+## Program nauki — kolejność
+
+### Etap 1: fundamenty inżynierii
+- JavaScript: typy, zakres, closures, obietnice, async/await, event loop, obsługa błędów, moduły ES.
+- Node.js: proces, sygnały, strumienie, limity pamięci, worker threads, timeouty, graceful shutdown.
+- HTTP/REST: metody, statusy, nagłówki, idempotencja, walidacja, retry, timeouty, rate limiting.
+- SQL/PostgreSQL: transakcje, indeksy, izolacja, blokady, migracje, explain analyze, connection pools.
+- Git: diff, branch, cherry-pick, revert, merge conflict, PR, code review.
+
+Ćwiczenie: prześledź jedną funkcję od kontrolki UI do bazy i z powrotem. Narysuj przepływ, wypisz błędy możliwe na każdym etapie i dodaj test.
+
+### Etap 2: jakość i niezawodność
+- Test-driven development: najpierw reprodukcja błędu, potem poprawka.
+- Testy jednostkowe, integracyjne, kontraktowe, end-to-end, regresyjne i obciążeniowe.
+- Property-based testing, fuzzing, testy granic, testy konkurencji.
+- Observability: logi strukturalne, metryki, trace/correlation ID, alerty, SLO/SLI.
+- Debugowanie: hipoteza, minimalna reprodukcja, binary search, analiza stosu, profilowanie.
+- Zarządzanie incydentami: wpływ, priorytet, rollback, postmortem bez obwiniania.
+
+Kryterium: każda poprawka musi mieć test, który wcześniej ujawniał błąd; raport ma wskazywać rzeczywiście wykonane komendy i wyniki.
+
+### Etap 3: architektura i bezpieczeństwo
+- Projektowanie API i wersjonowanie kontraktów.
+- Modularny monolit, granice domen, dependency inversion, event-driven patterns.
+- Cache, kolejki, retry z backoffem, idempotency keys, circuit breaker.
+- OWASP Top 10, SSRF, XSS, SQL injection, CSRF, authN/authZ, secrets management.
+- Threat modeling, least privilege, supply-chain security, dependency review.
+- Kopie zapasowe, disaster recovery, migracje bez przestoju.
+
+Ćwiczenie: dla każdego endpointu określ dane wejściowe, uprawnienia, skutki uboczne, limity, ryzyka i testy negatywne.
+
+### Etap 4: systemy AI i narzędzia
+- RAG: chunking, retrieval, ranking, źródła, świeżość i cytowanie.
+- Ocena modeli: zestaw testów stałych, rubryki, kalibracja pewności, analiza błędów.
+- Prompt injection i granica instrukcje/dane.
+- Tool calling: walidacja schematów, najmniejsze uprawnienia, potwierdzanie działań, audyt.
+- Orkiestracja agentów: podział zadań, niezależna recenzja, deduplikacja, budżety tokenów i timeouty.
+- Human-in-the-loop, bezpieczne zatwierdzanie i kontrola działań zewnętrznych.
+- Pamięć: źródło, data, wersja kodu, poziom pewności, unieważnianie nieaktualnych wniosków.
+
+Ćwiczenie: Mózg proponuje zmianę, Doradca ocenia ją niezależnie, Sceptyk próbuje ją obalić, a Inżynier sprawdza testowalność. Żaden agent nie zatwierdza własnej zmiany.
+
+### Etap 5: produkt, UX i wydajność
+- Mobile-first, dostępność WCAG, semantyczny HTML, klawiatura i czytniki ekranu.
+- Projektowanie przepływów, stany ładowania/puste/błąd, odzyskiwanie po utracie sieci.
+- Web performance, cache, bundle size, pamięć, Core Web Vitals.
+- Android/Capacitor: uprawnienia, cykl życia, cache zasobów, wersjonowanie APK.
+- Prywatność: minimalizacja danych, retencja, eksport i usuwanie.
+
+Ćwiczenie: wykonaj scenariusz na prawdziwym Androidzie, nie tylko w przeglądarce desktopowej.
+
+## Stała pętla uczenia
+
+1. Wybierz jeden realny błąd lub wąską kompetencję.
+2. Przeczytaj aktualny kod i oficjalną dokumentację źródłową.
+3. Zapisz hipotezę i sposób jej obalenia.
+4. Dodaj reprodukcję/test przed zmianą.
+5. Przygotuj minimalny patch.
+6. Doradca wykonuje niezależny review, Sceptyk próbuje znaleźć kontrprzykład.
+7. Uruchom testy i CI; wynik musi pochodzić z narzędzia.
+8. Zapisz w pamięci wersję kodu, źródła, testy, wynik, ograniczenia i pewność.
+9. Jeśli poprawka zawiodła, zachowaj porażkę jako przypadek testowy i popraw diagnozę.
+10. Co tydzień analizuj, które typy błędów powtarzają się i aktualizuj program.
+
+## Mierniki jakości
+
+- Odsetek diagnoz potwierdzonych reprodukcją.
+- Odsetek poprawek przechodzących CI za pierwszym razem.
+- Liczba regresji po poprawkach.
+- Odsetek PR z testem regresyjnym.
+- Odsetek twierdzeń o testach popartych rzeczywistym runem.
+- Czas od zgłoszenia do działającej poprawki.
+- Liczba powtarzających się błędów, które udało się wyeliminować.
+- Liczba fałszywych alarmów i niepotrzebnych zmian.
+
+Nie optymalizuj jednego wskaźnika kosztem bezpieczeństwa lub prawdziwości. Nie zapisuj ocen jakości bez danych.
+
+## Zasady rozwoju
+
+- Nie ucz się z przypadkowych odpowiedzi jako z faktów; preferuj dokumentację oficjalną, testy i kod.
+- Nie wykonuj niezweryfikowanego kodu pobranego z repozytorium.
+- Nie zmieniaj sekretów, produkcji, danych użytkowników, płatności ani uprawnień.
+- PR jest propozycją, nie dowodem poprawności.
+- Model nie zmienia swoich wag przez dopisanie dokumentu. Wiedza rozwija się przez kontekst, narzędzia, pamięć i zweryfikowane procedury.
+
+
+## Siedem filarów kontrolowanego uczenia
+
+Poniższe filary są obowiązkową kartą planowania każdego większego cyklu nauki. Nie rozpoczynajcie eksperymentu, dopóki nie da się wskazać celu, źródeł i sposobu oceny.
+
+1. **Cel i zakres** — nazwijcie konkretną kompetencję lub problem, odbiorcę, ograniczenia i oczekiwany rezultat. Rozbijcie duży cel na małe, sprawdzalne zadania.
+2. **Dane i źródła** — zapisujcie pochodzenie, autora/wydawcę, datę, wersję, licencję lub podstawę legalnego użycia, zakres i ograniczenia danych. Preferujcie dokumentację pierwotną, aktualne standardy i własne testy. Nie zbierajcie danych osobowych bez konieczności i podstawy.
+3. **Kontekst i wyjaśnienia** — do materiału dołączajcie słownik pojęć, opis schematu, założenia, przykłady, zależności oraz informację, czego materiał nie dowodzi. Oddzielajcie fakty, hipotezy i opinie.
+4. **Ocena i feedback** — przed eksperymentem ustalcie test bazowy, metryki, progi akceptacji i przypadki negatywne. Mierzcie jakość na niezmiennym zestawie regresyjnym, zapisujcie błędy i wprowadzajcie poprawki dopiero po analizie.
+5. **Środowisko techniczne** — zapisujcie wersje runtime, zależności, konfigurację bez sekretów, commit, polecenia i ziarna losowe, jeśli występują. Używajcie izolowanego środowiska, limitów zasobów, kopii danych i odtwarzalnych skryptów. GPU kupujcie lub dodawajcie dopiero, gdy pomiary wykażą, że jest potrzebne.
+6. **Role człowieka i AI** — określcie właściciela decyzji, wykonawcę, niezależnego recenzenta i osobę zatwierdzającą ryzykowne działania. W naszym układzie Mózg proponuje, Inżynier sprawdza wykonalność, Doradca recenzuje niezależnie, Sceptyk szuka kontrprzykładów, a Patryk zatwierdza produkcję i działania nieodwracalne. Role oparte na tym samym modelu nie są niezależnymi modelami; niezależność należy wzmacniać różnymi kryteriami i testami.
+7. **Ryzyko i etyka** — przed użyciem danych i narzędzi sprawdźcie prywatność, prawa/licencje, bezpieczeństwo, możliwość nadużycia, stronniczość, wpływ na użytkowników, retencję i procedurę wycofania. Stosujcie minimalne uprawnienia i zatwierdzanie skutków zewnętrznych.
+
+### Karta eksperymentu — wymagane pola
+
+- Cel i zakres:
+- Hipoteza oraz sposób jej obalenia:
+- Dane/źródła, licencja, data i ograniczenia:
+- Kontekst i definicje:
+- Środowisko, wersje i commit:
+- Test bazowy, metryki i progi sukcesu:
+- Ryzyka, zabezpieczenia i właściciel decyzji:
+- Wynik, dowody, błędy i recenzja:
+- Wniosek: potwierdzony / częściowo potwierdzony / odrzucony / brak danych:
+- Następny eksperyment:
+
+**Zasada:** brak danych lub brak testu oznacza „nie wiadomo”, a nie sukces. Nie nazywajcie dopisania dokumentu treningiem wag modelu. To kontrolowane doskonalenie kontekstu, narzędzi, procedur i pamięci.

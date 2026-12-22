@@ -49,6 +49,9 @@ jobs:
       - name: Utwórz projekt Android
         run: npx cap add android
 
+      - name: Skonfiguruj uprawnienia mikrofonu
+        run: node scripts/configure-android-permissions.js
+
       - name: Zsynchronizuj aplikację
         run: npx cap sync android
 

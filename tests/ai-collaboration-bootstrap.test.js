@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { AI_COLLABORATION_BOOTSTRAP } from "../ai-collaboration-bootstrap.js";
+
+test("collaboration bootstrap teaches identity, internet research and safety boundaries", () => {
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /przygotował GPT-6/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /research-engine\.js/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
+});
+
+test("collaboration handoff is wired into chat, council and background agent execution", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  const council = readFileSync(new URL("../agent-council.js", import.meta.url), "utf8");
+
+  assert.match(server, /PROMPTS\.brain \+= .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(server, /PROMPTS\.advisor \+= .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(server, /docs\/AI_COLLABORATION_HANDOFF_GPT6\.md/);
+  assert.match(agent, /import \{ AI_COLLABORATION_BOOTSTRAP \}/);
+  assert.match(agent, /kindPrompt \+ .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(agent, /work\.system \+ .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.ok((agent.match(/AI_COLLABORATION_BOOTSTRAP/g) || []).length >= 5, "handoff must reach repair, review, worker and autonomous analysis prompts");
+  assert.match(agent, /collaborationHandoff: collaborationHandoffText/);
+  assert.match(council, /AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(council, /AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(council, /COUNCIL_ROLES\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(council, /COUNCIL_ROLES\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+});
+
+import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-agent-knowledge.js";
+
+test("Brain and Advisor receive the complete shared project knowledge pack", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v1");
+  assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /MÓZG — ROLA/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /DORADCA — ROLA/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /PRIORYTET/);
+  assert.match(server, /PROMPTS\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(server, /PROMPTS\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(server, /AI_AGENT_KNOWLEDGE_VERSION/);
+  assert.match(server, /ai-agent-knowledge\.js/);
+});
