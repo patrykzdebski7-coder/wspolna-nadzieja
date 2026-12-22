@@ -249,3 +249,11 @@ textarea,input,select{line-height:1.5}
 @media(prefers-reduced-motion:reduce){
   #avatarPanel .avatar-orb,#avatarPanel .avatar-stage:after{animation:none}
 }
+
+
+/* Installable app experience */
+.app-install-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 20px;padding:12px 14px;border:1px solid rgba(112,190,255,.2);border-radius:16px;background:linear-gradient(120deg,rgba(32,75,116,.3),rgba(12,25,43,.62));}
+.install-app-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid rgba(123,204,255,.48);border-radius:13px;background:linear-gradient(135deg,#237ab4,#15517e);color:#fff;font-weight:700;letter-spacing:.01em;box-shadow:0 7px 22px rgba(13,100,158,.22);}
+.install-app-button:active{transform:translateY(1px);}
+#installAppStatus{color:#a9bfd3;font-size:.88rem;line-height:1.4;}
+@media(max-width:600px){.app-install-bar{align-items:stretch;flex-direction:column;gap:8px;margin:12px 0 16px;padding:12px}.install-app-button{width:100%;min-height:48px}#installAppStatus{text-align:center}}
