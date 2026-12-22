@@ -2,7 +2,7 @@
 
 **Stan na:** 2026-12-22  
 **Repozytorium:** `patrykzdebski7-coder/wspolna-nadzieja`  
-**Punkt odniesienia:** `main` — `eaddd8e45d2522fd05f71372dd42b379cddc381e`
+**Punkt odniesienia:** `main` — `1b6bf948d32898842503a92abe254b59b8dcf5a7`
 
 Ten dokument opisuje stan repozytorium i następne kroki. Testy CI nie dowodzą działania na produkcji.
 
@@ -16,15 +16,18 @@ Scalone PR-y:
 - **#52** — test PostgreSQL pełnego zapisu i odtworzenia rozmowy.
 - **#54** — roadmapa i zasady raportowania.
 - **#55** — testy PostgreSQL finalizacji zadania Agenta, utraty lease, rollbacku i atomowej porażki.
+- **#56** — aktualizacja statusu po scaleniu rdzenia.
+- **#57** — mapa zweryfikowanych punktów wejścia aplikacji w kontekście Mózgu i Doradcy; wersja wiedzy v10 i testy regresyjne.
+- **#58** — fail-closed harmonogram: invalid/future timestamps blokują kolejną analizę; wspólna kontrola interwału 24 h i testy.
 - Wcześniejszy PR #40 również jest w historii `main`.
 
-PR #43 i #45 zamknięto jako zastąpione przez kod/testy obecne na aktualnej bazie. PR #53 zamknięto po przeniesieniu jego testu na aktualny `main` w PR #55.
+PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53 zamknięto jako zastąpione lub nieaktualne po sprawdzeniu diffów. PR #36 pozostaje otwarty, ale nie jest gotowy do integracji: jego workflow wywołuje nieistniejący endpoint `/api/agent/scheduled-learning`.
 
 ## 2. Kontrole i granice dowodów
 
 - CI ma usługę PostgreSQL 16 i zmienną `TEST_DATABASE_URL`.
-- PR-y #46–#55 miały zaliczone wymagane testy przed scaleniem.
-- Najnowszy commit `main` po scaleniu #55 wymaga ponownego odczytu check-runs; nie uznawać kontroli za zakończone, jeśli są jeszcze w toku.
+- PR-y #46–#58 miały zaliczone wymagane testy przed scaleniem.
+- Najnowszy commit `main` po scaleniu #58: `test` PASS oraz `audit-and-propose` PASS.
 - Niepotwierdzone na hostingu: rzeczywiste wywołanie skonfigurowanego modelu, trwałość PostgreSQL na produkcji, pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
 - Nie przedstawiać starszego APK jako najnowszego. Każdy APK musi mieć commit źródłowy, workflow i artefakt.
 
@@ -37,11 +40,11 @@ PR #43 i #45 zamknięto jako zastąpione przez kod/testy obecne na aktualnej baz
 4. Sprawdzić, czy pamięć pending/unverified/rejected nie trafia do promptu oraz czy zatwierdzenie właściciela jest audytowane.
 
 ### Priorytet 2 — przejrzeć większe otwarte prace
-- **#39** — nowy interfejs i mapa wiedzy: porównać z aktualnym UI, sprawdzić dostępność mobilną i regresje.
-- **#36** — nauka niezależna od cyklu życia aplikacji: sprawdzić harmonogram, blokady, limity i zatrzymanie.
-- **#21** — niezależny Doradca: sprawdzić realny routing, limity i bezpieczny fallback.
-- **#20** — Android APK: sprawdzić build, podpisywanie i artefakt; nie zakładać, że zielony backendowy CI daje nowy APK.
-- Pozostałe starsze PR-y oceniać względem aktualnego `main`; zamykać duplikaty dopiero po potwierdzeniu, że zmiana jest już obecna.
+- **#36** — najpierw zaprojektować i przetestować endpoint harmonogramu. Obecny workflow wywołuje nieistniejącą trasę; nie scalać workflow ani nie konfigurować tokenu, dopóki endpoint, autoryzacja, limity, idempotencja, audyt i testy nie będą gotowe.
+- **#12** — ocenić adaptacyjne tryby myślenia i laboratorium innowacji względem aktualnego UI/API; przenosić tylko nieobecne, bezpieczne funkcje.
+- **#23** — ocenić diagnostykę Render i self-maintenance; zachować tylko odczyt i propozycje, bez autonomicznego deploy.
+- **#24/#26/#30** — sprawdzić dokumentację komunikacji/mostu i zamknąć duplikaty po potwierdzeniu ich zakresu.
+- **Android/PWA** — osobny build i test na urządzeniu; nie uruchamiać workflow publikującego Release bez osobnej zgody.
 
 ### Priorytet 3 — pełne testy end-to-end
 Osobno oznaczać PASS / FAIL / BLOCKED dla:
