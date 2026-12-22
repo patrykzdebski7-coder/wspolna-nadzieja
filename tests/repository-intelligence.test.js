@@ -72,6 +72,6 @@ test("selects relevant lines deep inside a file instead of only its opening", as
 
   assert.match(result.context, /\/api\/collaborate/);
   assert.match(result.context, /loadProjectCodeContext/);
-  assert.match(result.context, /0070:/);
+  assert.match(result.context, /  70:/);
   assert.doesNotMatch(result.context, /const filler0 = true/);
 });
