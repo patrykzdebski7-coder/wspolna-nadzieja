@@ -86,7 +86,7 @@ test("agents learn from offline sources and develop creative media and voice ski
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /sześć publicznych źródeł/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Stack Exchange/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /OBRAZY I SZKICE/);
-  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /WIDEO/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /WIDEO/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Własny głos/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /świadomie wyraziła zgodę/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /ROZSZERZONY PROGRAM UCZENIA — ŹRÓDŁA, OFFLINE, MULTIMEDIA I GŁOS/);
