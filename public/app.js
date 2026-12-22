@@ -9,6 +9,7 @@
   const studioPanel = document.querySelector("#studioPanel");
   const avatarPanel = document.querySelector("#avatarPanel");
   const centerPanel = document.querySelector("#centerPanel");
+  const agentPanel = document.querySelector("#agentPanel");
   const collabPanel = document.querySelector("#collabPanel");
   const collabTopic = document.querySelector("#collabTopic");
   const collabOutput = document.querySelector("#collabOutput");
@@ -155,8 +156,8 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center";
-    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isBusiness || isAvatar || isCenter; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     if (studioPanel) studioPanel.hidden = !isStudio;
     const aiHubPanel = document.querySelector("#aiHubPanel");
@@ -165,8 +166,9 @@
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
     if (centerPanel) centerPanel.hidden = !isCenter;
-    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter) renderHistory();
+    if (agentPanel) agentPanel.hidden = !isAgent;
+    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
