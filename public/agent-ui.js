@@ -10,6 +10,7 @@
   const taskList = document.querySelector("#agentTaskList");
   const statusBox = document.querySelector("#agentStatus");
   const selfReview = document.querySelector("#agentSelfReview");
+  const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
   const TOKEN_KEY = "wn_agent_owner_token";
   try { localStorage.removeItem(TOKEN_KEY); } catch {}
@@ -29,6 +30,8 @@
       const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
+      if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
+      statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
         const card=document.createElement("article");card.className="answer";
@@ -72,7 +75,17 @@
       await refresh();
     }catch(error){statusBox.textContent=error.message;}
   });
-  selfReview.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autoApproveInternalTasks:false})});await refresh();}catch(error){statusBox.textContent=error.message;selfReview.checked=!selfReview.checked;}});
+  async function saveAgentSettings() {
+    try {
+      await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autonomousAnalysisEnabled:autonomousAnalysis?.checked === true,autoApproveInternalTasks:false})});
+      await refresh();
+    } catch(error) {
+      statusBox.textContent=error.message;
+      refresh();
+    }
+  }
+  selfReview.addEventListener("change",saveAgentSettings);
+  autonomousAnalysis?.addEventListener("change",saveAgentSettings);
   document.querySelector("#refreshAgent").addEventListener("click",refresh);
 
   const councilTopic = document.querySelector("#councilTopic");
