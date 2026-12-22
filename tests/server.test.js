@@ -13,7 +13,8 @@ test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUr
 test("brak bazy jest jawnie raportowany",async()=>{const r=await fetch(baseUrl+"/api/conversations/test-id");assert.equal(r.status,200);assert.deepEqual(await r.json(),{history:[],database:false});});
 test("walidacja endpointów nie wywołuje płatnego modelu",async()=>{for(const [p,b] of [["/api/chat",{}],["/api/debate",{}],["/api/entrepreneur",{}],["/api/learn",{}],["/api/football-analysis",{}]]){const r=await fetch(baseUrl+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});assert.equal(r.status,400,p);}});
 test("nieznane API zwraca JSON 404",async()=>{const r=await fetch(baseUrl+"/api/not-real");assert.equal(r.status,404);assert.ok(r.headers.get("content-type").includes("application/json"));});
-test("nagłówki bezpieczeństwa i brak cache API",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.headers.get("cache-control"),"no-store");assert.equal(r.headers.get("x-content-type-options"),"nosniff");assert.equal(r.headers.get("x-frame-options"),"DENY");assert.equal(r.headers.get("referrer-policy"),"strict-origin-when-cross-origin");});
+test("nagłówki bezpieczeństwa i brak cache API",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.headers.get("cache-control"),"no-store");assert.equal(r.headers.get("x-content-type-options"),"nosniff");assert.equal(r.headers.get("x-frame-options"),"DENY");assert.equal(r.headers.get("referrer-policy"),"strict-origin-when-cross-origin");
+  assert.equal(r.headers.get("permissions-policy"),"camera=(), microphone=(self), geolocation=()");});
 
 
 test("nowy interfejs ma komplet lokalnych zasobów i modułów", () => {
