@@ -2,7 +2,7 @@ name: Scheduled autonomous learning
 
 on:
   schedule:
-    - cron: "30 1 * * *"
+    - cron: "0 21,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,8 +19,24 @@ jobs:
     env:
       AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
     steps:
+      - name: Run only at 23:00 Europe/Warsaw
+        id: clock
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          local_hour="$(TZ=Europe/Warsaw date +%H)"
+          if [ "$local_hour" = "23" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::This UTC trigger is outside 23:00 Europe/Warsaw; safely skipping."
+          fi
+
       - name: Check schedule secret
         id: secret
+        if: steps.clock.outputs.proceed == 'true'
         run: |
           if [ -z "${AGENT_SCHEDULE_TOKEN:-}" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
@@ -30,7 +46,7 @@ jobs:
           fi
 
       - name: Wake the app and request one learning session
-        if: steps.secret.outputs.configured == 'true'
+        if: steps.clock.outputs.proceed == 'true' && steps.secret.outputs.configured == 'true'
         run: |
           set -eu
           response_file="$(mktemp)"
