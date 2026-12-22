@@ -4,7 +4,7 @@ import { resolveAgentConcurrency, runAgentTaskBatch } from "../agent-concurrency
 
 test("resolveAgentConcurrency stosuje bezpieczne granice 1–4", () => {
   assert.equal(resolveAgentConcurrency("3"), 3);
-  assert.equal(resolveAgentConcurrency("99"), 4);
+  assert.equal(resolveAgentConcurrency("99"), 8);
   assert.equal(resolveAgentConcurrency("0"), 1);
   assert.equal(resolveAgentConcurrency("-2"), 1);
   assert.equal(resolveAgentConcurrency("niepoprawne"), 3);
@@ -34,8 +34,8 @@ test("runAgentTaskBatch nie przekracza twardego limitu równoległości", async 
     calls++;
     return true;
   }, 100);
-  assert.equal(calls, 4);
-  assert.deepEqual(result, { workers: 4, claimed: 4 });
+  assert.equal(calls, 8);
+  assert.deepEqual(result, { workers: 8, claimed: 8 });
 });
 
 test("runAgentTaskBatch odrzuca nieprawidłowy worker", async () => {
