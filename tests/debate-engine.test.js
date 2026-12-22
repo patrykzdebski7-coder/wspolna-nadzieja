@@ -16,6 +16,7 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   const calls = [];
   const result = await runStructuredDebate({
     topic: "Czy aplikacja powinna pozwalać agentom AI samodzielnie proponować zmiany kodu?",
+    prompts: { brain: "SYSTEM MÓZGU", advisor: "SYSTEM DORADCY", moderator: "SYSTEM MODERATORA" },
     ask: async messages => {
       calls.push(messages);
       return "Odpowiedź etapu " + calls.length;
