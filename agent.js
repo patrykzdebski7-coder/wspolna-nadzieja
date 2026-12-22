@@ -6,6 +6,7 @@ import { researchPublicSources, validateResearchQuery } from "./research-engine.
 import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 import { applyRepairOperations, selectRepairPaths, validateRepairOperations } from "./self-repair.js";
 import { resolveRepositoryRef } from "./repository-ref.js";
+import { buildRepositoryContext } from "./repository-intelligence.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -487,6 +488,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const validation = validateCouncilInput(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     try {
+      const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
       const memoryResult = await pool.query(
         "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
       );
@@ -502,7 +504,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           );
         },
         topic: validation.value.topic,
-        context: validation.value.context,
+        context: [validation.value.context, repositoryKnowledge.context].filter(Boolean).join("\n\n"),
         memory: memoryResult.rows
       });
       await pool.query(
@@ -866,6 +868,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         ]
       }).slice(0, 12000);
 
+      const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
+      const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
       const correlationId = crypto.randomUUID();
       const attempt = await client.query(
         "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
@@ -879,7 +883,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           ask: (messages) => askGroq(messages, { maxTokens: 450 }),
           correlationId,
           topic,
-          context,
+          context: councilContext,
           memory: memories.rows,
           onTurn: async (message) => {
             await client.query(
