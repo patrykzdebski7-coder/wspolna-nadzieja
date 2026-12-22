@@ -31,3 +31,25 @@ test("drops older optional context before newer optional context", () => {
 test("returns an empty list for invalid input", () => {
   assert.deepEqual(limitGroqMessages(null), []);
 });
+
+test("reserves space for the latest user request even when system context is oversized", () => {
+  const request = "CURRENT_REQUEST_MUST_SURVIVE";
+  const result = limitGroqMessages([
+    { role: "system", content: "S".repeat(12000) },
+    { role: "user", content: "old history ".repeat(100) },
+    { role: "assistant", content: "old answer ".repeat(100) },
+    { role: "user", content: request }
+  ], 6000);
+  assert.ok(result.reduce((sum, item) => sum + item.content.length, 0) <= 6000);
+  assert.ok(result.some((item) => item.role === "user" && item.content.includes(request)));
+  assert.ok(result.some((item) => item.role === "system"));
+});
+
+test("keeps the most recent request suffix when the request itself is oversized", () => {
+  const result = limitGroqMessages([
+    { role: "system", content: "SYS" },
+    { role: "user", content: "X".repeat(10000) + "FINAL_WORDS" }
+  ], 1000);
+  assert.ok(result.reduce((sum, item) => sum + item.content.length, 0) <= 1000);
+  assert.ok(result.some((item) => item.role === "user" && item.content.endsWith("FINAL_WORDS")));
+});
