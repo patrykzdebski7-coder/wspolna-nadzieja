@@ -10,6 +10,7 @@ import { buildRepositoryContext } from "./repository-intelligence.js";
 import { loadProjectMemoryRows } from "./project-memory.js";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
+import { finalizeAgentTask, failAgentTask } from "./agent-task-finalization.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 
@@ -959,37 +960,23 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ], { maxTokens: 450 });
       const reviewed = JSON.stringify({ result, advisorReview, reviewStatus: "pending_owner_review",
         research: research ? { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] } : undefined });
-      const completed = await pool.query(
-        "UPDATE agent_tasks SET status='completed',result=$2,completed_at=NOW(),updated_at=NOW(),lease_token=NULL WHERE id=$1 AND status='running' AND lease_token=$3 RETURNING id",
-        [task.id, reviewed, task.lease_token]
-      );
-      // Fence off a worker whose lease was already recovered by another worker.
-      if (!completed.rowCount) {
+      const finalized = await finalizeAgentTask({
+        pool, task, reviewed, research, startedAt, promptChars
+      });
+      // If recovery already replaced the lease, discard this worker's late result.
+      if (!finalized) {
         await audit("task_result_discarded_after_lease_loss", task.id, { kind: task.kind }).catch(() => {});
         return true;
       }
-      if (task.kind === "learning" || task.kind === "research") {
-        await pool.query("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,$2,$3,'pending_review')", [task.id,task.kind,reviewed]);
-      }
-      if (task.kind === "business") {
-        await pool.query("INSERT INTO agent_revenue_opportunities(id,title,description,evidence,risk_notes,status) VALUES($1,$2,$3,$4::jsonb,$5,'pending_approval') ON CONFLICT(id) DO NOTHING",
-          [task.id,task.title,reviewed,JSON.stringify(research?.sources || []),String(research?.limitations?.join("; ") || "Brak potwierdzenia")]);
-      }
-      await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'completed',$2,$3,$4,'completed')",
-        [task.id,Date.now()-startedAt,promptChars,reviewed.length]);
-      await audit("task_completed", task.id, { kind: task.kind, advisorReview: "completed", durationMs: Date.now()-startedAt });
     } catch (error) {
-      const failed = await pool.query(
-        "UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW(),lease_token=NULL WHERE id=$1 AND status='running' AND lease_token=$3 RETURNING id",
-        [task.id, String(error.message || "Błąd").slice(0, 500), task.lease_token]
-      );
-      // A stale worker must not overwrite recovery or a newer task state.
-      if (!failed.rowCount) {
-        await audit("task_failure_ignored_after_lease_loss", task.id, {}).catch(() => {});
-        return true;
+      try {
+        const failed = await failAgentTask({ pool, task, error, startedAt, promptChars });
+        if (!failed) {
+          await audit("task_failure_ignored_after_lease_loss", task.id, {}).catch(() => {});
+        }
+      } catch (failureError) {
+        console.error("Agent task finalization failed:", failureError.message);
       }
-      await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'failed',$2,$3,0,'not_run')", [task.id,Date.now()-startedAt,promptChars]).catch(() => {});
-      await audit("task_failed", task.id, { message: String(error.message || "Błąd").slice(0,300) });
     } finally {
       clearInterval(heartbeat);
     }
