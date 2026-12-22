@@ -11,6 +11,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
                 ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
          FROM agent_memory
          WHERE category IN (${MEMORY_CATEGORIES})
+           AND verification_status = 'verified'
            AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
          ORDER BY relevance DESC, created_at DESC
          LIMIT $2`,
@@ -24,6 +25,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
       `SELECT category, content, created_at, verification_status
        FROM agent_memory
        WHERE category IN (${MEMORY_CATEGORIES})
+         AND verification_status = 'verified'
        ORDER BY created_at DESC
        LIMIT $1`,
       [boundedLimit]
