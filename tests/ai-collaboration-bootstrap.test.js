@@ -41,7 +41,7 @@ import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-age
 
 test("Brain and Advisor receive the complete shared project knowledge pack", () => {
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v6");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v7");
   assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /TOŻSAMOŚĆ I RELACJE/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /GPT-6: zewnętrzny asystent/);
@@ -78,4 +78,18 @@ test("collaboration passes repository intelligence to all four model turns", () 
   assert.match(route, /repositorySystemContext/);
   assert.equal((route.match(/repositorySystemContext/g) || []).length, 5);
   assert.doesNotMatch(route, /;\\\\n\\s*\/\/ Obie role/);
+});
+
+
+test("agents learn from offline sources and develop creative media and voice skills", () => {
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Nauka offline/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /OBRAZY I SZKICE/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /WIDEO/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Własny głos/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /świadomie wyraziła zgodę/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /ROZSZERZONY PROGRAM UCZENIA — ŹRÓDŁA, OFFLINE, MULTIMEDIA I GŁOS/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /paczki wiedzy/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /storyboard/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /speechSynthesis/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /Nie klonujcie osób trzecich bez zgody/);
 });
