@@ -56,3 +56,16 @@ test("rejects invalid topics before invoking the model", async () => {
   );
   assert.equal(calls, 0);
 });
+
+
+test("passes each debate stage role to the model adapter for independent provider routing", async () => {
+  const routedRoles = [];
+  await runStructuredDebate({
+    topic: "Czy role powinny mieć niezależnych dostawców?",
+    ask: async (_messages, options) => {
+      routedRoles.push(options?.role);
+      return "Odpowiedź";
+    }
+  });
+  assert.deepEqual(routedRoles, ["brain", "advisor", "brain", "advisor", "moderator"]);
+});
