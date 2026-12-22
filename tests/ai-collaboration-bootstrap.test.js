@@ -34,11 +34,13 @@ import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-age
 
 test("Brain and Advisor receive the complete shared project knowledge pack", () => {
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v1");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v2");
   assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /MÓZG — ROLA/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /DORADCA — ROLA/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /PRIORYTET/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /MAPA PRODUKTU — ZWERYFIKOWANE PUNKTY WEJŚCIA/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /ZASADA POZNAWANIA CAŁEGO KODU/);
   assert.match(server, /PROMPTS\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
   assert.match(server, /PROMPTS\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
   assert.match(server, /AI_AGENT_KNOWLEDGE_VERSION/);
