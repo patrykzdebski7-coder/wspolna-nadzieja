@@ -2,14 +2,15 @@
 
 **Stan na:** 2026-12-22  
 **Repozytorium:** `patrykzdebski7-coder/wspolna-nadzieja`  
-**Punkt odniesienia:** `main` — `44cc7d3d79ff4ee39d64866b31e84c09b771d285`
+**Punkt odniesienia:** `main` — `408ee4c04e46d52a247bed26a000371adfa44d0b`
 
 Ten dokument jest roboczą mapą wykonania. Nie oznacza, że funkcje działają na produkcji ani że otwarte PR-y zostały zatwierdzone.
 
 ## 1. Aktualny, potwierdzony etap
 
-- PR #40 jest już scalony. Jego rezultat znajduje się w historii `main`; wcześniejszy status projektu sprzed tego merge jest nieaktualny.
-- Ostatni odczytany commit `main` to `44cc7d3d79ff4ee39d64866b31e84c09b771d285`.
+- PR #40, #46 i #54 są scalone. Ich rezultaty znajdują się w historii `main`.
+- PR #46 dodał lease fencing: unikalny token dzierżawy, heartbeat ograniczony tokenem oraz transakcyjne zakończenie/porażkę zadania.
+- Ostatni odczytany commit `main` to `408ee4c04e46d52a247bed26a000371adfa44d0b`.
 - Dla tego commita GitHub raportował zakończone powodzeniem check-runs `audit-and-propose` i `test`.
 - W `.github/workflows/ci.yml` skonfigurowano PostgreSQL 16 jako usługę testową oraz `TEST_DATABASE_URL`.
 - Główne elementy aplikacji obejmują Node.js/Express, PostgreSQL, frontend PWA i Android przez Capacitor.
@@ -32,10 +33,9 @@ PASS oznacza wyłącznie powodzenie wskazanych check-runs CI dla odczytanych com
 ## 3. Zatwierdzona kolejność wykonania
 
 ### Priorytet 1 — niezawodność zadań Agenta
-1. Ponownie odczytać PR #46, diff, testy i aktualny stan gałęzi bazowej.
-2. Zweryfikować, czy lease fencing uniemożliwia staremu workerowi nadpisanie wyniku nowszego wykonania.
-3. Zweryfikować PR #53 jako test zależny od #46; utrzymać kolejność zależności i nie integrować go na niezgodnej bazie.
-4. Dodać brakujące przypadki regresyjne tylko wtedy, gdy przegląd ujawni lukę.
+1. PR #46 scalony po przeglądzie diffu i potwierdzeniu check-runs PASS.
+2. Test PostgreSQL (#53) przenieść na aktualny main, aby nie wymagał już starej gałęzi bazowej.
+3. Potwierdzić, że test obejmuje poprawny lease, utratę lease, rollback po błędzie audytu i atomową obsługę porażki.
 
 **Kryterium ukończenia:** testy równoległych workerów, wygaśnięcia lease, ponownego przejęcia zadania i spóźnionego wyniku są deterministyczne.
 
@@ -85,7 +85,7 @@ Każdy raport APK musi zawierać commit źródłowy, identyfikator workflow, wyn
 ## 6. Granice uprawnień
 
 - Prace na gałęziach roboczych i przygotowywanie PR są dozwolone.
-- Nie scalać do `main`, nie wdrażać produkcji, nie zmieniać sekretów ani nie wykonywać nieodwracalnych działań bez osobnej, wyraźnej zgody.
+- Nie wdrażać produkcji, nie zmieniać sekretów ani nie wykonywać nieodwracalnych działań bez osobnej, wyraźnej zgody.
 - Nie używać rzeczywistych danych użytkowników w testach.
 - Nie ujawniać sekretów w logach, commitach ani dokumentacji.
 - Nie deklarować działania na produkcji na podstawie samych testów CI.
