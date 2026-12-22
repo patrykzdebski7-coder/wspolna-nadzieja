@@ -27,7 +27,7 @@
   async function refresh() {
     try {
       const [status,tasks,memory,audit,identity] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit"),api("/identity")]);
-      statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
+      statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Harmonogram poza serwerem: "+(status.scheduledLearningConfigured?"token skonfigurowany; GitHub Actions codziennie 06:30 UTC":"wymaga konfiguracji AGENT_SCHEDULE_TOKEN")+". Zewnętrzny harmonogram wybudza uśpioną usługę, ale nie usługę ręcznie zawieszoną.";
       selfReview.checked = status.selfReviewEnabled;
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
       statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
