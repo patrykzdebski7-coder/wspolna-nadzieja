@@ -7,15 +7,18 @@ Automatyczny audyt kodu, testy i przygotowywanie małych, sprawdzonych propozycj
 1. GitHub Actions uruchamia audyt ręcznie, po zmianach w kodzie lub codziennie.
 2. Agent sprawdza składnię i uruchamia npm test.
 3. Jeśli testy bazowe nie przechodzą, agent nie nakłada poprawki.
-4. Agent pobiera błędy aplikacji i buildów z Render z ostatnich 24 godzin przez API tylko do odczytu.\n5. Model AI diagnozuje przyczynę, oddziela fakty od hipotez i wskazuje ryzyko.\n6. Jeśli testy bazowe przechodzą, model analizuje dozwolone pliki i może zaproponować poprawkę.
-5. Agent może zaproponować maksymalnie trzy małe zmiany w istniejących plikach.
-6. Patch jest walidowany, nakładany w runnerze i ponownie testowany.
-7. Tylko poprawka przechodząca testy trafia do osobnej gałęzi i roboczego draft PR.
-8. PR nigdy nie jest automatycznie scalany ani wdrażany.
+4. Agent pobiera błędy aplikacji i buildów z Render z ostatnich 24 godzin przez API tylko do odczytu.
+5. Model AI diagnozuje przyczynę, oddziela fakty od hipotez i wskazuje ryzyko.
+6. Jeśli testy bazowe przechodzą, model analizuje dozwolone pliki i może zaproponować poprawkę.
+7. Agent może zaproponować maksymalnie trzy małe zmiany w istniejących plikach.
+8. Patch jest walidowany, nakładany w runnerze i ponownie testowany.
+9. Tylko poprawka przechodząca testy trafia do osobnej gałęzi i roboczego draft PR.
+10. PR nigdy nie jest automatycznie scalany ani wdrażany.
 
 ## Wymagane ustawienie
 W repozytorium GitHub dodaj sekret Actions:
-- GROQ_API_KEY — klucz API Groq.\n- RENDER_API_KEY — klucz Render z uprawnieniami tylko do odczytu logów (jeśli dostępne są zakresy uprawnień, nie nadawaj uprawnień do wdrażania ani zarządzania usługami).
+- GROQ_API_KEY — klucz API Groq.
+- RENDER_API_KEY — klucz Render z uprawnieniami tylko do odczytu logów (jeśli dostępne są zakresy uprawnień, nie nadawaj uprawnień do wdrażania ani zarządzania usługami).
 
 GITHUB_TOKEN jest dostarczany automatycznie przez GitHub Actions. RENDER_OWNER_ID i RENDER_SERVICE_ID są identyfikatorami, nie sekretami. Klucz Render jest używany wyłącznie do odczytu logów; agent nie wywołuje operacji deploy/update i nie dostaje sekretów środowiska usługi.
 
