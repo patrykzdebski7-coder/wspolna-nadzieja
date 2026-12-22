@@ -32,7 +32,7 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
       return "Odpowiedź etapu " + calls.length;
     }
   });
-  assert.equal(calls.length, 7);
+  assert.equal(calls.length, 9);
   assert.deepEqual(result.roles, ["brain", "advisor", "engineer", "skeptic"]);
   assert.equal(result.turns.length, 7);
   assert.equal(result.summary, "Odpowiedź etapu 5");
