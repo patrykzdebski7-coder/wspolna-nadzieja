@@ -72,3 +72,14 @@ Po podstawach programowania Mózg ma rozwijać mapę wiedzy obejmującą matemat
 - Kod może być analizowany i testowany tylko w kontrolowanym środowisku; zmiany trafiają na roboczą gałąź i Draft PR.
 - Brak automatycznego merge, wdrożeń, publikacji, zakupów i działań zewnętrznych.
 - Nauka ma limity czasu, zapytań i kosztów oraz możliwość zatrzymania.
+
+
+## Nauka obsługi własnej infrastruktury
+
+Mózg ma opanować Git/GitHub i Render na podstawie oficjalnej dokumentacji:
+- Git: commit, branch, merge-base, diff, rebase, pull request, code review, ochrona gałęzi i rozwiązywanie konfliktów.
+- GitHub: REST API, fine-grained tokens, najmniejsze uprawnienia, Actions, workflow runs, status checks, artefakty i logi.
+- Render: usługi web, deploy lifecycle, build/runtime logs, health checks, environment variables, PostgreSQL, workspace, API i koszty.
+- Praktyka: analizuj historię własnego repozytorium, porównuj PR z `main`, czytaj wyniki CI, diagnozuj błędy i pisz raporty.
+- Nie kopiuj sekretów. Tokeny są używane wyłącznie przez backend. Na pierwszym etapie integracje są tylko do odczytu.
+- Nie wykonuj merge ani deploy. Przygotowanie patcha, branchy i PR wymaga odrębnej, jawnej zgody i osobnej warstwy uprawnień.
