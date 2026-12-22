@@ -186,11 +186,11 @@ async function askGroq(messages, options = {}) {
   return run;
 }
 
-async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
+async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInputChars = 6000 } = {}) {
   messages = limitGroqMessages([
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
-  ], 6000);
+  ], maxInputChars);
   if (!GROQ_API_KEY) {
     const error = new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
     error.status = 503;
@@ -531,25 +531,25 @@ app.post("/api/collaborate", async (req, res) => {
     const brain = await askGroq([
       { role: "system", content: PROMPTS.brain + repositorySystemContext + "\nRozpocznij rozmowę z niezależnym Doradcą. Przedstaw stanowisko i uzasadnij je." },
       { role: "user", content: topic }
-    ]);
+    ], { maxTokens: 500, maxInputChars: 4000 });
     turns.push({ speaker: "Mózg (Groq)", content: brain });
 
     const advisor = await askGroq([
       { role: "system", content: PROMPTS.advisor + repositorySystemContext + "\nJesteś niezależnym Doradcą. Odpowiadaj bezpośrednio na argumenty Mózgu." },
       { role: "user", content: `Temat: ${topic}\n\nWypowiedź Mózgu:\n${brain}\n\nWskaż mocne strony, błędy, luki i własne stanowisko.` }
-    ]);
+    ], { maxTokens: 500, maxInputChars: 4000 });
     turns.push({ speaker: "Doradca (Groq)", content: advisor });
 
     const brainReply = await askGroq([
       { role: "system", content: PROMPTS.brain + repositorySystemContext + "\nOdnieś się konkretnie do krytyki Doradcy. Jeśli ma rację, przyznaj to; jeśli nie, uzasadnij sprzeciw." },
       { role: "user", content: `Temat: ${topic}\n\nTwoje wcześniejsze stanowisko:\n${brain}\n\nOdpowiedź Doradcy:\n${advisor}\n\nOdpowiedz Doradcy.` }
-    ]);
+    ], { maxTokens: 500, maxInputChars: 4000 });
     turns.push({ speaker: "Mózg (Groq)", content: brainReply });
 
     const advisorReply = await askGroq([
       { role: "system", content: PROMPTS.advisor + repositorySystemContext + "\nZakończ rundę uczciwą oceną: wskaż zgodę i nierozstrzygnięte spory." },
       { role: "user", content: `Temat: ${topic}\n\nStanowisko Mózgu:\n${brain}\n\nTwoja odpowiedź:\n${advisor}\n\nOdpowiedź Mózgu:\n${brainReply}\n\nPrzedstaw końcową ocenę.` }
-    ]);
+    ], { maxTokens: 500, maxInputChars: 4000 });
     turns.push({ speaker: "Doradca (Groq)", content: advisorReply });
 
     res.json({
