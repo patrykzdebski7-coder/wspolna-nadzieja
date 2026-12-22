@@ -102,6 +102,7 @@ test("bounds structured debate turns to a safer TPM budget", async () => {
   assert.match(debate, /chatModelRouter\.ask\(/);
   assert.match(debate, /return askGroq\(messages,\s*\{\s*maxTokens:\s*400,\s*maxInputChars:\s*4000\s*\}\)/);
   assert.match(debate, /AI_MODEL_\$\{String\(providerRole\)\.toUpperCase\(\)\}_PROVIDER/);
+  assert.match(debate, /options\.role === "moderator" \? "advisor" : options\.role/);
 });
 
 test("server applies proactive cooldown from Groq TPM headers", async () => {
