@@ -145,3 +145,13 @@ test("chat route uses an available non-Groq fallback selected by the provider ro
   assert.match(server, /if \(selectedProvider && selectedProvider\.name !== "groq"\)/);
   assert.match(server, /modelInfo = \{ provider: routed\.provider, model: routed\.model, fallback: routed\.fallback \}/);
 });
+
+
+test("advisor prompt accurately describes independently configurable model providers", async () => {
+  const { readFileSync } = await import("node:fs");
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  assert.match(server, /Domyślnie możesz korzystać z tego samego dostawcy i modelu co Mózg/);
+  assert.match(server, /jawnie skonfigurować dla Doradcy innego dostawcę lub model/);
+  assert.match(server, /Nie zakładaj, który model jest aktywny/);
+  assert.doesNotMatch(server, /na tym samym modelu bazowym Groq co Mózg/);
+});
