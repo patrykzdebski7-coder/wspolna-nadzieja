@@ -193,7 +193,7 @@ test("autonomiczny worker prowadzi trwałe dzienne laboratorium wynalazków i pr
   assert.ok(agent.includes("Nie wymyślaj źródeł ani dowodów"));
   assert.ok(agent.includes("REVIEW_INTERVAL_MS"), "Brak wspólnego limitu częstotliwości");
   assert.ok(agent.indexOf("await runAutonomousAnalysis();") >= 0 && agent.indexOf("await runAutonomousPortfolio();") > agent.indexOf("await runAutonomousAnalysis();"), "Laboratorium nie jest uruchamiane przez worker");
-  assert.ok(agent.includes("Brak potwierdzenia"), "Raport nie oznacza braku danych");
+  assert.ok(agent.includes("Brak potwierdzonych wyników"), "Raport nie oznacza braku danych");
 });
 
 test("czat zachowuje trwałą historię i awatar korzysta z tego samego mechanizmu rozmów", () => {
