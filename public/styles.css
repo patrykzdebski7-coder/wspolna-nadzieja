@@ -108,3 +108,7 @@ textarea,input,select{line-height:1.5}
 @keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes mouthTalk{from{transform:scaleY(.5)}to{transform:scaleY(1.5)}}
 @media(max-width:520px){.avatar-orb{width:160px;height:160px}.avatar-controls button{flex:1 1 100%}}
+
+
+/* Centrum narzędzi AI i edytor zdjęć */
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.tool-card{padding:15px;border:1px solid #355477;border-radius:14px;background:linear-gradient(145deg,#10243b,#10182b)}.tool-card h3{margin:0 0 8px;color:#a8d9ff}.tool-card p{color:#b7c9dc;line-height:1.5;font-size:13px}.tool-card a{display:block;margin:9px 0;color:#91d0ff;overflow-wrap:anywhere}.tool-card a:hover{color:#d8f0ff}#studioImageFile{display:block;width:100%;margin:12px 0;padding:10px;border:1px dashed #41658c;border-radius:10px;color:#dcecff;background:#091321}.business-card .button-row button{flex:1 1 125px}
