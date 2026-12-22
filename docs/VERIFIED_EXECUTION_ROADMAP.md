@@ -2,7 +2,7 @@
 
 **Stan na:** 2026-12-22  
 **Repozytorium:** `patrykzdebski7-coder/wspolna-nadzieja`  
-**Punkt odniesienia:** `main` — `56f4f0926e278fa78ec8285d198d43ee14c65eff`
+**Punkt odniesienia:** `main` — `aba0f5634a8fbd3b8ec660f0432111a92ed34d59`
 
 Ten dokument opisuje stan repozytorium i następne kroki. Testy CI nie dowodzą działania na produkcji.
 
@@ -26,9 +26,11 @@ Scalone PR-y:
 - **#66** — mobilny panel właściciela do przeglądu twierdzeń, źródeł, statusów i historii; testy oraz build APK PASS.
 - **#67** — workflow Android publikuje GitHub Release tylko przy ręcznym `workflow_dispatch` na `main`.
 - **#70** — panel Rady Agentów, opcjonalna rozszerzona wymiana argumentów i trwałe wątki wiadomości `reply_to`.
+- **#68** — harmonogram autonomicznej nauki, scalony przez właściciela; kontrola 23:30 Europe/Warsaw, token Bearer, wywołuje wyłącznie analizę #64.
+- **#71** — aktualizacja statusu po dialogu agentów.
 - Wcześniejszy PR #40 również jest w historii `main`.
 
-PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63 zamknięto jako zastąpione lub nieaktualne po sprawdzeniu diffów. PR #68 pozostaje otwarty jako osobny workflow; endpoint jest już w main przez #64. Workflow nie jest aktywny, a sekretów nie konfigurowano.
+PR #19, #20, #21, #27, #29, #31, #34, #36, #39, #42, #43, #45, #53 i #63 zamknięto jako zastąpione lub nieaktualne. PR #68 został scalony przez właściciela; wykonanie zależy od sekretu i ustawienia Agenta.
 
 ## 2. Kontrole i granice dowodów
 
@@ -37,7 +39,9 @@ PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63 zamknięto j
 - PR #66: `test`, `syntax-and-tests`, `build` PASS.
 - PR #67: `test`, `syntax-and-tests`, `build` PASS; `release` SKIPPED.
 - PR #70: `test`, `syntax-and-tests`, `build` PASS; `release` SKIPPED.
-- Po scaleniu #70: check-runs `audit-and-propose`, `test` i `build` nadal w toku.
+- Po scaleniu #70: `audit-and-propose`, `test`, `build` PASS; `release` SKIPPED.
+- Po scaleniu #68 i #71: najnowszy check-run `test` PASS.
+- Nie potwierdzono jeszcze pierwszego wykonania harmonogramu; sekret może być nieobecny, a analiza może być wyłączona.
 - Merge #66 uruchomił jeszcze poprzednią regułę publikacji i automatycznie utworzył debug Release `android-v1.0.233` z commita `48cd45dee6d2864c8f7bdf118a4b8fdde50f9feb`; nie był to deploy produkcji. Nowa reguła #67 wymaga ręcznego dispatch.
 - Niepotwierdzone na hostingu: rzeczywiste wywołanie skonfigurowanego modelu, trwałość PostgreSQL na produkcji, pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
 - Nie przedstawiać starszego APK jako najnowszego. Każdy APK musi mieć commit źródłowy, workflow i artefakt.
@@ -51,7 +55,7 @@ PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63 zamknięto j
 4. Sprawdzić, czy pamięć pending/unverified/rejected nie trafia do promptu oraz czy zatwierdzenie właściciela jest audytowane.
 
 ### Priorytet 2 — przejrzeć większe otwarte prace
-- **#36** — endpoint harmonogramu jest już gotowy (#64), ale workflow codzienny pozostaje nieaktywny. Przed scaleniem workflow potrzebna jest osobna decyzja o uruchamianiu codziennych wywołań modelu i sprawdzenie, czy sekrety nie są już skonfigurowane.
+- **#68** — workflow harmonogramu jest scalony przez właściciela. Monitorować pierwszy run i potwierdzić, czy sekret jest skonfigurowany; nie wyświetlać ani nie ujawniać jego wartości.
 - **#12** — ocenić adaptacyjne tryby myślenia i laboratorium innowacji względem aktualnego UI/API; przenosić tylko nieobecne, bezpieczne funkcje.
 - **#23** — ocenić diagnostykę Render i self-maintenance; zachować tylko odczyt i propozycje, bez autonomicznego deploy.
 - **#24/#26/#30** — sprawdzić dokumentację komunikacji/mostu i zamknąć duplikaty po potwierdzeniu ich zakresu.
