@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
 import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
 import { researchPublicSources, validateResearchQuery } from "./research-engine.js";
+import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -29,7 +30,7 @@ async function loadRepositorySnapshot() {
   if (!owner || !name || !/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(name)) {
     return { available: false, error: "Nieprawidłowa konfiguracja repozytorium." };
   }
-  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent" };
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
   const api = async path => {
     const response = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name) + path, {
       headers, signal: AbortSignal.timeout(8000)
@@ -39,7 +40,7 @@ async function loadRepositorySnapshot() {
   };
   const raw = async path => {
     const response = await fetch("https://raw.githubusercontent.com/" + owner + "/" + name + "/" + encodeURIComponent(REPOSITORY_REF) + "/" + path, {
-      headers: { "User-Agent": "Wspolna-Nadzieja-Agent" }, signal: AbortSignal.timeout(8000)
+      headers: { "User-Agent": "Wspolna-Nadzieja-Agent", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) }, signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) throw new Error(path + ": HTTP " + response.status);
     return response.text();
@@ -81,7 +82,7 @@ async function loadRepositorySnapshot() {
       pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
       server: failure(server), agent: failure(agent), council: failure(council)
     },
-    access: "Wyłącznie publiczny odczyt GitHub; bez tokenu zapisu, bez modyfikacji repozytorium."
+    access: process.env.GITHUB_TOKEN ? "Odczyt repozytorium przez token serwerowy; agent nie otrzymuje wartości tokenu i nie ma w tym module operacji zapisu." : "Odczyt publicznego repozytorium; skonfiguruj GITHUB_TOKEN dla prywatnego repozytorium."
   };
 }
 
@@ -408,6 +409,34 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     } catch (error) {
       console.error("Agent identity:", error.message);
       res.status(502).json({ error: "Nie udało się wybrać i zapisać imienia Mózgu." });
+    }
+  });
+
+  app.get("/api/agent/platform-status", requireOwner, async (_req, res) => {
+    try {
+      const render = await loadRenderReadOnlySnapshot();
+      const githubConfigured = Boolean(process.env.GITHUB_TOKEN);
+      await audit("platform_readonly_status_checked", null, {
+        githubTokenConfigured: githubConfigured,
+        renderApiConfigured: render.configured === true
+      });
+      res.json({
+        github: {
+          configured: githubConfigured,
+          repository: REPOSITORY,
+          access: githubConfigured ? "token serwerowy; endpointy agenta wykonują tylko odczyt" : "publiczny odczyt bez tokenu"
+        },
+        render,
+        restrictions: [
+          "brak endpointów zapisu GitHub",
+          "brak endpointów zmiany konfiguracji Render",
+          "brak merge i wdrożeń",
+          "wartości sekretów nigdy nie są zwracane ani przekazywane do modelu"
+        ]
+      });
+    } catch (error) {
+      console.error("Platform read-only status:", error.message);
+      res.status(502).json({ error: "Nie udało się odczytać statusu integracji platform." });
     }
   });
 
