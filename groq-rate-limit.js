@@ -38,3 +38,17 @@ export function getGroqRetryDelayMs(headers, message = "", fallbackMs = 5000) {
   const delay = Math.max(retryMs, resetMs, messageMs, fallbackMs);
   return Math.min(30000, Math.max(1000, Math.ceil(delay)));
 }
+
+export function getGroqTokenCooldownMs(headers, threshold = 2500) {
+  const get = (name) => {
+    if (headers && typeof headers.get === "function") return headers.get(name);
+    if (headers && typeof headers === "object") {
+      const key = Object.keys(headers).find((item) => item.toLowerCase() === name.toLowerCase());
+      return key ? headers[key] : null;
+    }
+    return null;
+  };
+  const remaining = Number(get("x-ratelimit-remaining-tokens"));
+  if (!Number.isFinite(remaining) || remaining > threshold) return 0;
+  return parseDurationMs(get("x-ratelimit-reset-tokens"));
+}
