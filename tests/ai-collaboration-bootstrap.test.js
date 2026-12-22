@@ -57,3 +57,13 @@ test("repository intelligence reaches chat, debate and Agent Council", () => {
   assert.match(agent, /repositoryKnowledge\.context/);
   assert.match(debate, /repositoryContext\.slice\(0, 2600\)/);
 });
+
+
+test("collaboration passes repository intelligence to all four model turns", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const route = server.slice(server.indexOf('app.post("/api/collaborate"'), server.indexOf('app.post("/api/debate"'));
+  assert.match(route, /const repositoryContext = await loadProjectCodeContext\(topic\)/);
+  assert.match(route, /repositorySystemContext/);
+  assert.equal((route.match(/repositorySystemContext/g) || []).length, 5);
+  assert.doesNotMatch(route, /;\\\\n\\s*\/\/ Obie role/);
+});
