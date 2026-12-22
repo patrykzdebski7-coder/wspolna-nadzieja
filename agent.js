@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
+import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -8,6 +10,78 @@ function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
   const right = Buffer.from(String(b || ""));
   return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
+const REPOSITORY = String(process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja").trim();
+const REPOSITORY_REF = String(process.env.GITHUB_REPO_REF || "main").trim();
+
+function codeExcerpt(source, needles, maxChars = 1800) {
+  const lines = String(source || "").split("\n");
+  const starts = needles.map(needle => lines.findIndex(line => line.includes(needle))).filter(index => index >= 0);
+  if (!starts.length) return lines.slice(0, 50).join("\n").slice(0, maxChars);
+  const chunks = starts.map(index => lines.slice(Math.max(0, index - 8), Math.min(lines.length, index + 55)).join("\n"));
+  return [...new Set(chunks)].join("\n\n/* ... */\n\n").slice(0, maxChars);
+}
+
+async function loadRepositorySnapshot() {
+  const [owner, name] = REPOSITORY.split("/");
+  if (!owner || !name || !/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(name)) {
+    return { available: false, error: "Nieprawidłowa konfiguracja repozytorium." };
+  }
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent" };
+  const api = async path => {
+    const response = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name) + path, {
+      headers, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error("GitHub API HTTP " + response.status);
+    return response.json();
+  };
+  const raw = async path => {
+    const response = await fetch("https://raw.githubusercontent.com/" + owner + "/" + name + "/" + encodeURIComponent(REPOSITORY_REF) + "/" + path, {
+      headers: { "User-Agent": "Wspolna-Nadzieja-Agent" }, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error(path + ": HTTP " + response.status);
+    return response.text();
+  };
+  const [pulls, runs, commits, server, agent, council] = await Promise.allSettled([
+    api("/pulls?state=open&per_page=8"),
+    api("/actions/runs?per_page=5"),
+    api("/commits?per_page=5"),
+    raw("server.js"),
+    raw("agent.js"),
+    raw("agent-council.js")
+  ]);
+  const value = item => item.status === "fulfilled" ? item.value : null;
+  const failure = item => item.status === "rejected" ? String(item.reason?.message || "błąd").slice(0, 160) : null;
+  const serverText = value(server), agentText = value(agent), councilText = value(council);
+  return {
+    available: Boolean(value(pulls) || value(runs) || value(commits) || serverText || agentText || councilText),
+    repository: REPOSITORY,
+    ref: REPOSITORY_REF,
+    openPullRequests: (value(pulls) || []).map(pr => ({
+      number: pr.number, title: pr.title, head: pr.head?.ref, base: pr.base?.ref,
+      draft: pr.draft, updatedAt: pr.updated_at
+    })),
+    recentWorkflowRuns: (value(runs)?.workflow_runs || []).map(run => ({
+      name: run.name, status: run.status, conclusion: run.conclusion,
+      branch: run.head_branch, sha: String(run.head_sha || "").slice(0, 12), url: run.html_url
+    })),
+    recentCommits: (value(commits) || []).map(commit => ({
+      sha: String(commit.sha || "").slice(0, 12),
+      message: String(commit.commit?.message || "").split("\n")[0].slice(0, 180),
+      date: commit.commit?.author?.date || null
+    })),
+    codeExcerpts: {
+      server: serverText ? codeExcerpt(serverText, ["const PROMPTS", 'app.post("/api/chat"', 'app.post("/api/innovation"']) : null,
+      agent: agentText ? codeExcerpt(agentText, ["async function runAutonomousAnalysis()", "async function tick()", "async function ensureSchema()"]) : null,
+      council: councilText ? codeExcerpt(councilText, ["const COMMON", "export async function runCognitiveCouncil"]) : null
+    },
+    unavailableSources: {
+      pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
+      server: failure(server), agent: failure(agent), council: failure(council)
+    },
+    access: "Wyłącznie publiczny odczyt GitHub; bez tokenu zapisu, bez modyfikacji repozytorium."
+  };
 }
 
 export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
@@ -46,7 +120,22 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       ALTER TABLE agent_settings
         ADD COLUMN IF NOT EXISTS auto_approve_internal_tasks BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE agent_settings
+        ADD COLUMN IF NOT EXISTS autonomous_analysis_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       INSERT INTO agent_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+      CREATE TABLE IF NOT EXISTS agent_messages (
+        id TEXT PRIMARY KEY,
+        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','system')),
+        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','system')),
+        message_type TEXT NOT NULL CHECK (message_type IN ('analysis_request','analysis_result','review_request','review_result','improvement_proposal','status_update')),
+        topic TEXT NOT NULL,
+        content TEXT NOT NULL,
+        correlation_id TEXT,
+        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','read')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        read_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
@@ -71,15 +160,229 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     next();
   }
 
+  const integrationToken = String(process.env.CHATGPT_BRIDGE_TOKEN || "");
+  const integrationRate = new Map();
+
+  function requireIntegration(req, res, next) {
+    if (!integrationToken) return res.status(503).json({ error: "Integracja jest wyłączona. Brakuje CHATGPT_BRIDGE_TOKEN." });
+    const authorization = req.get("authorization") || "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!constantTimeTokenMatch(supplied, integrationToken)) return res.status(401).json({ error: "Brak prawidłowego tokenu integracji." });
+
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    let bucket = integrationRate.get(key);
+    if (!bucket || now - bucket.startedAt >= 60_000) {
+      bucket = { startedAt: now, count: 0 };
+      integrationRate.set(key, bucket);
+    }
+    if (integrationRate.size > 1000) {
+      for (const [ip, entry] of integrationRate) {
+        if (now - entry.startedAt >= 60_000) integrationRate.delete(ip);
+      }
+    }
+    if (++bucket.count > 30) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - bucket.startedAt)) / 1000))));
+      return res.status(429).json({ error: "Limit integracji: 30 zapytań na minutę." });
+    }
+    if (!pool || !isDbReady() || !schemaReady) return res.status(503).json({ error: "Baza Agenta nie jest gotowa." });
+    next();
+  }
+
+  app.use("/api/integration", async (_req, res, next) => {
+    try { await ensureSchema(); next(); }
+    catch (error) {
+      console.error("Integration schema:", error.message);
+      res.status(503).json({ error: "Nie udało się przygotować bazy integracji." });
+    }
+  });
+
+  app.get("/api/integration/status", requireIntegration, async (_req, res) => {
+    try {
+      const result = await pool.query("SELECT COUNT(*)::int AS pending FROM agent_messages WHERE recipient='advisor' AND status='queued'");
+      res.json({
+        status: "ready",
+        integration: "restricted-rest-bridge",
+        inboxPending: result.rows[0]?.pending ?? 0,
+        capabilities: ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply"],
+        restrictions: ["no_owner_access", "no_task_approval", "no_code_execution", "no_merge", "no_deploy", "no_secret_access"]
+      });
+    } catch (error) {
+      console.error("Integration status:", error.message);
+      res.status(503).json({ error: "Nie można odczytać statusu integracji." });
+    }
+  });
+
+  app.get("/api/integration/inbox", requireIntegration, async (req, res) => {
+    try {
+      const rawLimit = Number(req.query.limit ?? 10);
+      const limit = Number.isInteger(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 10;
+      const result = await pool.query(
+        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",created_at AS "createdAt"
+         FROM agent_messages
+         WHERE recipient='advisor' AND status='queued'
+         ORDER BY created_at ASC,id ASC LIMIT $1`,
+        [limit]
+      );
+      res.json({ messages: result.rows, limit });
+    } catch (error) {
+      console.error("Integration inbox:", error.message);
+      res.status(503).json({ error: "Nie można odczytać skrzynki integracji." });
+    }
+  });
+
+  app.post("/api/integration/inbox/:id/ack", requireIntegration, async (req, res) => {
+    try {
+      const result = await pool.query(
+        "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND recipient='advisor' AND status='queued' RETURNING id",
+        [req.params.id]
+      );
+      if (!result.rowCount) {
+        const existing = await pool.query(
+          "SELECT status FROM agent_messages WHERE id=$1 AND recipient='advisor'",
+          [req.params.id]
+        );
+        if (!existing.rowCount) return res.status(404).json({ error: "Nie znaleziono wiadomości w skrzynce Doradcy." });
+        return res.json({ id: req.params.id, status: existing.rows[0].status });
+      }
+      await audit("integration_inbox_acknowledged", req.params.id, { integration: "chatgpt-bridge" });
+      res.json({ id: req.params.id, status: "read" });
+    } catch (error) {
+      console.error("Integration ack:", error.message);
+      res.status(503).json({ error: "Nie udało się potwierdzić odbioru wiadomości." });
+    }
+  });
+
+  app.post("/api/integration/messages", requireIntegration, async (req, res) => {
+    try {
+      const validation = validateIntegrationReply(req.body);
+      if (!validation.ok) return res.status(400).json({ error: validation.error });
+      const { recipient, type, topic, content: messageContent, correlationId } = validation.value;
+
+      const id = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+         VALUES($1,'advisor',$2,$3,$4,$5,$6)`,
+        [id, recipient, type, topic, messageContent, correlationId || null]
+      );
+      await audit("integration_message_created", id, { integration: "chatgpt-bridge", recipient, type });
+      res.status(201).json({ id, sender: "advisor", recipient, status: "queued" });
+    } catch (error) {
+      console.error("Integration message:", error.message);
+      res.status(503).json({ error: "Nie udało się zapisać odpowiedzi integracji." });
+    }
+  });
+
   app.use("/api/agent", async (_req, _res, next) => {
     try { await ensureSchema(); next(); }
     catch (error) { console.error("Agent schema:", error.message); _res.status(503).json({ error: "Nie udało się przygotować bazy Agenta." }); }
   });
 
+  const councilWindow = { started: 0, count: 0 };
+  app.post("/api/agent/council", requireOwner, async (req, res) => {
+    const now = Date.now();
+    if (now - councilWindow.started >= 60_000) {
+      councilWindow.started = now;
+      councilWindow.count = 0;
+    }
+    if (++councilWindow.count > 3) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - councilWindow.started)) / 1000))));
+      return res.status(429).json({ error: "Limit konsultacji: 3 na minutę." });
+    }
+    const validation = validateCouncilInput(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    try {
+      const memoryResult = await pool.query(
+        "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
+      );
+      const correlationId = crypto.randomUUID();
+      const result = await runCognitiveCouncil({
+        ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+        correlationId,
+        onTurn: async (message) => {
+          await pool.query(
+            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+             VALUES($1,$2,$3,$4,$5,$6,$7)`,
+            [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
+          );
+        },
+        topic: validation.value.topic,
+        context: validation.value.context,
+        memory: memoryResult.rows
+      });
+      await pool.query(
+        "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
+        [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
+      );
+      await audit("cognitive_council_completed", null, {
+        roles: result.roles, turns: result.turns.length, execution: "analysis_only"
+      });
+      res.json(result);
+    } catch (error) {
+      console.error("Agent cognitive council:", error.message);
+      await audit("cognitive_council_failed", null, { message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+      res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów." });
+    }
+  });
+
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
-    const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
+    const settings = await pool.query("SELECT self_review_enabled, autonomous_analysis_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autonomousAnalysisEnabled: settings.rows[0]?.autonomous_analysis_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany","publiczny podgląd repozytorium i CI wyłącznie do odczytu"], limitations: ["autonomiczne analizy są domyślnie wyłączone i wymagają osobnego włączenia przez właściciela","analizy tworzą wyłącznie raporty; nie wdrażają zmian ani nie wykonują działań zewnętrznych","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji","podgląd GitHub dotyczy publicznego repozytorium i nie daje prawa zmiany kodu"] });
+  });
+
+  app.post("/api/agent/messages", requireOwner, async (req, res) => {
+    const { validateAgentMessage } = await import("./agent-message-validation.js");
+    const validation = validateAgentMessage(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const message = validation.value;
+    const id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+       VALUES($1,$2,$3,$4,$5,$6,$7)`,
+      [id,message.sender,message.recipient,message.type,message.topic,message.content,message.correlationId]
+    );
+    await audit("module_message_created", id, {
+      sender: message.sender, recipient: message.recipient, type: message.type
+    });
+    res.status(201).json({ id, status: "queued", message: "Wiadomość zapisana w kolejce modułów." });
+  });
+
+  app.get("/api/agent/messages", requireOwner, async (req, res) => {
+    const limitRaw = Number(req.query.limit ?? 50);
+    const limit = Number.isInteger(limitRaw) ? Math.min(100, Math.max(1, limitRaw)) : 50;
+    const after = req.query.after ? new Date(String(req.query.after)) : null;
+    if (after && !Number.isFinite(after.getTime())) {
+      return res.status(400).json({ error: "Parametr after musi być prawidłową datą ISO." });
+    }
+    const result = after
+      ? await pool.query(
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+                  status,created_at,read_at
+           FROM agent_messages WHERE created_at > $1 ORDER BY created_at ASC,id ASC LIMIT $2`,
+          [after.toISOString(), limit]
+        )
+      : await pool.query(
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+                  status,created_at,read_at
+           FROM agent_messages ORDER BY created_at DESC,id DESC LIMIT $1`,
+          [limit]
+        );
+    res.json({ messages: result.rows, limit });
+  });
+
+  app.post("/api/agent/messages/:id/ack", requireOwner, async (req, res) => {
+    const result = await pool.query(
+      "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND status='queued' RETURNING id",
+      [req.params.id]
+    );
+    if (!result.rowCount) {
+      const existing = await pool.query("SELECT status FROM agent_messages WHERE id=$1", [req.params.id]);
+      if (!existing.rowCount) return res.status(404).json({ error: "Nie znaleziono wiadomości." });
+      return res.json({ id: req.params.id, status: existing.rows[0].status });
+    }
+    await audit("module_message_acknowledged", req.params.id);
+    res.json({ id: req.params.id, status: "read" });
   });
 
   app.get("/api/agent/tasks", requireOwner, async (_req, res) => {
@@ -121,16 +424,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
   app.post("/api/agent/settings", requireOwner, async (req, res) => {
     const enabled = req.body?.selfReviewEnabled === true;
+    const autonomousEnabled = req.body?.autonomousAnalysisEnabled === true;
     await pool.query(
-      "UPDATE agent_settings SET self_review_enabled=$1, auto_approve_internal_tasks=FALSE, updated_at=NOW() WHERE id=1",
-      [enabled]
+      "UPDATE agent_settings SET self_review_enabled=$1, autonomous_analysis_enabled=$2, auto_approve_internal_tasks=FALSE, updated_at=NOW() WHERE id=1",
+      [enabled, autonomousEnabled]
     );
     await audit(enabled ? "self_review_enabled" : "self_review_disabled");
+    await audit(autonomousEnabled ? "autonomous_analysis_enabled" : "autonomous_analysis_disabled", null, { cadence: "maksymalnie jedna analiza na 24 godziny", actions: "wyłącznie analiza i zapis raportu" });
     await audit("approval_required_for_all_agent_tasks");
     res.json({
       selfReviewEnabled: enabled,
+      autonomousAnalysisEnabled: autonomousEnabled,
       autoApproveInternalTasks: false,
-      message: "Zapisano ustawienia. Każde zadanie Agenta wymaga Twojej zgody."
+      message: "Zapisano ustawienia. Autonomiczne analizy są wyłącznie wewnętrznymi raportami; działania zewnętrzne i produkcyjne nadal wymagają osobnej zgody."
     });
   });
 
@@ -198,6 +504,124 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     await audit("self_review_completed");
   }
 
+  async function runAutonomousAnalysis() {
+    // Blokada sesyjna PostgreSQL chroni przed równoległym uruchomieniem na wielu instancjach Render.
+    const client = await pool.connect();
+    const lockKey = 731202612;
+    let locked = false;
+    try {
+      const lock = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [lockKey]);
+      locked = lock.rows[0]?.locked === true;
+      if (!locked) return;
+
+      const settings = await client.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
+      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+
+      // Limit obejmuje również nieudaną próbę, aby awaria modelu nie tworzyła kosztownej pętli ponowień.
+      const last = await client.query(
+        "SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+      );
+      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+
+      const topics = [
+        "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
+        "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
+        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
+        "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
+      ];
+      const previous = await client.query(
+        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+      );
+      let previousTopic = "";
+      try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
+      const topic = topics.find(item => item !== previousTopic) || topics[0];
+
+      const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
+        client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
+        client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
+        client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status"),
+        loadRepositorySnapshot()
+      ]);
+      const context = JSON.stringify({
+        purpose: "Współpraca człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją.",
+        recentTasks: tasks.rows,
+        recentMemory: memories.rows,
+        taskCounts: counts.rows,
+        repositorySnapshot,
+        constraints: [
+          "Nie wykonuj zmian w kodzie ani wdrożeń.",
+          "Nie kontaktuj się z nikim i nie wydawaj pieniędzy.",
+          "Oddziel fakty, hipotezy, ryzyka i rekomendacje.",
+          "Wskaż jeden priorytet i mierzalny test."
+        ]
+      }).slice(0, 12000);
+
+      const correlationId = crypto.randomUUID();
+      const attempt = await client.query(
+        "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
+        [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
+      );
+      const memoryId = attempt.rows[0].id;
+      await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
+
+      try {
+        const result = await runCognitiveCouncil({
+          ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+          correlationId,
+          topic,
+          context,
+          memory: memories.rows,
+          onTurn: async (message) => {
+            await client.query(
+              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+              [
+                crypto.randomUUID(),
+                message.sender,
+                message.recipient,
+                message.messageType,
+                message.topic,
+                String(message.content || "").slice(0, 5000),
+                message.correlationId
+              ]
+            );
+          }
+        });
+        const report = JSON.stringify({
+          topic,
+          status: "completed",
+          summary: result.summary,
+          roles: result.roles,
+          correlationId,
+          execution: "analysis_only",
+          createdAt: new Date().toISOString()
+        }).slice(0, 12000);
+        await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
+        await audit("autonomous_analysis_completed", null, {
+          topic, correlationId, turns: result.turns.length,
+          execution: "analysis_only", externalActions: false
+        });
+      } catch (error) {
+        const failed = JSON.stringify({
+          topic,
+          status: "failed",
+          correlationId,
+          error: String(error.message || "Błąd").slice(0, 300),
+          createdAt: new Date().toISOString()
+        });
+        await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, failed]);
+        await audit("autonomous_analysis_failed", null, {
+          topic, correlationId, message: String(error.message || "Błąd").slice(0, 300)
+        }).catch(() => {});
+        throw error;
+      }
+    } finally {
+      if (locked) {
+        await client.query("SELECT pg_advisory_unlock($1)", [lockKey]).catch(() => {});
+      }
+      client.release();
+    }
+  }
+
   async function tick() {
     if (working || !pool || !isDbReady()) return;
     working = true;
@@ -205,6 +629,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await ensureSchema();
       for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
       await runSelfReview();
+      await runAutonomousAnalysis();
     } catch (error) { console.error("Agent worker:", error.message); }
     finally { working = false; }
   }

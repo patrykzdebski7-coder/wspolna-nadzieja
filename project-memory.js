@@ -2,15 +2,19 @@ export async function loadProjectMemory(pool, dbReady) {
   if (!pool || !dbReady) return [];
   try {
     const result = await pool.query(
-      `SELECT category, content FROM agent_memory
-       WHERE category IN ('learning', 'self_review')
+      `SELECT category, content, created_at FROM agent_memory
+       WHERE category IN ('learning', 'self_review', 'council', 'autonomous_analysis')
        ORDER BY created_at DESC
-       LIMIT 5`
+       LIMIT 12`
     );
-    let remaining = 2400;
+    let remaining = 7000;
     const notes = [];
     for (const row of result.rows) {
-      const note = "[" + String(row.category || "memory") + "] " + String(row.content || "").trim();
+      const createdAt = row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at || "");
+      const note = "[" + String(row.category || "memory") + (createdAt ? " · " + createdAt : "") + "] "
+        + String(row.content || "").trim();
       const clippedNote = note.slice(0, remaining);
       if (!clippedNote.trim()) continue;
       notes.push(clippedNote);

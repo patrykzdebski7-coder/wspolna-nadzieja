@@ -10,9 +10,11 @@
   const taskList = document.querySelector("#agentTaskList");
   const statusBox = document.querySelector("#agentStatus");
   const selfReview = document.querySelector("#agentSelfReview");
+  const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
   const TOKEN_KEY = "wn_agent_owner_token";
-  tokenInput.value = localStorage.getItem(TOKEN_KEY) || "";
+  try { localStorage.removeItem(TOKEN_KEY); } catch {}
+  tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
   const token = () => tokenInput.value.trim();
   async function api(path, options={}) {
     const response = await fetch("/api/agent"+path, {
@@ -28,6 +30,8 @@
       const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
+      if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
+      statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
         const card=document.createElement("article");card.className="answer";
@@ -56,13 +60,9 @@
       }
     } catch(error) { statusBox.textContent=error.message; }
   }
-  tab.addEventListener("click",()=> {
-    document.querySelectorAll("main > section").forEach(section=>{section.hidden=section!==panel;});
-    panel.hidden=false;
-    document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button===tab));
-    refresh();
-  });
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{localStorage.setItem(TOKEN_KEY,token());refresh();});
+  // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
+  tab.addEventListener("click", refresh);
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{sessionStorage.setItem(TOKEN_KEY,token());refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
@@ -71,6 +71,55 @@
       await refresh();
     }catch(error){statusBox.textContent=error.message;}
   });
-  selfReview.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autoApproveInternalTasks:false})});await refresh();}catch(error){statusBox.textContent=error.message;selfReview.checked=!selfReview.checked;}});
+  async function saveAgentSettings() {
+    try {
+      await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autonomousAnalysisEnabled:autonomousAnalysis?.checked === true,autoApproveInternalTasks:false})});
+      await refresh();
+    } catch(error) {
+      statusBox.textContent=error.message;
+      refresh();
+    }
+  }
+  selfReview.addEventListener("change",saveAgentSettings);
+  autonomousAnalysis?.addEventListener("change",saveAgentSettings);
   document.querySelector("#refreshAgent").addEventListener("click",refresh);
+
+  const councilTopic = document.querySelector("#councilTopic");
+  const councilContext = document.querySelector("#councilContext");
+  const councilButton = document.querySelector("#runCognitiveCouncil");
+  const councilOutput = document.querySelector("#councilOutput");
+  if (councilButton && councilTopic && councilOutput) {
+    councilButton.addEventListener("click", async () => {
+      const topic = councilTopic.value.trim();
+      if (!topic) { councilOutput.textContent = "Wpisz temat do analizy."; return; }
+      councilButton.disabled = true;
+      councilOutput.textContent = "Mózg analizuje problem, Doradca szuka kontrargumentów, a Inżynier sprawdza wykonalność…";
+      try {
+        const result = await api("/council", {
+          method: "POST",
+          body: JSON.stringify({ topic, context: councilContext?.value || "" })
+        });
+        councilOutput.replaceChildren();
+        for (const turn of result.turns || []) {
+          const card = document.createElement("article");
+          card.className = "answer";
+          const heading = document.createElement("h3");
+          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier" };
+          heading.textContent = (names[turn.role] || turn.role) + " — " + turn.stage;
+          const body = document.createElement("p");
+          body.textContent = turn.content;
+          card.append(heading, body);
+          councilOutput.append(card);
+        }
+        const note = document.createElement("p");
+        note.className = "foot";
+        note.textContent = result.execution + " Role mają osobne instrukcje, ale obecnie korzystają z tego samego skonfigurowanego modelu bazowego.";
+        councilOutput.append(note);
+      } catch (error) {
+        councilOutput.textContent = "Nie udało się uruchomić Rady Agentów: " + error.message;
+      } finally {
+        councilButton.disabled = false;
+      }
+    });
+  }
 })();
