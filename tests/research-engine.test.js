@@ -23,7 +23,7 @@ test("research pipeline aggregates results from six public APIs and records sour
     else if (url.includes("crossref.org")) body = JSON.stringify({ message: { items: [{ title: ["Crossref work"], URL: "https://doi.org/10.1000/example", abstract: "Abstract" }] } });
     else if (url.includes("openalex.org")) body = JSON.stringify({ results: [{ title: "OpenAlex work", doi: "https://doi.org/10.1000/openalex", publication_date: "2026-01-01" }] });
     else if (url.includes("europepmc")) body = JSON.stringify({ resultList: { result: [{ title: "Europe PMC work", doi: "10.1000/pmc", abstractText: "Abstract", firstPublicationDate: "2026-01-01" }] } });
-    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Stack Exchange work", body: "<p>Example</p>", creation_date: 1767225600, link: "https://stackoverflow.com/questions/123/example" }] });
+    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Stack Exchange work", body: "<p>Example</p>", creation_date: 1767225600, last_activity_date: 1767312000, content_license: "CC BY-SA 4.0", score: 8, answer_count: 2, is_answered: true, link: "https://stackoverflow.com/questions/123/example" }] });
     else throw new Error("Unexpected source");
     return { ok: true, headers: { get: () => null }, text: async () => body };
   };
@@ -47,7 +47,7 @@ test("research pipeline includes Stack Exchange technical knowledge and tracks s
     else if (url.includes("crossref.org")) body = JSON.stringify({ message: { items: [{ title: ["Crossref work"], URL: "https://doi.org/10.1000/example", abstract: "Abstract" }] } });
     else if (url.includes("openalex.org")) body = JSON.stringify({ results: [{ title: "OpenAlex work", doi: "https://doi.org/10.1000/openalex", publication_date: "2026-01-01" }] });
     else if (url.includes("europepmc")) body = JSON.stringify({ resultList: { result: [{ title: "Europe PMC work", doi: "10.1000/pmc", abstractText: "Abstract", firstPublicationDate: "2026-01-01" }] } });
-    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Node.js async patterns", body: "<p>Example and explanation</p>", creation_date: 1767225600, link: "https://stackoverflow.com/questions/123/node-async" }] });
+    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Node.js async patterns", body: "<p>Example and explanation</p>", creation_date: 1767225600, last_activity_date: 1767312000, content_license: "CC BY-SA 4.0", score: 12, answer_count: 3, is_answered: true, link: "https://stackoverflow.com/questions/123/node-async" }] });
     else throw new Error("Unexpected source: " + url);
     return { ok: true, headers: { get: () => null }, text: async () => body };
   };
@@ -55,7 +55,13 @@ test("research pipeline includes Stack Exchange technical knowledge and tracks s
     const report = await researchPublicSources("Node.js async");
     assert.equal(report.sourceCount, 6);
     assert.deepEqual(report.sourceCoverage.map(item => item.status), ["available", "available", "available", "available", "available", "available"]);
-    assert.equal(report.sources.some(item => item.source === "Stack Exchange" && item.title === "Node.js async patterns"), true);
+    const stackExchangeItem = report.sources.find(item => item.source === "Stack Exchange" && item.title === "Node.js async patterns");
+    assert.ok(stackExchangeItem);
+    assert.equal(stackExchangeItem.license, "CC BY-SA 4.0");
+    assert.equal(stackExchangeItem.score, 12);
+    assert.equal(stackExchangeItem.answerCount, 3);
+    assert.equal(stackExchangeItem.isAnswered, true);
+    assert.equal(stackExchangeItem.lastActivityAt, new Date(1767312000 * 1000).toISOString());
   } finally {
     globalThis.fetch = originalFetch;
   }
