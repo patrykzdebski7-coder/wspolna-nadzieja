@@ -104,19 +104,19 @@
     const chat = getChat(role);
     output.replaceChildren();
     if (!chat.history.length) {
-      output.textContent = role === "brain"
-        ? "Witaj. Jestem Mózgiem Wspólnej Nadziei. Możemy rozpocząć rozmowę."
-        : "Witaj. Jestem niezależnym Doradcą. Przedstaw mi problem lub pomysł.";
-      return;
+      const welcome = document.createElement("div"); welcome.className = "chat-welcome";
+      const mark = document.createElement("span"); mark.className = "chat-welcome-mark"; mark.textContent = role === "brain" ? "✦" : "☾";
+      const title = document.createElement("h3"); title.textContent = role === "brain" ? "Cześć. Jestem Mózg." : "Cześć. Jestem Doradca.";
+      const note = document.createElement("p"); note.textContent = role === "brain" ? "W czym mogę Ci dzisiaj pomóc?" : "Opowiedz mi o decyzji lub pomyśle. Ocenię go niezależnie i szczerze.";
+      welcome.append(mark,title,note); output.append(welcome); return;
     }
     for (const item of chat.history) {
-      const article = document.createElement("article"); article.className = "answer";
-      const heading = document.createElement("h3");
+      const article = document.createElement("article"); article.className = "chat-message " + (item.role === "user" ? "from-user" : "from-assistant");
+      const heading = document.createElement("div"); heading.className = "chat-message-author";
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
-      const header = document.createElement("div"); header.className = "answer-header";
-      header.append(heading, createCopyButton(item.content));
       const paragraph = document.createElement("p"); paragraph.textContent = item.content;
-      article.append(header, paragraph); output.append(article);
+      const footer = document.createElement("div"); footer.className = "chat-message-tools"; footer.append(createCopyButton(item.content));
+      article.append(heading,paragraph,footer); output.append(article);
     }
     output.scrollTop = output.scrollHeight;
   }
