@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d25">
+  <meta name="theme-color" content="#173b55">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/magic-theme.css">
   <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/intro.css">
+  <link rel="stylesheet" href="/overhaul.css">
   <title>Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
   <script src="/intro.js" defer></script>
@@ -330,16 +331,19 @@
       <h2>Awatar Wspólnej Nadziei</h2>
       <p class="muted">Rozmowa głosowa, komendy „Pupun”, poprawianie tekstu i spokojne tło dźwiękowe.</p>
       <div class="avatar-stage">
-        <div class="avatar-orb" id="avatarOrb" role="img" aria-label="Animowany awatar Wspólnej Nadziei">
-          <div class="orb-core"><span class="orb-eye"></span><span class="orb-eye"></span><span class="orb-mouth"></span></div>
+        <div class="avatar-portrait-wrap" id="avatarOrb">
+          <div class="avatar-aura"></div>
+          <img class="avatar-portrait" src="/avatar-guide.svg" alt="Luna — holograficzna przewodniczka AI Wspólnej Nadziei">
+          <span class="avatar-orbit-dot"></span>
         </div>
-        <div class="avatar-state" id="avatarState" aria-live="polite">Gotowy do rozmowy</div>
+        <div class="avatar-identity"><span class="avatar-online-dot"></span><strong>LUNA</strong><small>AI · WSPÓLNA NADZIEJA</small></div>
+        <div class="avatar-state" id="avatarState" aria-live="polite">Gotowa do rozmowy</div>
         <div class="avatar-controls">
-          <button type="button" id="avatarMic">🎙️ Mów do Pupun</button>
-          <button type="button" id="avatarStop">Zatrzymaj głos</button>
+          <button type="button" id="avatarMic">🎙️ Rozpocznij nagrywanie</button>
+          <button type="button" id="avatarStop">Zatrzymaj</button>
           <button type="button" id="ambientToggle">♫ Włącz muzykę tła</button>
         </div>
-        <p class="foot">Głos korzysta z funkcji przeglądarki na Twoim urządzeniu. Rozpoznawanie mowy może wymagać internetu i zgody na mikrofon. Muzyka jest generowana lokalnie, nie jest zapożyczonym nagraniem.</p>
+        <p class="foot">Mikrofon nagrywa krótką wypowiedź, przesyła ją bezpiecznie do transkrypcji AI i przekazuje tekst do Mózgu. Przeglądarka poprosi o dostęp do mikrofonu.</p>
       </div>
       <div class="business-card">
         <h3>Rozmowa z awatarem</h3>
