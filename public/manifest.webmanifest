@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Wspólna Nadzieja",
   "short_name": "Nadzieja",
   "start_url": "/",
@@ -6,5 +7,8 @@
   "display": "standalone",
   "background_color": "#0c1424",
   "theme_color": "#0c1424",
-  "description": "Współpraca człowieka i AI"
+  "description": "Współpraca człowieka i AI",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
 }
