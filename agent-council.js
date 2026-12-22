@@ -161,7 +161,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
-  const skepticMessage = await emit({ sender: "skeptic", recipient: "engineer", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, engineerMessage.messageId);
+  const skepticMessage = await emit({ sender: "skeptic", recipient: "engineer", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, skepticRequestMessage.messageId);
 
   const engineerReply = await ask([
     { role: "system", content: COUNCIL_ROLES.engineer + "\nOdpowiedz bezpośrednio na krytykę Sceptyka. Sprawdź każdy zarzut, popraw ocenę tam, gdzie krytyka jest trafna, a pozostałe punkty uzasadnij. Nie ukrywaj niepewności." },
@@ -204,7 +204,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "brain", stage: "synthesis", content: synthesis });
-  await emit({ sender: "brain", recipient: "system", messageType: "status_update", topic, content: synthesis, stage: "synthesis" });
+  await emit({ sender: "brain", recipient: "system", messageType: "status_update", topic, content: synthesis, stage: "synthesis" }, skepticFollowupMessage.messageId);
 
   // Wzajemne uczenie: każdy agent osobno opisuje, co zmienił w swoim rozumowaniu
   // i czego powinien się douczyć. To zapis wiedzy kontekstowej, nie trening wag.
