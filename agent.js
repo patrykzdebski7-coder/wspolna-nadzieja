@@ -11,7 +11,7 @@ import { loadProjectMemoryRows } from "./project-memory.js";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
-import { createModelRouter } from "./ai-model-router.js";
+import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -558,12 +558,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
           const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
           const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
-          const available = councilModelRouter.listAvailable();
-          if (!available.length) {
+          const selectedProvider = resolveRoleProvider(role);
+          if (!selectedProvider) {
             const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
             modelUsage[role] ||= [];
             modelUsage[role].push(entry);
             modelUsage.calls.push(entry);
+            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+          }
+          if (selectedProvider.name === "groq") {
+            const entry = { role, provider: "groq", model: model || selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
+            // Preserve the established Groq prompt budget, queue and rate-limit cooldown.
             return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
           }
           const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000, temperature: 0.2 });
