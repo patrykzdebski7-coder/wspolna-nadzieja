@@ -16,12 +16,12 @@ test("runAgentTaskBatch uruchamia ograniczoną liczbę workerów równolegle", a
   let peak = 0;
   let calls = 0;
   const result = await runAgentTaskBatch(async () => {
-    calls++;
+    const call = ++calls;
     active++;
     peak = Math.max(peak, active);
     await new Promise(resolve => setTimeout(resolve, 10));
     active--;
-    return calls <= 2;
+    return call <= 2;
   }, 3);
   assert.equal(calls, 3);
   assert.equal(peak, 3);
