@@ -20,13 +20,17 @@ jobs:
       AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
     steps:
       - name: Check schedule secret
+        id: secret
         run: |
           if [ -z "${AGENT_SCHEDULE_TOKEN:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::warning::AGENT_SCHEDULE_TOKEN is not configured. Scheduled learning was safely skipped."
-            exit 0
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Wake the app and request one learning session
+        if: steps.secret.outputs.configured == 'true'
         run: |
           set -eu
           response_file="$(mktemp)"
