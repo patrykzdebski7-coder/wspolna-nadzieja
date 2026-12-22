@@ -12,7 +12,7 @@ export function extractPublicResearchQuery(value) {
   let topic = message
     .replace(/^\s*(?:prosz[eę]|możesz|czy możesz|chciałbym|chciałabym)?\s*/i, "")
     .replace(/\b(?:sprawd[zź]|wyszukaj|poszukaj|zbadaj|znajd[zź]|przeszukaj)\b/gi, " ")
-    .replace(/\b(?:w\s+)?(?:internecie|internet|sieci|źr[oó]dłach|źródła|publikacje|badania|dokumentacji|artykuły|literaturę)\b/gi, " ")
+    .replace(/\b(?:w\s+)?(?:internecie|internet|sieci|źr[oó]dłach|źródła|publikacje|badania|dokumentacj\\w*|artykuły|literaturę)\b/gi, " ")
     .replace(/^\s*(?:mi|prosz[eę])\s*/i, "")
     .replace(/^\s*[:;,\-–—]+|[:;,\-–—]+\s*$/g, "")
     .replace(/\s+/g, " ")
