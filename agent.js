@@ -208,13 +208,6 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   }
 
   const repairBaseRef = String(process.env.AGENT_REPAIR_BASE_REF || REPOSITORY_REF || "main").trim();
-  const repairPathsAvailable = [
-    "server.js", "agent.js", "agent-council.js", "project-memory.js",
-    "public/index.html", "public/app.js", "public/agent-ui.js",
-    "public/avatar-voice.js", "public/overhaul.css",
-    "tests/server.test.js", "tests/agent-council.test.js", "tests/project-memory.test.js"
-  ];
-
   app.get("/api/agent/repair/proposals", requireOwner, async (_req, res) => {
     const result = await pool.query(
       "SELECT id,title,problem,summary,patches,review,tests,status,branch,pull_request_url,error,created_at FROM agent_code_proposals ORDER BY created_at DESC LIMIT 20"
@@ -273,13 +266,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.post("/api/agent/repair/:id/publish", requireOwner, async (req, res) => {
     const token = String(process.env.GITHUB_TOKEN || "");
     if (!token) return res.status(503).json({ error: "Brak GITHUB_TOKEN z uprawnieniami Contents i Pull requests. Agent może przygotować poprawkę, ale nie może utworzyć PR." });
-    const proposalResult = await pool.query("SELECT * FROM agent_code_proposals WHERE id=$1 AND status='pending_approval' FOR UPDATE", [req.params.id]);
+    const proposalResult = await pool.query("UPDATE agent_code_proposals SET status='publishing',updated_at=NOW() WHERE id=$1 AND status='pending_approval' RETURNING *", [req.params.id]);
     if (!proposalResult.rowCount) return res.status(404).json({ error: "Nie znaleziono oczekującej propozycji." });
     const proposal = proposalResult.rows[0];
     const operations = Array.isArray(proposal.patches) ? proposal.patches : [];
     const validated = validateRepairOperations({ title: proposal.title, summary: proposal.summary, patches: operations, tests: proposal.tests || [] });
-    if (!validated.ok) return res.status(422).json({ error: "Propozycja nie przeszła ponownej walidacji: " + validated.error });
-    await pool.query("UPDATE agent_code_proposals SET status='publishing',updated_at=NOW() WHERE id=$1", [proposal.id]);
+    if (!validated.ok) {
+      await pool.query("UPDATE agent_code_proposals SET status='failed',error=$2,updated_at=NOW() WHERE id=$1", [proposal.id, validated.error]);
+      return res.status(422).json({ error: "Propozycja nie przeszła ponownej walidacji: " + validated.error });
+    }
     const [owner, name] = REPOSITORY.split("/");
     const headers = { Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "Wspolna-Nadzieja-Self-Repair", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28" };
     const api = async (path, method = "GET", body) => {
@@ -593,7 +588,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
     const settings = await pool.query("SELECT self_review_enabled, autonomous_analysis_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autonomousAnalysisEnabled: settings.rows[0]?.autonomous_analysis_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany","publiczny podgląd repozytorium i CI wyłącznie do odczytu"], limitations: ["autonomiczne analizy są domyślnie wyłączone i wymagają osobnego włączenia przez właściciela","analizy tworzą wyłącznie raporty; nie wdrażają zmian ani nie wykonują działań zewnętrznych","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji","podgląd GitHub dotyczy publicznego repozytorium i nie daje prawa zmiany kodu"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autonomousAnalysisEnabled: settings.rows[0]?.autonomous_analysis_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany","propozycje poprawek kodu","niezależna recenzja Doradcy","tworzenie gałęzi i PR po zatwierdzeniu właściciela"], limitations: ["każda poprawka wymaga ręcznego zatwierdzenia przed utworzeniem PR","agent nie uruchamia dowolnego kodu ani testów na serwerze produkcyjnym","brak automatycznego merge i deploy","tworzenie PR wymaga GITHUB_TOKEN z uprawnieniami Contents i Pull requests","brak zakupów i płatności","brak kasowania danych"] });
   });
 
   app.post("/api/agent/messages", requireOwner, async (req, res) => {
