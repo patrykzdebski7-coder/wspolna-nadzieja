@@ -23,7 +23,7 @@ test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów"
     ] };
   } };
   const notes = await loadProjectMemory(pool, true);
-  assert.match(sql, /category IN \('learning', 'self_review', 'council', 'autonomous_analysis'\)/);
+  assert.match(sql, /category IN \('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business'\)/);
   assert.match(sql, /LIMIT 12/);
   assert.deepEqual(notes, [
     "[learning · 2026-12-22T10:00:00.000Z] Wniosek A",
