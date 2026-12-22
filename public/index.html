@@ -79,7 +79,7 @@
   </nav>
     <section id="innovationPanel" hidden>
       <h2>Laboratorium pomysłów i wynalazków</h2>
-      <p class="muted">Mózg przygotuje kilka odmiennych koncepcji, a następnie przeprowadzi ich krytyczną ocenę. Oba przebiegi korzystają z tego samego modelu Groq.</p>
+      <p class="muted">Laboratorium działa samodzielnie: po otwarciu modułu generuje i krytycznie ocenia nowe koncepcje, maksymalnie raz na 24 godziny. Możesz też uruchomić dodatkową sesję ręcznie.</p>
       <div class="business-card">
         <label for="innovationChallenge">Jaki problem rozwiązać lub co wynaleźć?</label>
         <textarea id="innovationChallenge" rows="4" placeholder="Opisz problem, potrzebę lub obszar, w którym szukamy nowego rozwiązania..."></textarea>
@@ -87,7 +87,7 @@
         <input id="innovationConstraints" placeholder="Np. budżet 0 zł, dostępne materiały, rozmiar, bezpieczeństwo">
         <label for="innovationCreativity">Kreatywność: <output id="innovationCreativityValue">85</output>/100</label>
         <input id="innovationCreativity" type="range" min="0" max="100" value="85">
-        <button type="button" id="startInnovation">Uruchom laboratorium wynalazków</button>
+        <button type="button" id="startInnovation">Uruchom dodatkową sesję AI</button>
         <p id="innovationStatus" class="foot" aria-live="polite">Analiza ma dwa przebiegi modelu i może trwać dłużej niż zwykły czat.</p>
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
@@ -184,7 +184,7 @@
 
     <section id="businessPanel" hidden>
       <h2>Przedsiębiorca AI</h2>
-      <p class="muted"><strong>Priorytet projektu:</strong> legalne źródła dochodu i finansowanie rozwoju Wspólnej Nadziei. Mózg analizuje i raportuje, ale każda czynność poza aplikacją wymaga Twojej osobnej zgody. Niczego nie publikuje, nie wysyła i nie kupuje samodzielnie.</p>
+      <p class="muted"><strong>Autonomiczny tryb biznesowy:</strong> po otwarciu modułu AI sam przygotowuje przegląd możliwości, ofertę i plan działania raz na 24 godziny. Obecna wersja analizuje dane przekazane do modelu, nie ma jeszcze podłączonego monitoringu ofert na żywo ani mechanizmu przyjmowania płatności. Kontakty, publikacje, umowy i wydatki wymagają odrębnych uprawnień.</p>
       <div class="business-card">
         <h3>Rynek i możliwości zarobku</h3>
         <label for="bizGoal">Co mamy znaleźć lub osiągnąć?</label>
