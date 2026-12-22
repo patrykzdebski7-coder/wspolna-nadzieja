@@ -22,6 +22,7 @@ test("collaboration handoff is wired into chat, council and background agent exe
   assert.match(agent, /import \{ AI_COLLABORATION_BOOTSTRAP \}/);
   assert.match(agent, /kindPrompt \+ .*AI_COLLABORATION_BOOTSTRAP/);
   assert.match(agent, /work\.system \+ .*AI_COLLABORATION_BOOTSTRAP/);
-  assert.match(agent, /code repair|Inżynier Samonaprawy/);
+  assert.ok((agent.match(/AI_COLLABORATION_BOOTSTRAP/g) || []).length >= 5, "handoff must reach repair, review, worker and autonomous analysis prompts");
+  assert.match(agent, /collaborationHandoff: collaborationHandoffText/);
   assert.match(council, /AI_COLLABORATION_BOOTSTRAP/);
 });
