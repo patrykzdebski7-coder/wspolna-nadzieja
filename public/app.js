@@ -339,9 +339,12 @@
   async function restoreServerHistory() {
     for (const name of ["brain", "advisor"]) {
       const chat = getChat(name);
+      // Do not let a delayed restore overwrite messages typed while the request was in flight.
+      const localSnapshot = JSON.stringify(chat.history);
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
-        if (data.database && Array.isArray(data.history) && data.history.length > chat.history.length) {
+        const localHistoryUnchanged = JSON.stringify(chat.history) === localSnapshot;
+        if (localHistoryUnchanged && data.database && Array.isArray(data.history) && data.history.length > chat.history.length) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
