@@ -1,308 +1,150 @@
-
-const tabs = [...document.querySelectorAll("[data-tab]")];
-
-const output = document.querySelector("#output");
-const message = document.querySelector("#message");
-const title = document.querySelector("#panelTitle");
-const chatPanel = document.querySelector("#chatPanel");
-const debatePanel = document.querySelector("#debatePanel");
-
-const topic = document.querySelector("#topic");
-const debateOutput = document.querySelector("#debateOutput");
-
-let role = "brain";
-let sending = false;
-let debating = false;
-
-// PAMIĘĆ ROZMÓW W PRZEGLĄDARCE
-
-const STORAGE_KEY = "wspolna_nadzieja_chats_v1";
-
-function loadChats() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-
-let chats = loadChats();
-
-function saveChats() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
-  } catch (error) {
-    console.warn("Nie udało się zapisać lokalnej historii:", error);
-  }
-}
-
-function getChat(currentRole) {
-  if (!chats[currentRole]) {
-    chats[currentRole] = {
-      conversationId: crypto.randomUUID(),
-      history: []
-    };
-  }
-
-  return chats[currentRole];
-}
-
-// OBSŁUGA ODPOWIEDZI SERWERA
-
-async function requestJSON(url, options) {
-  const response = await fetch(url, options);
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      data.error || `Błąd serwera: ${response.status}`
-    );
-  }
-
-  return data;
-}
-
-// ZMIANA ZAKŁADEK
-
-tabs.forEach(btn => {
-  btn.addEventListener("click", () => {
-    if (sending || debating) return;
-
-    role = btn.dataset.tab;
-
-    tabs.forEach(b => {
-      b.classList.toggle("active", b === btn);
-    });
-
-    const debate = role === "debate";
-
-    chatPanel.hidden = debate;
-    debatePanel.hidden = !debate;
-
-    title.textContent =
-      role === "brain" ? "Mózg" : "Doradca";
-
-    if (!debate) {
-      renderHistory();
-    }
-  });
-});
-
-// WYŚWIETLANIE HISTORII
-
-function renderHistory() {
-  const chat = getChat(role);
-
-  output.replaceChildren();
-
-  if (!chat.history.length) {
-    output.textContent =
-      role === "brain"
-        ? "Witaj. Jestem Mózgiem Wspólnej Nadziei. Możemy rozpocząć rozmowę."
-        : "Witaj. Jestem niezależnym Doradcą. Przedstaw mi swój problem lub pomysł.";
-
-    return;
-  }
-
-  for (const item of chat.history) {
-    const article = document.createElement("article");
-    article.className = "answer";
-
-    const heading = document.createElement("h3");
-    heading.textContent =
-      item.role === "user" ? "Ty" :
-      role === "brain" ? "Mózg" : "Doradca";
-
-    const paragraph = document.createElement("p");
-    paragraph.textContent = item.content;
-
-    article.append(heading, paragraph);
-    output.append(article);
-  }
-}
-
-// ROZMOWA Z AI
-
-async function sendMessage() {
-  if (sending || !message) return;
-
-  const text = message.value.trim();
-
-  if (!text) return;
-
-  const chat = getChat(role);
-  const currentRole = role;
-
-  sending = true;
-  message.disabled = true;
-
+(() => {
+  "use strict";
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  const output = document.querySelector("#output");
+  const message = document.querySelector("#message");
+  const title = document.querySelector("#panelTitle");
+  const chatPanel = document.querySelector("#chatPanel");
+  const debatePanel = document.querySelector("#debatePanel");
+  const topic = document.querySelector("#topic");
+  const debateOutput = document.querySelector("#debateOutput");
   const sendButton = document.querySelector("#send");
-
-  if (sendButton) sendButton.disabled = true;
-
-  chat.history.push({
-    role: "user",
-    content: text
-  });
-
-  saveChats();
-  renderHistory();
-
-  const loading = document.createElement("p");
-  loading.textContent = "AI analizuje wiadomość...";
-  loading.id = "loadingMessage";
-  output.append(loading);
-
-  message.value = "";
-
-  try {
-    const data = await requestJSON("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        role: currentRole,
-        message: text,
-        conversationId: chat.conversationId,
-        history: chat.history.slice(-12)
-      })
-    });
-
-    if (typeof data.answer !== "string") {
-      throw new Error("Serwer nie zwrócił odpowiedzi AI.");
-    }
-
-    chat.conversationId =
-      data.conversationId || chat.conversationId;
-
-    chat.history.push({
-      role: "assistant",
-      content: data.answer
-    });
-
-    saveChats();
-    renderHistory();
-
-    if (data.database === false) {
-      console.info("Rozmowa działa w trybie pamięci lokalnej.");
-    }
-
-  } catch (error) {
-    chat.history.pop();
-
-    saveChats();
-    renderHistory();
-
-    const errorBox = document.createElement("p");
-    errorBox.className = "foot";
-    errorBox.textContent =
-      "Nie udało się uzyskać odpowiedzi: " + error.message;
-
-    output.append(errorBox);
-
-    message.value = text;
-
-  } finally {
-    sending = false;
-    message.disabled = false;
-
-    if (sendButton) sendButton.disabled = false;
-
-    message.focus();
+  const debateButton = document.querySelector("#startDebate");
+  if (!output || !message || !chatPanel || !debatePanel || !sendButton) {
+    console.error("Wspólna Nadzieja: brak wymaganych elementów strony."); return;
   }
-}
 
-document.querySelector("#send")
-  ?.addEventListener("click", sendMessage);
+  const STORAGE_KEY = "wspolna_nadzieja_chats_v2";
+  let role = "brain", sending = false, debating = false;
+  let chats = loadChats();
 
-// ENTER WYSYŁA WIADOMOŚĆ
-
-message?.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendMessage();
+  function loadChats() {
+    try { const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); return value && typeof value === "object" ? value : {}; }
+    catch { return {}; }
   }
-});
-
-// DEBATA MÓZGU I DORADCY
-
-document.querySelector("#startDebate")
-  ?.addEventListener("click", async () => {
-
-    if (debating) return;
-
-    const debateTopic = topic.value.trim();
-
-    if (!debateTopic) {
-      debateOutput.textContent = "Wpisz temat debaty.";
+  function saveChats() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); }
+    catch (error) { console.warn("Historia lokalna nie została zapisana:", error); }
+  }
+  function getChat(name) {
+    if (!chats[name] || !Array.isArray(chats[name].history)) {
+      chats[name] = { conversationId: makeId(), history: [] };
+    }
+    if (!chats[name].conversationId) chats[name].conversationId = makeId();
+    return chats[name];
+  }
+  function makeId() {
+    return (globalThis.crypto?.randomUUID?.() || ("wn-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
+  }
+  async function requestJSON(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Błąd serwera HTTP ${response.status}`);
+    return data;
+  }
+  function renderHistory() {
+    const chat = getChat(role);
+    output.replaceChildren();
+    if (!chat.history.length) {
+      output.textContent = role === "brain"
+        ? "Witaj. Jestem Mózgiem Wspólnej Nadziei. Możemy rozpocząć rozmowę."
+        : "Witaj. Jestem niezależnym Doradcą. Przedstaw mi problem lub pomysł.";
       return;
     }
-
-    debating = true;
-
-    const button = document.querySelector("#startDebate");
-
-    if (button) button.disabled = true;
-
-    debateOutput.textContent =
-      "Mózg i Doradca przygotowują stanowiska...";
-
-    try {
-      const data = await requestJSON("/api/debate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          topic: debateTopic
-        })
-      });
-
-      debateOutput.replaceChildren();
-
-      const results = [
-        ["Mózg", data.brain],
-        ["Doradca", data.advisor]
-      ];
-
-      for (const [heading, content] of results) {
-        const article = document.createElement("article");
-        article.className = "answer";
-
-        const h = document.createElement("h3");
-        h.textContent = heading;
-
-        const p = document.createElement("p");
-        p.textContent = content || "Brak odpowiedzi.";
-
-        article.append(h, p);
-        debateOutput.append(article);
-      }
-
-      const note = document.createElement("p");
-      note.className = "foot";
-      note.textContent =
-        data.note ||
-        "Debata zakończona. Porównaj argumenty obu stanowisk.";
-
-      debateOutput.append(note);
-
-    } catch (error) {
-      debateOutput.textContent =
-        "Nie udało się przeprowadzić debaty: " +
-        error.message;
-
-    } finally {
-      debating = false;
-
-      if (button) button.disabled = false;
+    for (const item of chat.history) {
+      const article = document.createElement("article"); article.className = "answer";
+      const heading = document.createElement("h3");
+      heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
+      const paragraph = document.createElement("p"); paragraph.textContent = item.content;
+      article.append(heading, paragraph); output.append(article);
     }
+    output.scrollTop = output.scrollHeight;
+  }
+  function setBusy(value) {
+    sending = value; message.disabled = value; sendButton.disabled = value;
+    tabs.forEach(tab => { tab.disabled = value || debating; });
+  }
+  async function sendMessage() {
+    if (sending || debating) return;
+    const text = message.value.trim(); if (!text) return;
+    const currentRole = role, chat = getChat(currentRole);
+    const userItem = { role: "user", content: text };
+    chat.history.push(userItem); saveChats(); renderHistory(); message.value = "";
+    setBusy(true);
+    const loading = document.createElement("p"); loading.className = "foot";
+    loading.textContent = "AI analizuje wiadomość…"; output.append(loading);
+    try {
+      // Historia nie zawiera ostatniej wiadomości — wysyłamy ją tylko raz.
+      const history = chat.history.slice(0, -1).slice(-12);
+      const data = await requestJSON("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId })
+      });
+      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
+      chat.history.push({ role: "assistant", content: data.answer });
+      chat.database = data.database === true; saveChats();
+    } catch (error) {
+      const index = chat.history.indexOf(userItem); if (index !== -1) chat.history.splice(index, 1);
+      message.value = text;
+      const errorBox = document.createElement("p"); errorBox.className = "error";
+      errorBox.textContent = "Nie udało się uzyskać odpowiedzi: " + error.message; output.append(errorBox);
+      saveChats();
+    } finally { setBusy(false); renderHistory(); message.focus(); }
+  }
+
+  tabs.forEach(button => button.addEventListener("click", () => {
+    if (sending || debating) return;
+    role = button.dataset.tab;
+    tabs.forEach(tab => tab.classList.toggle("active", tab === button));
+    const isDebate = role === "debate";
+    chatPanel.hidden = isDebate; debatePanel.hidden = !isDebate;
+    if (title && !isDebate) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate) renderHistory();
+  }));
+  sendButton.addEventListener("click", sendMessage);
+  message.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
   });
 
-// ROZPOCZĘCIE
+  if (debateButton && topic && debateOutput) {
+    debateButton.addEventListener("click", async () => {
+      if (debating || sending) return;
+      const debateTopic = topic.value.trim();
+      if (!debateTopic) { debateOutput.textContent = "Wpisz temat debaty."; return; }
+      debating = true; debateButton.disabled = true; tabs.forEach(tab => { tab.disabled = true; });
+      debateOutput.textContent = "Mózg i Doradca przygotowują stanowiska…";
+      try {
+        const data = await requestJSON("/api/debate", { method: "POST", body: JSON.stringify({ topic: debateTopic }) });
+        debateOutput.replaceChildren();
+        for (const [heading, content] of [["Mózg", data.brain], ["Doradca", data.advisor]]) {
+          const article = document.createElement("article"); article.className = "answer";
+          const h = document.createElement("h3"); h.textContent = heading;
+          const p = document.createElement("p"); p.textContent = content || "Brak odpowiedzi.";
+          article.append(h, p); debateOutput.append(article);
+        }
+        const note = document.createElement("p"); note.className = "foot"; note.textContent = data.note || "Debata zakończona.";
+        debateOutput.append(note);
+      } catch (error) { debateOutput.textContent = "Nie udało się przeprowadzić debaty: " + error.message; }
+      finally { debating = false; debateButton.disabled = false; tabs.forEach(tab => { tab.disabled = false; }); }
+    });
+  }
 
-renderHistory();
-
-console.log("Wspólna Nadzieja: frontend uruchomiony.");
+  async function restoreServerHistory() {
+    for (const name of ["brain", "advisor"]) {
+      const chat = getChat(name);
+      try {
+        const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
+        if (data.database && Array.isArray(data.history) && data.history.length) {
+          chat.history = data.history; chat.database = true; saveChats();
+        }
+      } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
+    }
+    renderHistory();
+  }
+  renderHistory();
+  restoreServerHistory();
+  console.log("Wspólna Nadzieja: frontend uruchomiony.");
+})();
