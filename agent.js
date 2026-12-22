@@ -167,8 +167,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         source_task_id TEXT,
         category TEXT NOT NULL DEFAULT 'learning',
         content TEXT NOT NULL,
+        verification_status TEXT NOT NULL DEFAULT 'unverified'
+          CHECK (verification_status IN ('unverified','pending_review','verified','rejected')),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE agent_memory
+        ADD COLUMN IF NOT EXISTS verification_status TEXT NOT NULL DEFAULT 'unverified';
+      CREATE INDEX IF NOT EXISTS agent_memory_verification_created_idx
+        ON agent_memory(verification_status, created_at DESC);
       CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
         ON agent_memory USING GIN (to_tsvector('simple', content));
       CREATE TABLE IF NOT EXISTS agent_settings (
@@ -524,7 +530,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       for (const item of result.learningExchange || []) {
         await pool.query(
-          "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+          "INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'learning',$2,'pending_review')",
           [correlationId, JSON.stringify({
             agent: item.agent,
             topic: result.topic,
