@@ -314,6 +314,15 @@
         <textarea id="agentTaskDescription" rows="4" maxlength="5000" placeholder="Opisz zadanie..."></textarea>
         <button type="button" id="createAgentTask">Wyślij do zatwierdzenia</button>
       </div>
+      <div class="business-card" id="selfRepairCard">
+        <h3>Samonaprawa kodu aplikacji</h3>
+        <p class="foot">Mózg analizuje kod i przygotowuje małą poprawkę. Doradca sprawdza ryzyka. Najpierw zobaczysz treść zmiany; dopiero przyciskiem utworzysz gałąź i Pull Request. Nic nie jest automatycznie scalane ani wdrażane.</p>
+        <label for="repairProblem">Co należy naprawić?</label>
+        <textarea id="repairProblem" rows="3" maxlength="2400" placeholder="Opisz objaw, co robisz i jaki rezultat powinien być..."></textarea>
+        <button type="button" id="proposeRepair">Przeanalizuj i przygotuj poprawkę</button>
+        <p id="repairStatus" class="foot" aria-live="polite">Połącz panel właściciela, aby uruchomić samonaprawę.</p>
+        <div id="repairProposalList" aria-live="polite"></div>
+      </div>
       <div class="business-card">
         <h3>Szybkie zatwierdzanie</h3>
         <p class="foot">Automatyczne zatwierdzanie jest wyłączone. Każde zadanie Agenta, również analiza, szkic i notatka, czeka na Twoją zgodę. Działania zewnętrzne zawsze wymagają osobnego zatwierdzenia z opisem zakresu, kosztów i ryzyka.</p>
