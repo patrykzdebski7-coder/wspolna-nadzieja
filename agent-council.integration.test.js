@@ -57,19 +57,19 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   });
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(modelCalls, 7);
-  assert.equal(modelOptions.length, 7);
-  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 320, maxInputChars: 5200 }));
-  assert.equal(result.turns.length, 7);
+  assert.equal(modelCalls, 9);
+  assert.equal(modelOptions.length, 9);
+  assert.deepEqual(modelOptions.slice(5), Array(4).fill({ maxTokens: 320, maxInputChars: 5200 }));
+  assert.equal(result.turns.length, 9);
   assert.equal(result.roles.length, 4);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 9);
+  assert.equal(messages.length, 11);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
   const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
-  assert.equal(learningWrites.length, 2);
+  assert.equal(learningWrites.length, 4);
   assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_council_runs") && q.params[0]));
   assert.ok(queries.some(q => q.sql.includes("UPDATE agent_council_runs SET status='completed'") && q.params[0]));
