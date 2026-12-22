@@ -7,6 +7,7 @@ import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 import { applyRepairOperations, selectRepairPaths, validateRepairOperations } from "./self-repair.js";
 import { resolveRepositoryRef } from "./repository-ref.js";
 import { buildRepositoryContext } from "./repository-intelligence.js";
+import { loadProjectMemoryRows } from "./project-memory.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
@@ -490,8 +491,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     try {
       const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
-      const memoryResult = await pool.query(
-        "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
+      const memoryResult = await loadProjectMemoryRows(
+        pool,
+        validation.value.topic + " " + validation.value.context,
+        12
       );
       const correlationId = crypto.randomUUID();
       const result = await runCognitiveCouncil({
@@ -506,7 +509,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         },
         topic: validation.value.topic,
         context: [validation.value.context, repositoryKnowledge.context].filter(Boolean).join("\n\n"),
-        memory: memoryResult.rows
+        memory: memoryResult
       });
       await pool.query(
         "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
