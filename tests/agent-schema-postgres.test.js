@@ -49,6 +49,11 @@ test("agent PostgreSQL schema applies cleanly and is idempotent", {
     );
     assert.ok(knowledgeConstraint.rowCount >= 2, "knowledge status and confidence constraints were not created");
 
+    const replyToColumn = await client.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_schema='agent_schema_test' AND table_name='agent_messages' AND column_name='reply_to'"
+    );
+    assert.equal(replyToColumn.rowCount, 1, "agent messages must persist threaded reply references");
+
     const eventForeignKey = await client.query(
       "SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_knowledge_events' AND c.contype='f'"
     );
