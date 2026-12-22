@@ -6,7 +6,16 @@ if(!panel)return;
 const orb=$("#avatarOrb"),stage=panel.querySelector(".avatar-stage"),state=$("#avatarState"),input=$("#avatarMessage"),out=$("#avatarOutput");
 const mic=$("#avatarMic"),send=$("#avatarSend"),stop=$("#avatarStop"),correct=$("#avatarCorrect");
 const lessonButton=$("#startLanguageLesson"),saveLesson=$("#saveLanguageLesson"),lessonOut=$("#languageLessonOutput");
+const AVATAR_ID_KEY="wn_avatar_conversation_id_v1",AVATAR_HISTORY_KEY="wn_avatar_history_v1";
+function makeConversationId(){return globalThis.crypto?.randomUUID?.()||("wn-avatar-"+Date.now()+"-"+Math.random().toString(36).slice(2));}
+function readAvatarHistory(){try{const value=JSON.parse(localStorage.getItem(AVATAR_HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(item=>item&&["user","assistant"].includes(item.role)&&typeof item.content==="string").slice(-60):[];}catch{return [];}}
+let avatarConversationId="";
+try{avatarConversationId=localStorage.getItem(AVATAR_ID_KEY)||"";if(!/^[a-zA-Z0-9_-]{1,128}$/.test(avatarConversationId))avatarConversationId="";if(!avatarConversationId){avatarConversationId=makeConversationId();localStorage.setItem(AVATAR_ID_KEY,avatarConversationId);}}catch{avatarConversationId=makeConversationId();}
+let avatarHistory=readAvatarHistory();
 let lastLesson="",mediaRecorder=null,microphoneStream=null,audioChunks=[],recordingTimer=null,cancelRecording=false,ambient=null,oscillators=[],ambientMaster=null;
+function saveAvatarHistory(){try{avatarHistory=avatarHistory.slice(-60);localStorage.setItem(AVATAR_HISTORY_KEY,JSON.stringify(avatarHistory));}catch(error){console.warn("Historia awatara nie została zapisana lokalnie:",error);}}
+function renderAvatarHistory(){out.textContent=avatarHistory.length?avatarHistory.slice(-12).map(item=>(item.role==="user"?"Ty":"Pupun")+": "+item.content).join("\\n\\n"):"Cześć. Jestem Pupun, awatarem Wspólnej Nadziei. Możesz do mnie napisać albo użyć mikrofonu.";}
+async function restoreAvatarConversation(){try{const response=await fetch("/api/conversations/"+encodeURIComponent(avatarConversationId));const data=await response.json().catch(()=>({}));if(response.ok&&data.database&&Array.isArray(data.history)&&data.history.length>avatarHistory.length){avatarHistory=data.history;saveAvatarHistory();}renderAvatarHistory();}catch(error){console.warn("Przywracanie historii awatara:",error.message);renderAvatarHistory();}}
 function status(value){state.textContent=value;}
 function setVisual(mode){stage.classList.toggle("listening",mode==="listening");stage.classList.toggle("speaking",mode==="speaking");}
 function chooseVoice(){
@@ -22,7 +31,7 @@ function speak(text){
  const voices=speechSynthesis.getVoices(),idx=$("#avatarVoice")?.value||"";
  utterance.voice=idx!==""?voices[Number(idx)]:voices.find(v=>/^pl([-_]|$)/i.test(v.lang))||null;
  utterance.lang=utterance.voice?.lang||"pl-PL";utterance.rate=Number($("#avatarRate")?.value||.95);
- utterance.onstart=()=>{setVisual("speaking");status("Luna mówi…");};
+ utterance.onstart=()=>{setVisual("speaking");status("Pupun mówi…");};
  utterance.onend=()=>{setVisual("");status("Gotowa do rozmowy");};
  utterance.onerror=()=>{setVisual("");status("Nie udało się odtworzyć głosu. Odpowiedź pozostaje widoczna.");};
  speechSynthesis.speak(utterance);
@@ -39,10 +48,14 @@ async function submit(text){
  const prompt=command
  ? "Użytkownik uruchomił tryb polecenia hasłem Pupun. Potraktuj dalszą treść jako konkretne polecenie. Wykonaj wszystko, co możesz zrobić w ramach tej aplikacji i dostępnych uprawnień. Jeśli zadanie wymaga dostępu do zewnętrznego konta, wysłania, publikacji, zakupu, płatności, usunięcia lub innego nieodwracalnego działania, przygotuj je i poproś o osobną zgodę. Nie twierdź, że wykonałeś czynność, której nie wykonałeś. Polecenie: "+text.replace(/^pupun\b[,:\s-]*/i,"")
  : text;
- out.textContent="Mózg analizuje…";status(command?"Tryb Pupun — analiza polecenia":"Przetwarzanie wiadomości…");send.disabled=true;mic.disabled=true;
- try{const data=await request("/api/chat",{role:"brain",message:prompt,history:[]});out.textContent=data.answer||"Brak odpowiedzi.";speak(data.answer||"Nie otrzymałem odpowiedzi.");}
- catch(error){out.textContent="Nie udało się połączyć: "+error.message;status("Błąd połączenia");}
- finally{send.disabled=false;mic.disabled=false;}
+ const userItem={role:"user",content:text};avatarHistory.push(userItem);saveAvatarHistory();renderAvatarHistory();
+  status(command?"Tryb Pupun — analiza polecenia":"Przetwarzanie wiadomości…");send.disabled=true;mic.disabled=true;
+  try{
+   const data=await request("/api/chat",{role:"brain",message:prompt,history:avatarHistory.slice(0,-1).slice(-12),conversationId:avatarConversationId,context:window.WNProjectContext?.()||""});
+   const answer=String(data.answer||"Brak odpowiedzi.");avatarHistory.push({role:"assistant",content:answer});saveAvatarHistory();renderAvatarHistory();speak(answer);
+  }
+  catch(error){const index=avatarHistory.indexOf(userItem);if(index!==-1)avatarHistory.splice(index,1);saveAvatarHistory();renderAvatarHistory();out.textContent+="\\n\\nNie udało się połączyć: "+error.message;status("Błąd połączenia");}
+  finally{send.disabled=false;mic.disabled=false;}
 }
 send.addEventListener("click",()=>submit(input.value));
 input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();submit(input.value);}});
@@ -124,5 +137,6 @@ function startAmbient(){
 }
 $("#ambientToggle").addEventListener("click",()=>ambient?stopAmbient():startAmbient());
 $("#ambientVolume").addEventListener("input",event=>{if(ambientMaster)ambientMaster.gain.setTargetAtTime(Number(event.target.value),ambient.currentTime,.08);});
-window.addEventListener("pagehide",()=>{stopRecording(false);stopTracks();stopAmbient();});
+renderAvatarHistory();restoreAvatarConversation();
+ window.addEventListener("pagehide",()=>{stopRecording(false);stopTracks();stopAmbient();});
 })();
