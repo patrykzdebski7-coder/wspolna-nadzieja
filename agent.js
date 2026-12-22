@@ -386,11 +386,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - bucket.startedAt)) / 1000))));
       return res.status(429).json({ error: "Limit integracji: 30 zapytań na minutę." });
     }
-    if (!pool || !isDbReady() || !schemaReady) return res.status(503).json({ error: "Baza Agenta nie jest gotowa." });
+    if (!pool || !isDbReady()) return res.status(503).json({ error: "Baza Agenta nie jest gotowa." });
     next();
   }
 
-  app.use("/api/integration", async (_req, res, next) => {
+  // Authenticate and rate-limit before any schema/database initialization.
+  app.use("/api/integration", requireIntegration, async (_req, res, next) => {
     try { await ensureSchema(); next(); }
     catch (error) {
       console.error("Integration schema:", error.message);
@@ -398,7 +399,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
-  app.get("/api/integration/status", requireIntegration, async (_req, res) => {
+  app.get("/api/integration/status", async (_req, res) => {
     try {
       const result = await pool.query("SELECT COUNT(*)::int AS pending FROM agent_messages WHERE recipient='advisor' AND status='queued'");
       res.json({
@@ -414,7 +415,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
-  app.get("/api/integration/inbox", requireIntegration, async (req, res) => {
+  app.get("/api/integration/inbox", async (req, res) => {
     try {
       const rawLimit = Number(req.query.limit ?? 10);
       const limit = Number.isInteger(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 10;
@@ -432,7 +433,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
-  app.post("/api/integration/inbox/:id/ack", requireIntegration, async (req, res) => {
+  app.post("/api/integration/inbox/:id/ack", async (req, res) => {
     try {
       const result = await pool.query(
         "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND recipient='advisor' AND status='queued' RETURNING id",
@@ -454,7 +455,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
-  app.post("/api/integration/messages", requireIntegration, async (req, res) => {
+  app.post("/api/integration/messages", async (req, res) => {
     try {
       const validation = validateIntegrationReply(req.body);
       if (!validation.ok) return res.status(400).json({ error: validation.error });
