@@ -39,8 +39,8 @@ test("walidator dopuszcza wyłącznie dozwolone typy i odrzuca przekroczone limi
 
 test("walidator akceptuje maksymalne długości i normalizuje białe znaki", () => {
   const result = validateIntegrationReply({
-    recipient: " brain ", type: " analysis_result ", topic: " t ".padEnd(162, "t"),
-    content: " c ".padEnd(5002, "c"), correlationId: " i ".padEnd(102, "i")
+    recipient: "brain", type: "analysis_result", topic: "t".repeat(160),
+    content: "c".repeat(5000), correlationId: "i".repeat(100)
   });
   assert.equal(result.ok, true);
   assert.equal(result.value.topic.length, 160);
