@@ -63,7 +63,7 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.equal(messages[7].replyTo, messages[6].messageId);
   assert.equal(messages[8].replyTo, messages[7].messageId);
   assert.equal(messages[9].replyTo, messages[8].messageId);
-  assert.ok(messages.every(message => typeof message.messageId === "string" && message.messageId.length > 0));
+  assert.ok(messages.every(message => message.messageId.startsWith("test-correlation:")));
   assert.match(result.execution, /Nie uruchomiono kodu/);
 });
 
