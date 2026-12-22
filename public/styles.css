@@ -79,3 +79,32 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
 /* Rozmowa dwóch niezależnych modeli */
 #collabOutput{min-height:110px;max-height:65vh;overflow-y:auto;margin:18px 0;padding:16px;border:1px solid #263d58;border-radius:13px;background:#091321;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 #startCollab{width:100%;background:#5946a5;border-color:#9382e8}
+
+
+/* Nowa, spokojna i czytelna oprawa */
+body{background:radial-gradient(ellipse at 15% 0%,rgba(44,91,132,.48),transparent 42%),radial-gradient(ellipse at 90% 25%,rgba(79,57,126,.25),transparent 38%),linear-gradient(145deg,#070d19,#0b1728 52%,#111a2b);background-attachment:fixed}
+.wrap{background:rgba(10,20,35,.91);border-color:rgba(117,169,211,.25);backdrop-filter:blur(16px);box-shadow:0 24px 80px #0008}
+nav{flex-wrap:wrap}
+nav button{flex:1 1 105px;min-width:0}
+button{transition:background .18s ease,border-color .18s ease,transform .18s ease}
+button:active{transform:translateY(1px)}
+textarea,input,select{line-height:1.5}
+.avatar-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 14px;margin:16px 0;border:1px solid #3b5271;border-radius:20px;background:radial-gradient(circle at 50% 35%,#1d3554,#0a1424 70%)}
+.avatar-orb{width:190px;height:190px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 35% 28%,#c9f5ff 0,#62c4f4 12%,#28649d 36%,#142b51 67%,#081323 100%);box-shadow:0 0 28px #51b9ff88,0 0 75px #4e8dff44,inset -12px -18px 30px #030b19;animation:orbFloat 5s ease-in-out infinite}
+.avatar-orb:before{content:"";position:absolute;inset:-9px;border:1px solid #76caff77;border-radius:50%;box-shadow:0 0 18px #59baff55}
+.avatar-orb:after{content:"";position:absolute;inset:13px;border:1px solid #b5e9ff44;border-radius:50%}
+.orb-core{width:104px;height:72px;border-radius:48%;background:linear-gradient(145deg,#d9faffcc,#7acbff88);display:flex;align-items:center;justify-content:center;gap:21px;box-shadow:0 0 28px #c5f3ff88;position:relative}
+.orb-eye{width:9px;height:16px;border-radius:50%;background:#062340;box-shadow:0 0 8px #fff}
+.orb-mouth{position:absolute;bottom:13px;width:18px;height:4px;border-radius:50%;background:#0b3557;transition:height .08s}
+.avatar-orb.speaking .orb-mouth{height:13px;animation:mouthTalk .18s infinite alternate}
+.avatar-orb.listening{box-shadow:0 0 38px #7af0c9aa,0 0 90px #47c9a855}
+.avatar-state{color:#c6e8ff;font-size:14px;text-align:center}
+.avatar-controls,.button-row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;width:100%}
+.avatar-controls button{flex:1 1 140px}
+#avatarMic{background:#176d72;border-color:#51c6c1}
+#ambientToggle{background:#4b427c;border-color:#978bda}
+#avatarSend{background:#2676b9}
+#avatarCorrect{background:#425a78}
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes mouthTalk{from{transform:scaleY(.5)}to{transform:scaleY(1.5)}}
+@media(max-width:520px){.avatar-orb{width:160px;height:160px}.avatar-controls button{flex:1 1 100%}}
