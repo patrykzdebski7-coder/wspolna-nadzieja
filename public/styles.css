@@ -66,3 +66,16 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+
+/* Przyciski kopiowania przy każdej wiadomości */
+.answer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+.answer-header h3{margin:0;min-width:0}
+.copy-message{display:inline-flex;flex:0 0 36px;align-items:center;justify-content:center;width:36px;min-width:36px;height:36px;min-height:36px;padding:7px;border:1px solid #41658c;border-radius:9px;background:transparent;color:#9eb9d5;cursor:pointer}
+.copy-message:hover{background:#203d5d;color:#d9efff;border-color:#69baff}
+.copy-message.copied{color:#8de0ad;border-color:#4a9b70;background:#143326}
+.copy-message svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Rozmowa dwóch niezależnych modeli */
+#collabOutput{min-height:110px;max-height:65vh;overflow-y:auto;margin:18px 0;padding:16px;border:1px solid #263d58;border-radius:13px;background:#091321;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#startCollab{width:100%;background:#5946a5;border-color:#9382e8}
