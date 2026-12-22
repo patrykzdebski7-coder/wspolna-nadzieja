@@ -11,15 +11,16 @@ export function shouldRunAutonomousAnalysis({
   intervalMs = AUTONOMOUS_ANALYSIS_INTERVAL_MS
 } = {}) {
   if (enabled !== true) return false;
+
+  const currentTime = Number(now);
+  const interval = Number(intervalMs);
+  if (!Number.isFinite(currentTime) || !Number.isFinite(interval) || interval < 0) return false;
+
   if (lastAttemptAt === null || lastAttemptAt === undefined || lastAttemptAt === "") return true;
 
   const lastTime = lastAttemptAt instanceof Date
     ? lastAttemptAt.getTime()
     : Date.parse(lastAttemptAt);
-  const currentTime = Number(now);
-  const interval = Number(intervalMs);
-
-  if (!Number.isFinite(lastTime) || !Number.isFinite(currentTime) || !Number.isFinite(interval)) return false;
-  if (interval < 0 || currentTime < lastTime) return false;
+  if (!Number.isFinite(lastTime) || currentTime < lastTime) return false;
   return currentTime - lastTime >= interval;
 }
