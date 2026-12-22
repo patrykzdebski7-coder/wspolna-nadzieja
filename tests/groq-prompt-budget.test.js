@@ -108,3 +108,32 @@ test("server applies proactive cooldown from Groq TPM headers", async () => {
   assert.match(source, /await waitForGroqCooldown\(\);[\s\S]*?const response = await fetch/);
   assert.match(source, /getGroqTokenCooldownMs\(response\.headers\)/);
 });
+
+
+test("merges cumulative system directives so later mode and safety instructions survive budgeting", () => {
+  const result = limitGroqMessages([
+    { role: "system", content: "BASE_ROLE_INSTRUCTIONS" },
+    { role: "user", content: "previous context" },
+    { role: "system", content: "LATEST_MODE_DIRECTIVE" },
+    { role: "system", content: "FINAL_SAFETY_DIRECTIVE" },
+    { role: "user", content: "question" }
+  ], 500);
+  const systemMessages = result.filter((item) => item.role === "system");
+  assert.equal(systemMessages.length, 1);
+  assert.ok(systemMessages[0].content.includes("BASE_ROLE_INSTRUCTIONS"));
+  assert.ok(systemMessages[0].content.includes("LATEST_MODE_DIRECTIVE"));
+  assert.ok(systemMessages[0].content.includes("FINAL_SAFETY_DIRECTIVE"));
+});
+
+test("preserves the tail of merged system directives when their combined prompt is oversized", () => {
+  const result = limitGroqMessages([
+    { role: "system", content: "BASE_ROLE_INSTRUCTIONS " + "X".repeat(9000) },
+    { role: "system", content: "LATEST_MODE_DIRECTIVE" },
+    { role: "user", content: "question" }
+  ], 1000);
+  const system = result.find((item) => item.role === "system")?.content || "";
+  assert.ok(system.startsWith("BASE_ROLE_INSTRUCTIONS"));
+  assert.ok(system.endsWith("LATEST_MODE_DIRECTIVE"));
+  assert.ok(system.includes("[…]"));
+  assert.ok(result.reduce((sum, item) => sum + item.content.length, 0) <= 1000);
+});
