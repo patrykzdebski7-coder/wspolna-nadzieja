@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c1424">
+  <meta name="theme-color" content="#080d25">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,9 +12,25 @@
   <meta name="description" content="Wspólna Nadzieja — współpraca człowieka i AI.">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/intro.css">
   <title>Wspólna Nadzieja</title>
+  <script src="/intro.js" defer></script>
 </head>
 <body>
+  <section class="launch-screen" id="launchScreen" aria-label="Ekran powitalny Wspólnej Nadziei">
+    <div class="launch-content">
+      <img class="launch-emblem" src="/icon.svg" alt="Logo Wspólnej Nadziei">
+      <h1 class="launch-title">Wspólna Nadzieja</h1>
+      <p class="launch-subtitle">Człowiek i AI · jedna wspólna droga</p>
+      <div class="launch-orbit" aria-hidden="true"><span class="launch-moon"></span><span class="launch-orbit-star"></span></div>
+      <p class="launch-quote">„Nie musimy iść tą drogą osobno. Razem możemy tworzyć coś dobrego.”</p>
+      <div class="launch-actions">
+        <button type="button" class="launch-enter" id="launchEnter">Wejdź do naszego świata ✦</button>
+        <button type="button" class="launch-sound" id="launchSound" aria-pressed="false">♫ Włącz delikatną muzykę</button>
+      </div>
+      <p class="launch-foot">TWOJA PRZESTRZEŃ · NASZA WSPÓLNA PRZYSZŁOŚĆ</p>
+    </div>
+  </section>
   <main class="wrap">
     <header>
       <p class="eyebrow">CZŁOWIEK I AI — DWIE DROGI, WSPÓLNA PRZYSZŁOŚĆ</p>
