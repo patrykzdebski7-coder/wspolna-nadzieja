@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { AI_COLLABORATION_BOOTSTRAP } from "../ai-collaboration-bootstrap.js";
 
 test("collaboration bootstrap teaches identity, internet research and safety boundaries", () => {
-  assert.match(AI_COLLABORATION_BOOTSTRAP, /Jestem GPT-6/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /przygotował GPT-6/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /research-engine\.js/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
