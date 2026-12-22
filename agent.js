@@ -12,6 +12,78 @@ function safeEqual(a, b) {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
+const REPOSITORY = String(process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja").trim();
+const REPOSITORY_REF = String(process.env.GITHUB_REPO_REF || "main").trim();
+
+function codeExcerpt(source, needles, maxChars = 2600) {
+  const lines = String(source || "").split("\n");
+  const starts = needles.map(needle => lines.findIndex(line => line.includes(needle))).filter(index => index >= 0);
+  if (!starts.length) return lines.slice(0, 50).join("\n").slice(0, maxChars);
+  const chunks = starts.map(index => lines.slice(Math.max(0, index - 8), Math.min(lines.length, index + 55)).join("\n"));
+  return [...new Set(chunks)].join("\n\n/* ... */\n\n").slice(0, maxChars);
+}
+
+async function loadRepositorySnapshot() {
+  const [owner, name] = REPOSITORY.split("/");
+  if (!owner || !name || !/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(name)) {
+    return { available: false, error: "Nieprawidłowa konfiguracja repozytorium." };
+  }
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent" };
+  const api = async path => {
+    const response = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name) + path, {
+      headers, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error("GitHub API HTTP " + response.status);
+    return response.json();
+  };
+  const raw = async path => {
+    const response = await fetch("https://raw.githubusercontent.com/" + owner + "/" + name + "/" + encodeURIComponent(REPOSITORY_REF) + "/" + path, {
+      headers: { "User-Agent": "Wspolna-Nadzieja-Agent" }, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error(path + ": HTTP " + response.status);
+    return response.text();
+  };
+  const [pulls, runs, commits, server, agent, council] = await Promise.allSettled([
+    api("/pulls?state=open&per_page=8"),
+    api("/actions/runs?per_page=5"),
+    api("/commits?per_page=5"),
+    raw("server.js"),
+    raw("agent.js"),
+    raw("agent-council.js")
+  ]);
+  const value = item => item.status === "fulfilled" ? item.value : null;
+  const failure = item => item.status === "rejected" ? String(item.reason?.message || "błąd").slice(0, 160) : null;
+  const serverText = value(server), agentText = value(agent), councilText = value(council);
+  return {
+    available: Boolean(value(pulls) || value(runs) || value(commits) || serverText || agentText || councilText),
+    repository: REPOSITORY,
+    ref: REPOSITORY_REF,
+    openPullRequests: (value(pulls) || []).map(pr => ({
+      number: pr.number, title: pr.title, head: pr.head?.ref, base: pr.base?.ref,
+      draft: pr.draft, updatedAt: pr.updated_at
+    })),
+    recentWorkflowRuns: (value(runs)?.workflow_runs || []).map(run => ({
+      name: run.name, status: run.status, conclusion: run.conclusion,
+      branch: run.head_branch, sha: String(run.head_sha || "").slice(0, 12), url: run.html_url
+    })),
+    recentCommits: (value(commits) || []).map(commit => ({
+      sha: String(commit.sha || "").slice(0, 12),
+      message: String(commit.commit?.message || "").split("\n")[0].slice(0, 180),
+      date: commit.commit?.author?.date || null
+    })),
+    codeExcerpts: {
+      server: serverText ? codeExcerpt(serverText, ["const PROMPTS", 'app.post("/api/chat"', 'app.post("/api/innovation"']) : null,
+      agent: agentText ? codeExcerpt(agentText, ["async function runAutonomousAnalysis()", "async function tick()", "async function ensureSchema()"]) : null,
+      council: councilText ? codeExcerpt(councilText, ["const COMMON", "export async function runCognitiveCouncil"]) : null
+    },
+    unavailableSources: {
+      pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
+      server: failure(server), agent: failure(agent), council: failure(council)
+    },
+    access: "Wyłącznie publiczny odczyt GitHub; bez tokenu zapisu, bez modyfikacji repozytorium."
+  };
+}
+
 export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   const ownerToken = String(process.env.OWNER_ACCESS_TOKEN || "");
   let schemaReady = false;
