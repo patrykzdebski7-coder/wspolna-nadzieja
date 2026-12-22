@@ -20,6 +20,7 @@
       <button type="button" data-tab="brain" class="active">Mózg</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
+      <button type="button" data-tab="studio">Studio</button>
     </nav>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
@@ -33,7 +34,38 @@
       <button type="button" id="startDebate">Rozpocznij debatę</button>
       <div id="debateOutput" aria-live="polite"></div>
     </section>
-    <p class="foot">Połączenie z modelem AI odbywa się bezpiecznie przez serwer.</p>
+    <section id="studioPanel" hidden>
+      <h2>Studio kreatywne</h2>
+      <p class="muted">Rysuj własne obrazy, zapisuj je jako PNG i twórz krótkie animacje z klatek.</p>
+      <div class="studio-layout">
+        <div class="drawing-area">
+          <div class="drawing-toolbar">
+            <label>Kolor <input id="drawColor" type="color" value="#9bdcff"></label>
+            <label>Pędzel <input id="brushSize" type="range" min="1" max="40" value="6"></label>
+            <button type="button" id="eraser">Gumka</button>
+            <button type="button" id="clearCanvas">Wyczyść</button>
+          </div>
+          <canvas id="drawingCanvas" width="900" height="560" aria-label="Pole do rysowania"></canvas>
+          <div class="drawing-actions">
+            <button type="button" id="saveImage">Zapisz obraz PNG</button>
+            <button type="button" id="addFrame">Dodaj klatkę</button>
+            <button type="button" id="playFrames">Odtwórz animację</button>
+            <button type="button" id="recordVideo">Nagraj wideo WebM</button>
+          </div>
+          <p id="studioStatus" class="foot" aria-live="polite">Gotowe. Zacznij rysować na polu powyżej.</p>
+        </div>
+        <aside class="frame-panel">
+          <h3>Twoja animacja</h3>
+          <p class="muted">Każdy zapisany kadr staje się kolejną sceną filmu.</p>
+          <div id="frameList" class="frame-list"><span class="muted">Nie dodano jeszcze klatek.</span></div>
+          <label class="prompt-label" for="videoPrompt">Pomysł na film</label>
+          <textarea id="videoPrompt" rows="4" placeholder="Opisz scenę, ruch, klimat i bohaterów…"></textarea>
+          <button type="button" id="makeStoryboard">Ułóż scenariusz z Mózgiem AI</button>
+          <div id="storyboardOutput" class="storyboard-output" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+    <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
 </body>
