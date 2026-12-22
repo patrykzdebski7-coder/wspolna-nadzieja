@@ -52,7 +52,7 @@
         <button class="command-tile tile-brain" type="button" data-tab="brain"><span class="tile-icon">✧</span><span class="tile-kicker">CENTRUM MYŚLENIA</span><strong>Mózg</strong><span>Główna rozmowa, analiza i pamięć projektu.</span><span class="tile-open">Otwórz moduł ↗</span></button>
         <button class="command-tile tile-advisor" type="button" data-tab="advisor"><span class="tile-icon">◈</span><span class="tile-kicker">DRUGA OPINIA</span><strong>Doradca</strong><span>Niezależna ocena, argumenty i kontrola decyzji.</span><span class="tile-open">Otwórz moduł ↗</span></button>
         <button class="command-tile tile-debate" type="button" data-tab="debate"><span class="tile-icon">⟷</span><span class="tile-kicker">KONFRONTACJA IDEI</span><strong>Debaty</strong><span>Zestawianie stanowisk Mózgu i Doradcy.</span><span class="tile-open">Otwórz moduł ↗</span></button>
-        <button class="command-tile tile-collab" type="button" data-tab="collab"><span class="tile-icon">⇄</span><span class="tile-kicker">WSPÓLNE MYŚLENIE</span><strong>Wspólna rozmowa</strong><span>Dwa modele AI analizują jeden temat i wymieniają argumenty.</span><span class="tile-open">Otwórz moduł ↗</span></button>
+        <button class="command-tile tile-collab" type="button" data-tab="collab"><span class="tile-icon">⇄</span><span class="tile-kicker">WSPÓLNE MYŚLENIE</span><strong>Wspólna rozmowa</strong><span>Dwie niezależne role AI analizują jeden temat na wspólnym modelu bazowym.</span><span class="tile-open">Otwórz moduł ↗</span></button>
         <button class="command-tile tile-aihub" type="button" data-tab="aihub"><span class="tile-icon">✧</span><span class="tile-kicker">NARZĘDZIA I MODELE</span><strong>Centrum AI</strong><span>Prompty, narzędzia kreatywne i katalog rozwiązań AI.</span><span class="tile-open">Otwórz moduł ↗</span></button>
         <button class="command-tile tile-business" type="button" data-tab="business"><span class="tile-icon">⌁</span><span class="tile-kicker">ROZWÓJ I FINANSOWANIE</span><strong>Przedsiębiorca AI</strong><span>Pomysły, analiza rynku i plany zarobkowe.</span><span class="tile-open">Otwórz moduł ↗</span></button>
         <button class="command-tile tile-studio" type="button" data-tab="studio"><span class="tile-icon">✦</span><span class="tile-kicker">TWORZENIE</span><strong>Studio Kreatywne</strong><span>Rysowanie, edycja zdjęć i animacje.</span><span class="tile-open">Otwórz moduł ↗</span></button>
@@ -87,11 +87,11 @@
     </section>
     <section id="collabPanel" hidden>
       <h2>Wspólna analiza: Mózg i niezależny Doradca</h2>
-      <p class="muted">Dwa oddzielne modele wymieniają argumenty. Ty wybierasz temat i obserwujesz całą rozmowę.</p>
+      <p class="muted">Dwie role z osobnymi instrukcjami wymieniają argumenty, korzystając z tego samego modelu bazowego. Ty wybierasz temat i obserwujesz całą rozmowę.</p>
       <textarea id="collabTopic" rows="4" placeholder="Wpisz temat lub problem, który Mózg i Doradca mają wspólnie przeanalizować…"></textarea>
       <button type="button" id="startCollab">Rozpocznij rozmowę dwóch modeli</button>
       <div id="collabOutput" aria-live="polite"></div>
-      <p class="foot">Obie role korzystają z bezpłatnego planu Groq. Nie dodawaj klucza OpenAI ani płatnej metody rozliczeń.</p>
+      <p class="foot">Obie role korzystają z jednego skonfigurowanego modelu przez Groq; nie są to dwa odrębne modele. Nie dodawaj klucza OpenAI ani płatnej metody rozliczeń.</p>
     </section>
     <section id="aiHubPanel" hidden>
       <h2>Centrum narzędzi AI</h2>
