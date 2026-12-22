@@ -3,6 +3,7 @@
 services:
   - type: web
     name: wspolna-nadzieja
+    branch: main
     runtime: node
     region: frankfurt
     plan: free
