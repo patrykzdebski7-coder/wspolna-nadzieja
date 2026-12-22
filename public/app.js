@@ -109,7 +109,7 @@
       return;
     }
     for (const item of chat.history) {
-      const article = document.createElement("article"); article.className = "answer";
+      const article = document.createElement("article"); article.className = "answer " + (item.role === "user" ? "answer-user" : "answer-assistant");
       const heading = document.createElement("h3");
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
       const header = document.createElement("div"); header.className = "answer-header";
