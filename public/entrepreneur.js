@@ -76,6 +76,18 @@
     const q='('+giveaway+') ('+category+' OR '+(terms[category]||category)+') ('+portals+') '+area;
     window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");
   }
+  const freeReportKey="wn_free_hunter_reports_v1";
+  let currentFreeReport="";
+  function getFreeReports(){try{const x=JSON.parse(localStorage.getItem(freeReportKey)||"[]");return Array.isArray(x)?x.slice(0,30):[];}catch{return [];}}
+  function refreshFreeReportHistory(selected){
+    const select=$("freeReportHistory");if(!select)return;const reports=getFreeReports();select.innerHTML="";
+    if(!reports.length){const o=document.createElement("option");o.value="";o.textContent="Brak zapisanych raportów";select.appendChild(o);return;}
+    reports.forEach((r,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=r.date+" — "+r.category;select.appendChild(o);});
+    if(selected!==undefined)select.value=String(selected);
+  }
+  function showFreeReport(report){currentFreeReport=report?report.text:"";const p=$("freeReportPreview");if(p)p.textContent=currentFreeReport||"Raport pojawi się po przeprowadzeniu analizy.";["downloadFreeReport","copyFreeReport"].forEach(id=>{const b=$(id);if(b)b.disabled=!currentFreeReport;});}
+  function saveFreeReport(report){const reports=[report,...getFreeReports()].slice(0,30);try{localStorage.setItem(freeReportKey,JSON.stringify(reports));}catch{}refreshFreeReportHistory(0);showFreeReport(report);}
+  function downloadCurrentFreeReport(){if(!currentFreeReport)return;const blob=new Blob([currentFreeReport],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="raport-lowca-okazji-"+new Date().toISOString().slice(0,10)+".txt";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
   async function analyzeFreeItems() {
     const listings=$("freeListings").value.trim();
     const category=$("freeItemType").value;
@@ -88,10 +100,17 @@
         mode:"free-resale-opportunity",location:$("freeSearchArea").value,skills:$("bizSkills").value,budget:$("bizBudget").value,availableTime:$("bizTime").value,
         userData:"Kategoria: "+category+"\nOgłoszenia do oceny:\n"+listings
       });
+      const stamp=new Date().toLocaleString("pl-PL");
+      const reportText=["RAPORT ŁOWCY OKAZJI — WSPÓLNA NADZIEJA","Data wygenerowania: "+stamp,"Zakres: "+($("freeSearchArea").value||"nie podano"),"Kategoria: "+category,"","MATERIAŁ WEJŚCIOWY",listings,"","ANALIZA I RANKING",data.answer||"Brak treści analizy.","","UWAGI SYSTEMOWE",data.note||"Brak dodatkowych uwag.","","Zastrzeżenie: to szacunki AI na podstawie dostarczonych danych, nie gwarancja sprzedaży ani zysku. Zweryfikuj stan, własność, aktualność oferty, cenę transakcyjną i koszty przed odbiorem."].join("\n");
       setOutput("freeFinderOutput",data.answer+"\n\n"+(data.note||""));
+      saveFreeReport({date:stamp,category,text:reportText});
     } catch(error){setOutput("freeFinderOutput","Błąd analizy: "+error.message);}
     finally{button.disabled=false;}
   }
+  refreshFreeReportHistory();
+  $("freeReportHistory")?.addEventListener("change",()=>{const item=getFreeReports()[Number($("freeReportHistory").value)];if(item)showFreeReport(item);});
+  $("downloadFreeReport")?.addEventListener("click",downloadCurrentFreeReport);
+  $("copyFreeReport")?.addEventListener("click",async()=>{if(!currentFreeReport)return;try{await navigator.clipboard.writeText(currentFreeReport);setOutput("freeFinderOutput","Raport skopiowany.");}catch{setOutput("freeFinderOutput","Nie udało się skopiować. Pobierz raport TXT.");}});
   $("openFreeSearch")?.addEventListener("click",openFreeSearch);
   $("analyzeFreeItems")?.addEventListener("click",analyzeFreeItems);
 \n  $("runBusiness")?.addEventListener("click",runBusiness);
