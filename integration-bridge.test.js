@@ -74,6 +74,7 @@ test("restricted bridge rejects requests without a configured token", async t =>
   const response = await fetch(bridge.url + "/api/integration/status");
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /CHATGPT_BRIDGE_TOKEN/);
+  assert.equal(bridge.pool.calls.length, 0, "wyłączona integracja nie może inicjalizować bazy");
 });
 
 test("restricted bridge authenticates, limits inbox scope, acknowledges and accepts only safe advisor replies", async t => {
@@ -81,6 +82,7 @@ test("restricted bridge authenticates, limits inbox scope, acknowledges and acce
 
   const denied = await fetch(bridge.url + "/api/integration/status");
   assert.equal(denied.status, 401);
+  assert.equal(bridge.pool.calls.length, 0, "nieautoryzowane żądanie nie może dotykać bazy");
 
   const status = await fetch(bridge.url + "/api/integration/status", { headers: bridge.headers });
   assert.equal(status.status, 200);
