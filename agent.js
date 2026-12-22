@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
+import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -201,6 +202,44 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.use("/api/agent", async (_req, _res, next) => {
     try { await ensureSchema(); next(); }
     catch (error) { console.error("Agent schema:", error.message); _res.status(503).json({ error: "Nie udało się przygotować bazy Agenta." }); }
+  });
+
+  const councilWindow = { started: 0, count: 0 };
+  app.post("/api/agent/council", requireOwner, async (req, res) => {
+    const now = Date.now();
+    if (now - councilWindow.started >= 60_000) {
+      councilWindow.started = now;
+      councilWindow.count = 0;
+    }
+    if (++councilWindow.count > 3) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - councilWindow.started)) / 1000))));
+      return res.status(429).json({ error: "Limit konsultacji: 3 na minutę." });
+    }
+    const validation = validateCouncilInput(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    try {
+      const memoryResult = await pool.query(
+        "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
+      );
+      const result = await runCognitiveCouncil({
+        ask: askGroq,
+        topic: validation.value.topic,
+        context: validation.value.context,
+        memory: memoryResult.rows
+      });
+      await pool.query(
+        "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
+        [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
+      );
+      await audit("cognitive_council_completed", null, {
+        roles: result.roles, turns: result.turns.length, execution: "analysis_only"
+      });
+      res.json(result);
+    } catch (error) {
+      console.error("Agent cognitive council:", error.message);
+      await audit("cognitive_council_failed", null, { message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+      res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów." });
+    }
   });
 
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
