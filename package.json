@@ -1,4 +1,3 @@
-
 {
   "name": "wspolna-nadzieja-1-2",
   "version": "1.2.0",
@@ -10,5 +9,8 @@
   "dependencies": {
     "express": "^4.21.2",
     "pg": "^8.16.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
