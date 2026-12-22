@@ -68,8 +68,8 @@ test("agent worker renews the lease while a task is actively running", () => {
 test("agent task completion and failure are fenced by the running lease", () => {
   const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
   const finalization = readFileSync(new URL("../agent-task-finalization.js", import.meta.url), "utf8");
-  assert.match(finalization, /status='completed',[\\s\\S]*?WHERE id=\\$1 AND status='running' AND lease_token=\\$3 RETURNING id/);
-  assert.match(finalization, /status='failed',[\\s\\S]*?WHERE id=\\$1 AND status='running' AND lease_token=\\$3 RETURNING id/);
+  assert.match(finalization, /status='completed',[\s\S]*?WHERE id=\$1 AND status='running' AND lease_token=\$3 RETURNING id/);
+  assert.match(finalization, /status='failed',[\s\S]*?WHERE id=\$1 AND status='running' AND lease_token=\$3 RETURNING id/);
   assert.match(source, /task_result_discarded_after_lease_loss/);
   assert.match(source, /task_failure_ignored_after_lease_loss/);
 });
