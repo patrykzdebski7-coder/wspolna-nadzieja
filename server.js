@@ -2,6 +2,7 @@ import express from "express";
 import pg from "pg";
 import { registerAgent } from "./agent.js";
 import { AI_AGENT_SHARED_KNOWLEDGE } from "./ai-agent-knowledge.js";
+import { limitGroqMessages } from "./groq-prompt-budget.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
@@ -196,10 +197,10 @@ async function askGroq(messages, options = {}) {
 }
 
 async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
-  messages = [
+  messages = limitGroqMessages([
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
-  ];
+  ], 15000);
   if (!GROQ_API_KEY) {
     const error = new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
     error.status = 503;
