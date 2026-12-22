@@ -46,6 +46,10 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(calls[3][0].content, /falsyfikator/i);
   assert.match(calls[3][1].content, /OCENA INŻYNIERA/);
   assert.match(calls[4][1].content, /AUDYT SCEPTYKA/);
+  assert.match(calls[5][0].content, /mierzalne kryterium zaliczenia/);
+  assert.match(calls[5][1].content, /Ocena Inżyniera/);
+  assert.match(calls[6][0].content, /mierzalne kryterium zaliczenia/);
+  assert.match(calls[6][1].content, /Ocena Inżyniera/);
   assert.match(result.execution, /Nie uruchomiono kodu/);
 });
 
