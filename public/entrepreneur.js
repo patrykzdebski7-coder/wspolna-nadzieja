@@ -61,11 +61,20 @@
 
   function openFreeSearch() {
     const category=$("freeItemType").value;
-    const area=$("freeSearchArea").value.trim()||"Polska";
-    const query=encodeURIComponent('oddam za darmo '+category+' '+area);
-    window.open("https://www.google.com/search?q="+query,"_blank","noopener");
-    const q2=encodeURIComponent('site:olx.pl "za darmo" '+category+' '+area);
-    window.open("https://www.google.com/search?q="+q2,"_blank","noopener");
+    const area=$("freeSearchArea").value.trim()||"Polska i cały świat";
+    const terms = {
+      "małe AGD i elektronika":"electronics appliances",
+      "narzędzia i sprzęt warsztatowy":"tools workshop equipment",
+      "meble i wyposażenie domu":"furniture home",
+      "rowery i sprzęt sportowy":"bicycles sports equipment",
+      "książki, gry i zabawki":"books games toys",
+      "materiały budowlane i pozostałości po remontach":"building materials renovation leftovers",
+      "dowolne przedmioty o wysokim popycie":"free stuff giveaway household goods"
+    };
+    const globalTerm=terms[category]||category;
+    const q='("oddam za darmo" OR "za darmo" OR "free stuff" OR "free to collect" OR "zu verschenken" OR "à donner" OR "regalo" OR "gratis") '+category+' '+globalTerm+' '+area;
+    const url="https://www.google.com/search?q="+encodeURIComponent(q);
+    window.open(url,"_blank","noopener");
   }
   async function analyzeFreeItems() {
     const listings=$("freeListings").value.trim();
