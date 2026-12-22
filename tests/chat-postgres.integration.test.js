@@ -27,6 +27,7 @@ test("chat writes and restores conversation history through PostgreSQL end to en
       ...process.env,
       PORT: String(port),
       DATABASE_URL: databaseUrl,
+      DATABASE_SSL: "false",
       GROQ_API_KEY: "test-key-not-real",
       GROQ_MODEL: "openai/gpt-oss-20b"
     },
