@@ -63,3 +63,12 @@ test("agent worker renews the lease while a task is actively running", () => {
   assert.match(source, /UPDATE agent_tasks SET updated_at=NOW\(\) WHERE id=\$1 AND status='running'/);
   assert.match(source, /clearInterval\(heartbeat\)/);
 });
+
+
+test("agent task completion and failure are fenced by the running lease", () => {
+  const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(source, /status='completed',[\s\S]*?WHERE id=\$1 AND status='running' RETURNING id/);
+  assert.match(source, /status='failed',[\s\S]*?WHERE id=\$1 AND status='running' RETURNING id/);
+  assert.match(source, /task_result_discarded_after_lease_loss/);
+  assert.match(source, /task_failure_ignored_after_lease_loss/);
+});
