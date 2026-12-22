@@ -46,7 +46,7 @@ async function loadRepositorySnapshot() {
     if (!response.ok) throw new Error(path + ": HTTP " + response.status);
     return response.text();
   };
-  const [pulls, runs, commits, server, agent, council, handbook, repair] = await Promise.allSettled([
+  const [pulls, runs, commits, server, agent, council, handbook, roadmap, repair] = await Promise.allSettled([
     api("/pulls?state=open&per_page=8"),
     api("/actions/runs?per_page=5"),
     api("/commits?per_page=5"),
@@ -54,11 +54,12 @@ async function loadRepositorySnapshot() {
     raw("agent.js"),
     raw("agent-council.js"),
     raw("docs/AI_ENGINEERING_KNOWLEDGE.md"),
+    raw("docs/AI_LEARNING_ROADMAP.md"),
     raw("self-repair.js")
   ]);
   const value = item => item.status === "fulfilled" ? item.value : null;
   const failure = item => item.status === "rejected" ? String(item.reason?.message || "błąd").slice(0, 160) : null;
-  const serverText = value(server), agentText = value(agent), councilText = value(council), handbookText = value(handbook), repairText = value(repair);
+  const serverText = value(server), agentText = value(agent), councilText = value(council), handbookText = value(handbook), roadmapText = value(roadmap), repairText = value(repair);
   return {
     available: Boolean(value(pulls) || value(runs) || value(commits) || serverText || agentText || councilText),
     repository: REPOSITORY,
@@ -81,11 +82,12 @@ async function loadRepositorySnapshot() {
       agent: agentText ? codeExcerpt(agentText, ["async function runAutonomousAnalysis()", "async function tick()", "async function ensureSchema()"]) : null,
       council: councilText ? codeExcerpt(councilText, ["const COMMON", "export async function runCognitiveCouncil"]) : null,
       handbook: handbookText ? handbookText.slice(0, 5000) : null,
+      learningRoadmap: roadmapText ? roadmapText.slice(0, 5000) : null,
       selfRepair: repairText ? codeExcerpt(repairText, ["validateRepairOperations", "applyRepairOperations"]) : null
     },
     unavailableSources: {
       pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
-      server: failure(server), agent: failure(agent), council: failure(council), handbook: failure(handbook), selfRepair: failure(repair)
+      server: failure(server), agent: failure(agent), council: failure(council), handbook: failure(handbook), roadmap: failure(roadmap), selfRepair: failure(repair)
     },
     access: process.env.GITHUB_TOKEN ? "Migawka repozytorium nie daje prawa zmiany kodu. Agent nie otrzymuje wartości tokenu; zapisy są ograniczone do osobnego, jawnie zatwierdzonego PR." : "Odczyt publicznego repozytorium; migawka nie daje prawa zmiany kodu. Skonfiguruj GITHUB_TOKEN dla prywatnego repozytorium i zatwierdzanych PR."
   };
