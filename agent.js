@@ -633,7 +633,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const rawLimit = Number(req.query.limit ?? 20);
     const limit = Number.isInteger(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 20;
     const result = await pool.query(
-      "SELECT id,topic,status,roles,turn_count AS \"turnCount\",model_independence AS \"modelIndependence\",summary,error,created_at,updated_at FROM agent_council_runs ORDER BY created_at DESC LIMIT $1",
+      "SELECT id,topic,status,roles,turn_count AS \"turnCount\",model_independence AS \"modelIndependence\",model_usage AS \"modelUsage\",summary,error,created_at,updated_at FROM agent_council_runs ORDER BY created_at DESC LIMIT $1",
       [limit]
     );
     res.json({ runs: result.rows, limit });
