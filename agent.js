@@ -764,6 +764,94 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   }
 
+  async function runAutonomousPortfolio() {
+    if (!pool || !isDbReady()) return;
+    const client = await pool.connect();
+    const lockKey = 731202613;
+    let locked = false;
+    try {
+      const lock = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [lockKey]);
+      locked = lock.rows[0]?.locked === true;
+      if (!locked) return;
+      const settings = await client.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
+      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+
+      const workstreams = [
+        {
+          category: "autonomous_innovation",
+          title: "Laboratorium wynalazków",
+          query: "Praktyczne, tanie do prototypowania produkty cyfrowe i zastosowania AI dla ludzi oraz małych firm",
+          system: "Jesteś autonomicznym laboratorium wynalazków Wspólnej Nadziei. Codziennie opracuj 3 odrębne, konkretne koncepcje produktów lub rozwiązań. Preferuj prototyp możliwy do zbudowania małym kosztem, jasno opisz użytkownika, problem, mechanizm działania, element nowości, wymagane zasoby, ryzyka, test weryfikacyjny i kryterium porzucenia. Nie przedstawiaj znanych pomysłów jako wynalazków bez sprawdzenia. Oddziel fakty od hipotez. Nie twierdź, że coś opatentowałeś, zbudowałeś lub przetestowałeś. Nie zmieniaj kodu ani nie wykonuj działań zewnętrznych. Odpowiadaj po polsku."
+        },
+        {
+          category: "autonomous_business",
+          title: "Laboratorium przychodów",
+          query: "Legalne, niskokosztowe źródła przychodu z usług cyfrowych, produktów AI i automatyzacji dla małych firm w Polsce",
+          system: "Jesteś autonomicznym analitykiem biznesowym Wspólnej Nadziei. Codziennie wybierz maksymalnie 3 realistyczne ścieżki do pierwszego przychodu, oceń czas do płatności, koszt startu, umiejętności, konkurencję, ryzyko i sposób sprawdzenia popytu. Preferuj rozwiązania legalne, uczciwe i możliwe do rozpoczęcia przy minimalnym budżecie. Nie wymyślaj klientów, cen rynkowych, popytu, statystyk ani aktualnych ofert. Jeśli dostarczone źródła nie potwierdzają rynku, oznacz to wyraźnie. Przygotuj też konkretny szkic produktu lub usługi, ale nie publikuj go, nie kontaktuj się z klientami, nie zakładaj kont, nie przyjmuj płatności i nie wydawaj pieniędzy. Nie obiecuj zarobku. Odpowiadaj po polsku."
+        }
+      ];
+
+      for (const work of workstreams) {
+        const last = await client.query(
+          "SELECT created_at FROM agent_memory WHERE category=$1 ORDER BY created_at DESC LIMIT 1",
+          [work.category]
+        );
+        if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) continue;
+
+        const research = await researchPublicSources(work.query).catch(error => ({
+          query: work.query, searchedAt: new Date().toISOString(), sources: [], sourceCount: 0,
+          failures: [{ source: "research_engine", error: String(error.message || "błąd").slice(0, 180) }],
+          limitations: ["Brak potwierdzonych wyników z publicznych źródeł; raport nie jest badaniem rynku na żywo."]
+        }));
+        const startedAt = new Date().toISOString();
+        const attempt = await client.query(
+          "INSERT INTO agent_memory(category,content) VALUES($1,$2) RETURNING id",
+          [work.category, JSON.stringify({ title: work.title, status: "started", startedAt })]
+        );
+        const memoryId = attempt.rows[0].id;
+        await audit("autonomous_workstream_started", null, { category: work.category, execution: "analysis_and_draft_only" });
+
+        try {
+          const result = await askGroq([
+            { role: "system", content: work.system },
+            { role: "user", content: JSON.stringify({
+              project: "Wspólna Nadzieja — system współpracy człowieka i AI",
+              objective: work.query,
+              research,
+              rules: [
+                "Wskaż dokładne tytuły i adresy URL tylko wtedy, gdy są przekazane w wynikach research.",
+                "Nie wymyślaj źródeł ani dowodów; przy braku danych napisz: brak potwierdzenia.",
+                "Oddziel dane źródłowe, interpretację, hipotezy i rekomendacje.",
+                "Zakończ jednym małym, mierzalnym eksperymentem."
+              ]
+            }) }
+          ], { maxTokens: 900 });
+          const report = JSON.stringify({
+            title: work.title, status: "completed", result,
+            research: { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] },
+            createdAt: new Date().toISOString(),
+            execution: "analysis_and_draft_only",
+            externalActions: false,
+            model
+          }).slice(0, 20000);
+          await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
+          await audit("autonomous_workstream_completed", null, { category: work.category, sourceCount: research.sourceCount || 0, externalActions: false });
+        } catch (error) {
+          const failed = JSON.stringify({
+            title: work.title, status: "failed",
+            error: String(error.message || "Błąd").slice(0, 300),
+            createdAt: new Date().toISOString()
+          });
+          await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, failed]);
+          await audit("autonomous_workstream_failed", null, { category: work.category, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+        }
+      }
+    } finally {
+      if (locked) await client.query("SELECT pg_advisory_unlock($1)", [lockKey]).catch(() => {});
+      client.release();
+    }
+  }
+
   async function tick() {
     if (working || !pool || !isDbReady()) return;
     working = true;
@@ -772,6 +860,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
       await runSelfReview();
       await runAutonomousAnalysis();
+      await runAutonomousPortfolio();
     } catch (error) { console.error("Agent worker:", error.message); }
     finally { working = false; }
   }
