@@ -43,8 +43,9 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
   assert.match(calls[3][1].content, /RECENZJA DORADCY/);
-  assert.match(calls[4][0].content, /falsyfikator/i);
-  assert.match(calls[4][1].content, /OCENA INŻYNIERA/);
+  assert.match(calls[3][0].content, /falsyfikator/i);
+  assert.match(calls[3][1].content, /OCENA INŻYNIERA/);
+  assert.match(calls[4][1].content, /AUDYT SCEPTYKA/);
   assert.match(result.execution, /Nie uruchomiono kodu/);
 });
 
