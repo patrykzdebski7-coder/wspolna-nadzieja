@@ -191,4 +191,7 @@ test("autonomiczny worker prowadzi trwałe dzienne laboratorium wynalazków i pr
   assert.ok(agent.includes("await runAutonomousPortfolio()"));
   assert.ok(agent.includes("externalActions: false"));
   assert.ok(agent.includes("Nie wymyślaj źródeł ani dowodów"));
+  assert.ok(agent.includes("REVIEW_INTERVAL_MS"), "Brak wspólnego limitu częstotliwości");
+  assert.ok(agent.includes("await runAutonomousAnalysis();\\n      await runAutonomousPortfolio();"), "Laboratorium nie jest uruchamiane przez worker");
+  assert.ok(agent.includes("Brak potwierdzenia"), "Raport nie oznacza braku danych");
 });
