@@ -816,7 +816,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         { role: "user", content: "Nazwa zadania: " + task.title + "\nOpis: " + task.description + (repositorySnapshot ? "\n\nMIGAWKA REPOZYTORIUM I WIEDZY (może być niepełna lub nieaktualna):\n" + JSON.stringify(repositorySnapshot).slice(0, 18000) : "") }
       ], { maxTokens: task.kind === "learning" ? 1400 : 1100 });
       await pool.query("UPDATE agent_tasks SET status='completed',result=$2,updated_at=NOW() WHERE id=$1", [task.id,result]);
-      if (task.kind === "learning") await pool.query("INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)", [task.id,result]);
+      if (task.kind === "learning") await pool.query("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'learning',$2,'pending_review')", [task.id,result]);
       await audit("task_completed", task.id, { kind: task.kind });
     } catch (error) {
       await pool.query("UPDATE agent_tasks SET status='failed',error=$2,updated_at=NOW() WHERE id=$1", [task.id,String(error.message || "Błąd").slice(0,500)]);
@@ -987,7 +987,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         });
         for (const item of result.learningExchange || []) {
           await client.query(
-            "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+            "INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'learning',$2,'pending_review')",
             [correlationId, JSON.stringify({
               agent: item.agent,
               topic,
