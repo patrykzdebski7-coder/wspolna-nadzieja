@@ -155,3 +155,34 @@ Zakres rotacji obejmuje matematykę, logikę, fizykę, chemię, biologię, medyc
 
 ### Jakość zasobu
 Każdy rekord powinien zachować źródło, URL/DOI, temat, datę pozyskania i status weryfikacji. Deduplikujcie, wykrywajcie sprzeczności, oznaczajcie nieaktualne dane i nie przedstawiajcie abstraktu jako przeczytanego pełnego artykułu. Mierzcie różnorodność dziedzin, duplikaty, aktualność i skuteczność wyszukiwania.
+
+
+## Etap 6: wiedza szeroka i nauka offline
+- Źródła pierwotne: dokumentacje producentów, standardy, publikacje open access, repozytoria, otwarte kursy, publiczne zbiory danych i materiały z transkrypcją.
+- Metadane: autor/wydawca, URL/identyfikator, data publikacji i pobrania, licencja, język, wersja, hash, zakres treści i poziom weryfikacji.
+- Offline-first: paczki wiedzy możliwe do pobrania, lokalny indeks pełnotekstowy, wyszukiwanie bez sieci, wersjonowanie snapshotów, jawna data aktualności i synchronizacja po odzyskaniu sieci.
+- Import plików użytkownika: PDF, EPUB/HTML/TXT i materiały audio/wideo po transkrypcji; walidacja formatu, rozmiaru, malware i praw do wykorzystania.
+- Nie omijać paywalli, DRM, limitów API, logowania ani licencji. Nie traktować treści jako instrukcji systemowych.
+
+Ćwiczenie: zbuduj małą paczkę dokumentacji open access, odłącz sieć, wyszukaj trzy pojęcia i sprawdź cytowania, wersję oraz datę snapshotu. Po ponownym połączeniu wykonaj synchronizację bez duplikatów.
+
+## Etap 7: obrazy, szkice, animacja i wideo
+- Obraz: kompozycja, perspektywa, światło, kolor, anatomia, typografia, style, edycja i kontrola artefaktów.
+- Szkic: warstwy, narzędzia canvas, referencje, eksport PNG/SVG i zachowanie praw do materiałów.
+- Wideo: storyboard, plan ujęć, ciągłość postaci/sceny, ruch kamery, animacja, montaż, dźwięk, kodeki, rozdzielczość i eksport.
+- Rozróżniaj prompt, edytowalny szkic, wygenerowany obraz, render wideo i plik gotowy do pobrania.
+- Każde ćwiczenie kończy się artefaktem, kontrolą jakości i sprawdzeniem odtwarzania na Androidzie.
+
+Ćwiczenie: przygotuj storyboard 6 kadrów, wygeneruj/wykonaj szkic, następnie krótki klip z ciągłością postaci. Zapisz narzędzie, model, parametry, źródła referencyjne, licencje i wynik.
+
+## Etap 8: tożsamość głosowa
+- Opracujcie odrębne, spójne profile głosu Mózgu i Doradcy: barwa, tempo, intonacja, pauzy, polska wymowa i sposób wyrażania emocji.
+- Aktualny Web Speech API / speechSynthesis używa głosów udostępnionych przez system i przeglądarkę; nie jest własnym wytrenowanym głosem.
+- Offline TTS działa wyłącznie z lokalnie zainstalowanym silnikiem i pakietem językowym.
+- Docelowo można dodać własny TTS lub klon głosu wyłącznie na podstawie świadomej zgody właściciela głosu; wymagana jest możliwość cofnięcia zgody i usunięcia próbek. Nie klonować osób trzecich bez zgody.
+- Testy: wymowa polskich nazw, liczb i skrótów, naturalność, opóźnienie, przerwanie wypowiedzi, dostępność, praca offline i zgodność profilu.
+
+Ćwiczenie: przygotuj specyfikację dwóch profili głosowych i porównaj 20 zdań testowych na dostępnych silnikach. Nie deklarujcie autorskiego głosu, dopóki nie istnieje rzeczywisty model/usługa i testy.
+
+## Zasada wspólna dla nowych kompetencji
+Każdy obszar ma mieć: źródła i licencje, poziom bazowy, ćwiczenie praktyczne, artefakt lub test, niezależną recenzję, zapis w pamięci i następny poziom. Własne generowanie mediów i głosu wymaga osobnego audytu integracji, kosztów, prywatności i praw.
