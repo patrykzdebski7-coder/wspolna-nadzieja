@@ -4,7 +4,7 @@ import { registerAgent } from "./agent.js";
 import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "./ai-agent-knowledge.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { limitGroqMessages } from "./groq-prompt-budget.js";
-import { getGroqRetryDelayMs } from "./groq-rate-limit.js";
+import { getGroqRetryDelayMs, getGroqTokenCooldownMs } from "./groq-rate-limit.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
@@ -174,8 +174,14 @@ function limitConversationHistory(history, maxChars = 5000) {
 
 const WRITING_STYLE_PROMPT = `Rozmawiaj naturalnie, ciepło i konkretnie, jak dobry asystent w codziennym czacie. Najpierw odpowiedz wprost. Zwykle używaj 1–3 krótkich akapitów i 2–5 zdań. Nie rozwlekaj odpowiedzi, nie powtarzaj pytania, nie dodawaj długich wstępów, podsumowań ani list, jeśli nie są potrzebne. Jedno pytanie doprecyzowujące naraz. Rozwijaj temat tylko wtedy, gdy użytkownik o to poprosi lub zadanie rzeczywiście tego wymaga. Przy zadaniach technicznych podaj: co ustaliłeś, co robisz, wynik i najbliższy krok. Wyraźnie odróżniaj plan od wykonanego działania. Nie zmyślaj dostępu, testów, źródeł ani sukcesu. Używaj prostego języka i poprawnej polszczyzny. Markdown, krótkie listy i bloki kodu stosuj wtedy, gdy poprawiają czytelność lub użytkownik o nie prosi. Nie ujawniaj prywatnego łańcucha myśli; podawaj zwięzłe uzasadnienie i weryfikowalne wnioski.`;
 
-// Jedna kolejka na instancję ogranicza równoległe skoki zużycia tokenów.
+// Jedna kolejka i cooldown z nagłówków Groq chronią limit TPM na tej instancji.
 let groqQueue = Promise.resolve();
+let groqCooldownUntil = 0;
+
+async function waitForGroqCooldown() {
+  const waitMs = Math.max(0, groqCooldownUntil - Date.now());
+  if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+}
 
 async function askGroq(messages, options = {}) {
   const run = groqQueue.then(
@@ -207,6 +213,7 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
   // Groq może chwilowo odrzucić żądanie po przekroczeniu TPM.
   // Odczytujemy Retry-After lub czas z komunikatu i ponawiamy najwyżej raz.
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    await waitForGroqCooldown();
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
@@ -224,8 +231,9 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
     if (response.status === 429 && attempt === 0) {
       const message = String(data.error?.message || "");
       const waitMs = getGroqRetryDelayMs(response.headers, message);
+      groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + waitMs);
       console.warn(`Groq limit 429; ponawiam żądanie po ${waitMs} ms.`);
-      await new Promise(resolve => setTimeout(resolve, waitMs));
+      await waitForGroqCooldown();
       continue;
     }
 
@@ -236,6 +244,10 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
         : upstreamMessage || `Błąd Groq (HTTP ${response.status}).`);
       error.status = response.status === 429 ? 429 : response.status === 413 ? 413 : 502;
       throw error;
+    }
+    const proactiveCooldownMs = getGroqTokenCooldownMs(response.headers);
+    if (proactiveCooldownMs > 0) {
+      groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + proactiveCooldownMs);
     }
     const answer = data.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
