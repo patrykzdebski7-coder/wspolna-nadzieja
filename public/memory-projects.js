@@ -5,6 +5,7 @@
   const CHAT_KEY = "wspolna_nadzieja_chats_v2";
   const $ = id => document.getElementById(id);
   const read = (key, fallback=[]) => { try { const v=JSON.parse(localStorage.getItem(key)||"null"); return Array.isArray(v)?v:fallback; } catch { return fallback; } };
+  const readChats = () => { try { const v=JSON.parse(localStorage.getItem(CHAT_KEY)||"{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
   const id = () => globalThis.crypto?.randomUUID?.() || "wn-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   const escape = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -38,7 +39,7 @@
   }
   function renderStats(){
     const host=$("evolutionStats");if(!host)return;
-    const chats=read(CHAT_KEY,{});let messages=0;
+    const chats=readChats();let messages=0;
     Object.values(chats).forEach(chat=>{if(Array.isArray(chat?.history))messages+=chat.history.length;});
     const active=projects.filter(p=>(p.status||"active")==="active").length;
     const stats=[["Notatki pamięci",memories.length],["Aktywne projekty",active],["Wiadomości w historii",messages],["Wszystkie projekty",projects.length],["Zakończone projekty",projects.filter(p=>p.status==="done").length],["Zapis lokalny","Na tym urządzeniu"]];
