@@ -10,6 +10,7 @@ import { buildRepositoryContext } from "./repository-intelligence.js";
 import { loadProjectMemoryRows } from "./project-memory.js";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
+import { finalizeAgentTask, failAgentTask } from "./agent-task-finalization.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 
@@ -132,6 +133,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS priority INTEGER NOT NULL DEFAULT 50 CHECK (priority BETWEEN 1 AND 100);
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
       ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+      ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS lease_token TEXT;
       CREATE INDEX IF NOT EXISTS agent_tasks_status_priority_created_idx ON agent_tasks(status, priority DESC, created_at ASC);
       CREATE TABLE IF NOT EXISTS agent_task_metrics (id BIGSERIAL PRIMARY KEY, task_id TEXT NOT NULL, outcome TEXT NOT NULL CHECK (outcome IN ('completed','failed')), duration_ms INTEGER NOT NULL CHECK (duration_ms >= 0), prompt_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, advisor_review_status TEXT NOT NULL DEFAULT 'pending_review', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
       CREATE INDEX IF NOT EXISTS agent_task_metrics_created_idx ON agent_task_metrics(created_at DESC);
@@ -907,10 +909,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         SELECT id FROM agent_tasks WHERE status='approved'
         ORDER BY priority DESC, created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED
       )
-      UPDATE agent_tasks t SET status='running',started_at=NOW(),updated_at=NOW()
+      UPDATE agent_tasks t SET status='running',started_at=NOW(),updated_at=NOW(),lease_token=$1
       FROM candidate c WHERE t.id=c.id
-      RETURNING t.id,t.kind,t.title,t.description,t.priority
-    `);
+      RETURNING t.id,t.kind,t.title,t.description,t.priority,t.lease_token
+    `, [crypto.randomUUID()]);
     if (!claimed.rowCount) return false;
     const task = claimed.rows[0];
     const startedAt = Date.now();
@@ -919,8 +921,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     // Recovery only marks tasks stale when this heartbeat has stopped.
     const heartbeat = setInterval(() => {
       pool.query(
-        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running'",
-        [task.id]
+        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running' AND lease_token=$2",
+        [task.id, task.lease_token]
       ).catch(error => console.error("Agent task heartbeat:", error.message));
     }, 60_000);
     heartbeat.unref?.();
@@ -958,21 +960,23 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ], { maxTokens: 450 });
       const reviewed = JSON.stringify({ result, advisorReview, reviewStatus: "pending_owner_review",
         research: research ? { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] } : undefined });
-      await pool.query("UPDATE agent_tasks SET status='completed',result=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1", [task.id,reviewed]);
-      if (task.kind === "learning" || task.kind === "research") {
-        await pool.query("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,$2,$3,'pending_review')", [task.id,task.kind,reviewed]);
+      const finalized = await finalizeAgentTask({
+        pool, task, reviewed, research, startedAt, promptChars
+      });
+      // If recovery already replaced the lease, discard this worker's late result.
+      if (!finalized) {
+        await audit("task_result_discarded_after_lease_loss", task.id, { kind: task.kind }).catch(() => {});
+        return true;
       }
-      if (task.kind === "business") {
-        await pool.query("INSERT INTO agent_revenue_opportunities(id,title,description,evidence,risk_notes,status) VALUES($1,$2,$3,$4::jsonb,$5,'pending_approval') ON CONFLICT(id) DO NOTHING",
-          [task.id,task.title,reviewed,JSON.stringify(research?.sources || []),String(research?.limitations?.join("; ") || "Brak potwierdzenia")]);
-      }
-      await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'completed',$2,$3,$4,'completed')",
-        [task.id,Date.now()-startedAt,promptChars,reviewed.length]);
-      await audit("task_completed", task.id, { kind: task.kind, advisorReview: "completed", durationMs: Date.now()-startedAt });
     } catch (error) {
-      await pool.query("UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1", [task.id,String(error.message || "Błąd").slice(0,500)]);
-      await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'failed',$2,$3,0,'not_run')", [task.id,Date.now()-startedAt,promptChars]).catch(() => {});
-      await audit("task_failed", task.id, { message: String(error.message || "Błąd").slice(0,300) });
+      try {
+        const failed = await failAgentTask({ pool, task, error, startedAt, promptChars });
+        if (!failed) {
+          await audit("task_failure_ignored_after_lease_loss", task.id, {}).catch(() => {});
+        }
+      } catch (failureError) {
+        console.error("Agent task finalization failed:", failureError.message);
+      }
     } finally {
       clearInterval(heartbeat);
     }

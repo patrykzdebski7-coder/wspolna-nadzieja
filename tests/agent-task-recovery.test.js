@@ -60,6 +60,21 @@ test("audit failure does not interrupt recovery of remaining stale tasks", async
 test("agent worker renews the lease while a task is actively running", () => {
   const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
   assert.match(source, /const heartbeat = setInterval\(\(\) =>/);
-  assert.match(source, /UPDATE agent_tasks SET updated_at=NOW\(\) WHERE id=\$1 AND status='running'/);
+  assert.match(source, /UPDATE agent_tasks SET updated_at=NOW\(\) WHERE id=\$1 AND status='running' AND lease_token=\$2/);
   assert.match(source, /clearInterval\(heartbeat\)/);
+});
+
+
+test("agent task completion and failure are fenced by the running lease", () => {
+  const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  const finalization = readFileSync(new URL("../agent-task-finalization.js", import.meta.url), "utf8");
+  assert.match(finalization, /status='completed',[\s\S]*?WHERE id=\$1 AND status='running' AND lease_token=\$3 RETURNING id/);
+  assert.match(finalization, /status='failed',[\s\S]*?WHERE id=\$1 AND status='running' AND lease_token=\$3 RETURNING id/);
+  assert.match(source, /task_result_discarded_after_lease_loss/);
+  assert.match(source, /task_failure_ignored_after_lease_loss/);
+});
+
+test("stale task recovery clears the previous worker lease token", () => {
+  const source = readFileSync(new URL("../agent-task-recovery.js", import.meta.url), "utf8");
+  assert.match(source, /SET status='failed',[\s\S]*?lease_token=NULL/);
 });
