@@ -7,5 +7,5 @@ test("collaboration bootstrap teaches identity, internet research and safety bou
   assert.match(AI_COLLABORATION_BOOTSTRAP, /research-engine\.js/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
-  assert.match(AI_COLLABORATION_BOOTSTRAP, /Nie scalaj PR/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
 });
