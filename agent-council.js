@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { SELF_REPAIR_PLAYBOOK } from "./self-repair-playbook.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { AI_AGENT_SHARED_KNOWLEDGE } from "./ai-agent-knowledge.js";
@@ -58,11 +59,12 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     memoryText
   ]);
   const turns = [];
+  const runId = correlationId || randomUUID();
   let messageSequence = 0;
   const emit = async (message, replyTo = null) => {
     const envelope = {
       ...message,
-      messageId: (correlationId || "council") + ":" + (++messageSequence),
+      messageId: runId + ":" + (++messageSequence),
       replyTo,
       correlationId
     };
