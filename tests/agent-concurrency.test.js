@@ -41,3 +41,14 @@ test("runAgentTaskBatch nie przekracza twardego limitu równoległości", async 
 test("runAgentTaskBatch odrzuca nieprawidłowy worker", async () => {
   await assert.rejects(() => runAgentTaskBatch(null, 2), TypeError);
 });
+
+test("runAgentTaskBatch czeka na zakończenie pozostałych workerów po błędzie", async () => {
+  let finished = 0;
+  await assert.rejects(() => runAgentTaskBatch(async () => {
+    await new Promise(resolve => setTimeout(resolve, 5));
+    finished++;
+    if (finished === 1) throw new Error("worker failed");
+    return true;
+  }, 3), /worker failed/);
+  assert.equal(finished, 3);
+});
