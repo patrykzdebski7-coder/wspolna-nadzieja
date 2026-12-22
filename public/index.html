@@ -85,6 +85,28 @@
         <button type="button" id="runBusiness">Przeanalizuj rynek i przygotuj plan</button>
         <div id="businessOutput" class="business-output" aria-live="polite"></div>
       </div>
+      <div class="business-card" id="freeFinder">
+        <h3>Łowca okazji — rzeczy za 0 zł do odsprzedaży</h3>
+        <p class="muted">Szukaj rzeczy oddawanych za darmo, a następnie sprawdzaj ich realny popyt, stan, koszt transportu i możliwą marżę. Nie odbieraj rzeczy bez zgody właściciela.</p>
+        <label for="freeItemType">Czego szukamy?
+          <select id="freeItemType">
+            <option value="małe AGD i elektronika">Małe AGD i elektronika</option>
+            <option value="narzędzia i sprzęt warsztatowy">Narzędzia i sprzęt warsztatowy</option>
+            <option value="meble i wyposażenie domu">Meble i wyposażenie domu</option>
+            <option value="rowery i sprzęt sportowy">Rowery i sprzęt sportowy</option>
+            <option value="książki, gry i zabawki">Książki, gry i zabawki</option>
+            <option value="materiały budowlane i pozostałości po remontach">Materiały budowlane i pozostałości po remontach</option>
+            <option value="dowolne przedmioty o wysokim popycie">Wszystko o potencjale odsprzedaży</option>
+          </select>
+        </label>
+        <label for="freeSearchArea">Obszar odbioru <input id="freeSearchArea" value="Kraków i okolice"></label>
+        <button type="button" id="openFreeSearch">Otwórz wyszukiwanie darmowych ofert</button>
+        <label for="freeListings">Wklej znalezione ogłoszenia, linki, ceny podobnych sprzedanych rzeczy i stan przedmiotów</label>
+        <textarea id="freeListings" rows="5" placeholder="Wklej treść ogłoszeń lub linki. Im więcej szczegółów o stanie i odbiorze, tym lepsza analiza…"></textarea>
+        <button type="button" id="analyzeFreeItems">Oceń okazje i możliwy zysk</button>
+        <div id="freeFinderOutput" class="business-output" aria-live="polite"></div>
+        <p class="foot">Wyszukiwanie otwiera publiczne wyniki w serwisach. Aplikacja nie pobiera jeszcze samodzielnie ogłoszeń ani nie potwierdza ich aktualności. Nie płać za „rezerwację darmowej rzeczy”.</p>
+      </div>
       <div class="business-card">
         <h3>Wiadomość do potencjalnego klienta</h3>
         <p class="muted">AI przygotuje szkic. Wysyłka automatyczna jest wyłączona — najpierw sprawdzisz i zatwierdzisz treść.</p>
