@@ -2,17 +2,13 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Numer wersji instalatora"
-        required: true
-        default: "1.0.0"
   push:
     branches:
       - main
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -34,6 +30,8 @@ jobs:
 
       - name: Skonfiguruj Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Zainstaluj Capacitor
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
@@ -58,13 +56,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  release:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Pobierz APK
+        uses: actions/download-artifact@v4
+        with:
+          name: wspolna-nadzieja-android-apk
+          path: release-artifact
+
       - name: Opublikuj instalator w GitHub Releases
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ format('android-v1.0.{0}', github.run_number) }}
+          tag_name: android-v1.0.${{ github.run_number }}
           name: Wspólna Nadzieja Android 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: release-artifact/app-debug.apk
           fail_on_unmatched_files: true
           generate_release_notes: false
