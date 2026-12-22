@@ -164,9 +164,36 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "advisor", stage: "mutual_learning", content: advisorLearning });
   await emit({ sender: "advisor", recipient: "brain", messageType: "status_update", topic, content: advisorLearning, stage: "mutual_learning" });
 
+  const engineerLearning = await ask([
+    { role: "system", content: COUNCIL_ROLES.engineer + "\\nJesteś na etapie refleksji technicznej. Oceń, czego nauczyłeś się z recenzji Doradcy, audytu Sceptyka i syntezy Mózgu. Wskaż maksymalnie 3 konkretne lekcje: potwierdzone fakty, hipotezy do sprawdzenia, umiejętność do opanowania, małe ćwiczenie i mierzalne kryterium zaliczenia. Wskaż ryzyko techniczne, które nadal pozostaje nierozstrzygnięte. Nie twierdź, że uruchomiłeś testy." },
+    { role: "user", content: userMessage("MATERIAŁ DO NAUKI INŻYNIERA:", [
+      "Twoja ocena wykonalności:\\n" + learningExcerpt(engineer),
+      "Recenzja Doradcy:\\n" + learningExcerpt(advisor),
+      "Audyt Sceptyka:\\n" + learningExcerpt(skeptic),
+      "Synteza Mózgu:\\n" + learningExcerpt(synthesis)
+    ]) }
+  ], { maxTokens: 320, maxInputChars: 5200 });
+  turns.push({ role: "engineer", stage: "mutual_learning", content: engineerLearning });
+  await emit({ sender: "engineer", recipient: "brain", messageType: "status_update", topic, content: engineerLearning, stage: "mutual_learning" });
+
+  const skepticLearning = await ask([
+    { role: "system", content: COUNCIL_ROLES.skeptic + "\\nJesteś na etapie refleksji audytowej. Oceń, czy Twoja krytyka była trafna i czy przeoczyłeś istotne ryzyko. Wskaż maksymalnie 3 lekcje: twierdzenia potwierdzone, hipotezy wymagające testu, własny błąd lub ograniczenie (jeśli wystąpiło), umiejętność do opanowania oraz najmniejszy test falsyfikujący. Nie wymyślaj dowodów ani wyników." },
+    { role: "user", content: userMessage("MATERIAŁ DO NAUKI SCEPTYKA:", [
+      "Twój audyt:\\n" + learningExcerpt(skeptic),
+      "Analiza Mózgu:\\n" + learningExcerpt(brain),
+      "Recenzja Doradcy:\\n" + learningExcerpt(advisor),
+      "Ocena Inżyniera:\\n" + learningExcerpt(engineer),
+      "Synteza Mózgu:\\n" + learningExcerpt(synthesis)
+    ]) }
+  ], { maxTokens: 320, maxInputChars: 5200 });
+  turns.push({ role: "skeptic", stage: "mutual_learning", content: skepticLearning });
+  await emit({ sender: "skeptic", recipient: "brain", messageType: "status_update", topic, content: skepticLearning, stage: "mutual_learning" });
+
   const learningExchange = [
     { agent: "brain", learned: brainLearning },
-    { agent: "advisor", learned: advisorLearning }
+    { agent: "advisor", learned: advisorLearning },
+    { agent: "engineer", learned: engineerLearning },
+    { agent: "skeptic", learned: skepticLearning }
   ];
 
   return {
