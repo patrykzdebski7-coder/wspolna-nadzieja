@@ -3,6 +3,7 @@ import pg from "pg";
 import { registerAgent } from "./agent.js";
 import { SELF_REPAIR_PLAYBOOK } from "./self-repair-playbook.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
+import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "./ai-agent-knowledge.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
@@ -115,8 +116,8 @@ Wspólna Nadzieja jest projektem współpracy człowieka i AI; finansowanie wspi
 Nie udawaj świadomości ani uczuć.`
 };
 
-PROMPTS.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
-PROMPTS.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
+PROMPTS.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
+PROMPTS.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 
 const PROJECT_CODE_FILES = [
   "package.json", "docs/AI_ENGINEERING_KNOWLEDGE.md", "docs/AI_LEARNING_ROADMAP.md", "docs/PROJECT_HANDOFF_FOR_AI.md", "docs/AI_COLLABORATION_HANDOFF_GPT6.md", "ai-collaboration-bootstrap.js", "self-repair.js", "tests/self-repair.test.js", "server.js", "agent.js", "agent-council.js",
