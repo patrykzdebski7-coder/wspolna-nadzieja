@@ -57,15 +57,18 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   });
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(modelCalls, 9);
-  assert.equal(modelOptions.length, 9);
-  assert.deepEqual(modelOptions.slice(5), Array(4).fill({ maxTokens: 320, maxInputChars: 5200 }));
-  assert.equal(result.turns.length, 9);
+  assert.equal(modelCalls, 13);
+  assert.equal(modelOptions.length, 13);
+  assert.deepEqual(modelOptions.slice(9), Array(4).fill({ maxTokens: 320, maxInputChars: 5200 }));
+  assert.equal(result.turns.length, 13);
   assert.equal(result.roles.length, 4);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 11);
+  assert.equal(messages.length, 15);
   assert.ok(messages.every(q => q.params[6]));
+  assert.ok(messages.every(q => typeof q.params[0] === "string" && q.params[0].length > 0));
+  assert.ok(messages.slice(1, 4).every(q => typeof q.params[7] === "string" && q.params[7].length > 0));
+  assert.ok(messages.some(q => q.sql.includes("reply_to")));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
   const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
