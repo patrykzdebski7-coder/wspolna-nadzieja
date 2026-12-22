@@ -9,7 +9,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
     topic: "Sprawdzenie przekazania analizy",
     ask: async () => {
       call += 1;
-      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza", "Czego nauczył się Mózg", "Czego nauczył się Doradca"][call - 1];
+      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza", "Czego nauczył się Mózg", "Czego nauczył się Doradca", "Czego nauczył się Inżynier", "Czego nauczył się Sceptyk"][call - 1];
     },
     onTurn: async event => events.push(event)
   });
