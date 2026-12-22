@@ -11,4 +11,6 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Check JavaScript syntax
+        run: for file in server.js agent.js agent-council.js public/*.js; do node --check "$file"; done
       - run: npm test
