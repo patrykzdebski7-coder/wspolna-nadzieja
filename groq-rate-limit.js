@@ -48,7 +48,9 @@ export function getGroqTokenCooldownMs(headers, threshold = 2500) {
     }
     return null;
   };
-  const remaining = Number(get("x-ratelimit-remaining-tokens"));
+  const rawRemaining = get("x-ratelimit-remaining-tokens");
+  if (rawRemaining === null || rawRemaining === undefined || String(rawRemaining).trim() === "") return 0;
+  const remaining = Number(rawRemaining);
   if (!Number.isFinite(remaining) || remaining > threshold) return 0;
   return parseDurationMs(get("x-ratelimit-reset-tokens"));
 }
