@@ -24,6 +24,7 @@
       <button type="button" data-tab="studio">Studio</button>
       <button type="button" data-tab="business">Zarobek AI</button>
       <button type="button" data-tab="agent">Agent</button>
+      <button type="button" data-tab="avatar">Awatar</button>
     </nav>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
@@ -182,10 +183,43 @@
       <div class="business-card"><h3>Pamięć Agenta</h3><div id="agentMemory"></div></div>
       <div class="business-card"><h3>Dziennik działań</h3><div id="agentAudit"></div></div>
     </section>
+    <section id="avatarPanel" hidden>
+      <h2>Awatar Wspólnej Nadziei</h2>
+      <p class="muted">Rozmowa głosowa, komendy „Pupun”, poprawianie tekstu i spokojne tło dźwiękowe.</p>
+      <div class="avatar-stage">
+        <div class="avatar-orb" id="avatarOrb" role="img" aria-label="Animowany awatar Wspólnej Nadziei">
+          <div class="orb-core"><span class="orb-eye"></span><span class="orb-eye"></span><span class="orb-mouth"></span></div>
+        </div>
+        <div class="avatar-state" id="avatarState" aria-live="polite">Gotowy do rozmowy</div>
+        <div class="avatar-controls">
+          <button type="button" id="avatarMic">🎙️ Mów do Pupun</button>
+          <button type="button" id="avatarStop">Zatrzymaj głos</button>
+          <button type="button" id="ambientToggle">♫ Włącz muzykę tła</button>
+        </div>
+        <p class="foot">Głos korzysta z funkcji przeglądarki na Twoim urządzeniu. Rozpoznawanie mowy może wymagać internetu i zgody na mikrofon. Muzyka jest generowana lokalnie, nie jest zapożyczonym nagraniem.</p>
+      </div>
+      <div class="business-card">
+        <h3>Rozmowa z awatarem</h3>
+        <label for="avatarMessage">Wiadomość lub polecenie (zacznij od „Pupun”, aby użyć trybu polecenia)</label>
+        <textarea id="avatarMessage" rows="3" placeholder="Pupun, przeanalizuj mój pomysł…"></textarea>
+        <div class="button-row">
+          <button type="button" id="avatarSend">Wyślij do awatara</button>
+          <button type="button" id="avatarCorrect">Popraw pisownię</button>
+        </div>
+        <div id="avatarOutput" class="business-output" aria-live="polite">Cześć. Jestem awatarem Wspólnej Nadziei. Możesz do mnie napisać albo użyć mikrofonu.</div>
+      </div>
+      <div class="business-card">
+        <h3>Ustawienia głosu</h3>
+        <label for="avatarVoice">Głos <select id="avatarVoice"><option value="">Automatyczny polski głos</option></select></label>
+        <label for="avatarRate">Tempo mówienia <input id="avatarRate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></label>
+        <label for="avatarVolume">Głośność muzyki <input id="ambientVolume" type="range" min="0" max="0.12" step="0.005" value="0.035"></label>
+      </div>
+    </section>
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
   <script src="/entrepreneur.js" defer></script>
   <script src="/agent-ui.js" defer></script>
+  <script src="/avatar-voice.js" defer></script>
 </body>
 </html>
