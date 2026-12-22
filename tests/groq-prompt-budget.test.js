@@ -100,3 +100,11 @@ test("bounds structured debate turns to a safer TPM budget", async () => {
   const debate = source.slice(start, end);
   assert.match(debate, /ask:\s*\(messages\)\s*=>\s*askGroq\(messages,\s*\{\s*maxTokens:\s*400,\s*maxInputChars:\s*4000\s*\}\)/);
 });
+
+test("server applies proactive cooldown from Groq TPM headers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+  assert.match(source, /getGroqRetryDelayMs, getGroqTokenCooldownMs/);
+  assert.match(source, /await waitForGroqCooldown\(\);[\s\S]*?const response = await fetch/);
+  assert.match(source, /getGroqTokenCooldownMs\(response\.headers\)/);
+});
