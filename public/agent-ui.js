@@ -16,6 +16,9 @@
   const selfReview = document.querySelector("#agentSelfReview");
   const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
+  const knowledgeList = document.querySelector("#agentKnowledgeList");
+  const knowledgeStatus = document.querySelector("#agentKnowledgeStatus");
+  const knowledgeFilter = document.querySelector("#agentKnowledgeFilter");
   let ownerToken = "";
   // Klucz właściciela istnieje wyłącznie w pamięci tej karty i nie jest utrwalany.
   const token = () => ownerToken;
@@ -28,6 +31,129 @@
     if (!response.ok) throw new Error(data.error || "Błąd HTTP "+response.status);
     return data;
   }
+  async function refreshKnowledge() {
+    if (!knowledgeList) return;
+    if (!ownerToken) {
+      knowledgeStatus.textContent = "Połącz panel właściciela, aby zobaczyć rejestr.";
+      knowledgeList.replaceChildren();
+      return;
+    }
+    knowledgeStatus.textContent = "Pobieram twierdzenia i źródła…";
+    try {
+      const filter = knowledgeFilter?.value || "";
+      const data = await api("/knowledge" + (filter ? "?status=" + encodeURIComponent(filter) : ""));
+      knowledgeList.replaceChildren();
+      const names = { unverified: "Niezweryfikowane", supported: "Poparte źródłem", disputed: "Kwestionowane", rejected: "Odrzucone" };
+      for (const claim of data.claims || []) {
+        const card = document.createElement("article");
+        card.className = "answer";
+        const heading = document.createElement("h3");
+        heading.textContent = (claim.category || "Ogólne") + " — " + (names[claim.status] || claim.status);
+        const body = document.createElement("p");
+        body.textContent = claim.claim;
+        card.append(heading, body);
+
+        const meta = document.createElement("p");
+        meta.className = "foot";
+        meta.textContent = "ID: " + claim.id + " · Źródła: " + (claim.sources?.length || 0)
+          + (claim.confidenceEstimate === null || claim.confidenceEstimate === undefined
+            ? ""
+            : " · Subiektywna ocena pewności: " + Math.round(claim.confidenceEstimate * 100) + "%");
+        card.append(meta);
+
+        const sources = document.createElement("ul");
+        for (const source of claim.sources || []) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = source.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = source.title || source.url;
+          item.append(link);
+          sources.append(item);
+        }
+        if (!(claim.sources || []).length) {
+          const item = document.createElement("li");
+          item.textContent = "Brak zapisanych źródeł.";
+          sources.append(item);
+        }
+        card.append(sources);
+
+        const controls = document.createElement("div");
+        const statusLabel = document.createElement("label");
+        statusLabel.textContent = "Nowy status";
+        const statusSelect = document.createElement("select");
+        for (const value of ["unverified", "supported", "disputed", "rejected"]) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = names[value];
+          option.selected = value === claim.status;
+          if (value === "supported" && !(claim.sources || []).length) option.disabled = true;
+          statusSelect.append(option);
+        }
+        statusLabel.append(statusSelect);
+        const reason = document.createElement("textarea");
+        reason.rows = 2;
+        reason.maxLength = 1000;
+        reason.placeholder = "Uzasadnij zmianę statusu (min. 5 znaków)…";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "Zapisz ocenę";
+        save.addEventListener("click", async () => {
+          if (reason.value.trim().length < 5) {
+            knowledgeStatus.textContent = "Dodaj uzasadnienie (co najmniej 5 znaków).";
+            return;
+          }
+          save.disabled = true;
+          try {
+            await api("/knowledge/" + encodeURIComponent(claim.id) + "/status", {
+              method: "PATCH",
+              body: JSON.stringify({ status: statusSelect.value, reason: reason.value.trim() })
+            });
+            knowledgeStatus.textContent = "Zapisano ocenę twierdzenia #" + claim.id + ".";
+            await refreshKnowledge();
+          } catch (error) {
+            knowledgeStatus.textContent = error.message;
+            save.disabled = false;
+          }
+        });
+
+        const historyButton = document.createElement("button");
+        historyButton.type = "button";
+        historyButton.textContent = "Pokaż historię ocen";
+        const history = document.createElement("div");
+        historyButton.addEventListener("click", async () => {
+          historyButton.disabled = true;
+          try {
+            const result = await api("/knowledge/" + encodeURIComponent(claim.id) + "/history");
+            history.replaceChildren();
+            for (const event of result.events || []) {
+              const line = document.createElement("p");
+              line.className = "foot";
+              line.textContent = new Date(event.createdAt).toLocaleString("pl-PL")
+                + " · " + (names[event.previousStatus] || "Nowe")
+                + " → " + (names[event.newStatus] || event.newStatus)
+                + " · " + event.reason;
+              history.append(line);
+            }
+            if (!result.events?.length) history.textContent = "Brak historii.";
+          } catch (error) {
+            history.textContent = error.message;
+          } finally {
+            historyButton.disabled = false;
+          }
+        });
+        controls.append(statusLabel, reason, save, historyButton, history);
+        card.append(controls);
+        knowledgeList.append(card);
+      }
+      knowledgeStatus.textContent = "Wpisów: " + (data.claims || []).length + ". Status „poparte źródłem” nie oznacza niezależnej weryfikacji.";
+    } catch (error) {
+      knowledgeStatus.textContent = error.message;
+      knowledgeList.replaceChildren();
+    }
+  }
+
   async function refresh() {
     try {
       const [status,tasks,memory,audit,identity] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit"),api("/identity")]);
@@ -63,6 +189,7 @@
         const del=document.createElement("button");del.type="button";del.textContent="Usuń notatkę";del.addEventListener("click",async()=>{if(!confirm("Usunąć tę notatkę pamięci?"))return;await api("/memory/"+item.id,{method:"DELETE"});await refresh();});
         row.append(del);memoryList.append(row);
       }
+      await refreshKnowledge();
     } catch(error) { statusBox.textContent=error.message; }
   }
   async function refreshRepairProposals() {
@@ -136,6 +263,8 @@
   selfReview.addEventListener("change",saveAgentSettings);
   autonomousAnalysis?.addEventListener("change",saveAgentSettings);
   document.querySelector("#refreshAgent").addEventListener("click",refresh);
+  document.querySelector("#refreshAgentKnowledge")?.addEventListener("click",refreshKnowledge);
+  knowledgeFilter?.addEventListener("change",refreshKnowledge);
 
   const councilTopic = document.querySelector("#councilTopic");
   const councilContext = document.querySelector("#councilContext");
