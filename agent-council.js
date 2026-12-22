@@ -123,6 +123,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       shared,
       "ANALIZA MÓZGU:\n" + brain,
       "RECENZJA DORADCY:\n" + advisor,
+      "ODPOWIEDŹ MÓZGU:\n" + brainReply,
+      "ODPOWIEDŹ DORADCY:\n" + advisorReply,
       "Przedstaw wykonalność, zależności, testy, kryteria akceptacji i bezpieczny pierwszy etap."
     ]) }
   ]);
@@ -138,6 +140,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       shared,
       "ANALIZA MÓZGU:\n" + brain,
       "RECENZJA DORADCY:\n" + advisor,
+      "ODPOWIEDŹ MÓZGU:\n" + brainReply,
+      "ODPOWIEDŹ DORADCY:\n" + advisorReply,
       "OCENA INŻYNIERA:\n" + engineer,
       "Przeprowadź niezależną kontrolę dowodów, spróbuj obalić główne wnioski i wskaż brakujące testy."
     ]),
@@ -150,6 +154,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       shared,
       "ANALIZA MÓZGU:\n" + brain,
       "RECENZJA DORADCY:\n" + advisor,
+      "ODPOWIEDŹ MÓZGU:\n" + brainReply,
+      "ODPOWIEDŹ DORADCY:\n" + advisorReply,
       "OCENA INŻYNIERA:\n" + engineer,
       "Znajdź co najmniej jeden możliwy błąd lub wyraźnie napisz, jeśli go nie znajdujesz. Sprawdź dowody, sprzeczności, założenia, niepewność i warunki obalenia rekomendacji."
     ]) }
@@ -163,6 +169,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       shared,
       "TWOJA ANALIZA:\n" + brain,
       "RECENZJA DORADCY:\n" + advisor,
+      "ODPOWIEDŹ MÓZGU:\n" + brainReply,
+      "ODPOWIEDŹ DORADCY:\n" + advisorReply,
       "INŻYNIER:\n" + engineer,
       "AUDYT SCEPTYKA:\n" + skeptic,
       "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, siłę dowodów (mocna/umiarkowana/słaba), poziom niepewności, rekomendowany plan, ryzyka, brakujące dane i następny krok. Oddziel fakty od hipotez. Nie twierdź, że cokolwiek wdrożono."
