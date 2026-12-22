@@ -1,5 +1,6 @@
 import { SELF_REPAIR_PLAYBOOK } from "./self-repair-playbook.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
+import { AI_AGENT_SHARED_KNOWLEDGE } from "./ai-agent-knowledge.js";
 
 const MAX_TOPIC_LENGTH = 5000;
 const MAX_CONTEXT_LENGTH = 12000;
@@ -32,10 +33,10 @@ Twoja rola: INŻYNIER — badacz wykonalności i jakości. Przełóż problem na
 
 };
 
-COUNCIL_ROLES.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
-COUNCIL_ROLES.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
-COUNCIL_ROLES.engineer += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
-COUNCIL_ROLES.skeptic += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
+COUNCIL_ROLES.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
+COUNCIL_ROLES.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
+COUNCIL_ROLES.engineer += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
+COUNCIL_ROLES.skeptic += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 
 function userMessage(label, sections) {
   return label + "\n\n" + sections.filter(Boolean).join("\n\n");
