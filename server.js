@@ -44,7 +44,10 @@ setInterval(() => {
 
 const PORT = Number(process.env.PORT) || 10000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+const CONFIGURED_MODEL = String(process.env.GROQ_MODEL || "").trim();
+const MODEL = CONFIGURED_MODEL && CONFIGURED_MODEL !== "llama-3.3-70b-versatile"
+  ? CONFIGURED_MODEL
+  : "openai/gpt-oss-120b";
 const DATABASE_URL = process.env.DATABASE_URL;
 const pool = DATABASE_URL ? new Pool({
   connectionString: DATABASE_URL,
