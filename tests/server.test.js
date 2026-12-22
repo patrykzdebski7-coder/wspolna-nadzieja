@@ -43,6 +43,7 @@ test("panel Agenta nie przejmuje nawigacji głównej i bezpiecznie obsługuje to
   assert.ok(agent.includes('tab.addEventListener("click", refresh)'), "Agent powinien tylko odświeżać dane po wejściu do panelu");
   assert.ok(agent.includes("let ownerToken = \"\""), "Token powinien być przechowywany tylko w pamięci modułu");
   assert.ok(agent.includes("const token = () => ownerToken"), "Żądania powinny korzystać z tokenu z pamięci");
+  assert.ok(agent.includes('tokenInput.value=""'), "Pole hasła powinno zostać wyczyszczone po pobraniu tokenu do pamięci sesji");
   assert.ok(!agent.includes("sessionStorage") && !agent.includes("localStorage"), "Token właściciela nie może trafiać do Web Storage");
   assert.ok(agent.includes("autonomousAnalysisEnabled"), "Panel musi obsługiwać autonomiczną analizę Rady");
   assert.ok(agent.includes('api("/council"'), "Panel musi udostępniać ręczne uruchomienie Rady");
