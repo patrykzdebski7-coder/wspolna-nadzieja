@@ -892,8 +892,44 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.get("/api/agent/memory", requireOwner, async (_req, res) => {
-    const result = await pool.query("SELECT id,category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 50");
+    const result = await pool.query("SELECT id,category,content,verification_status,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 50");
     res.json({ memories: result.rows });
+  });
+
+  // Wnioski agentów pozostają niezweryfikowane, dopóki właściciel ich nie oceni.
+  // Dzięki temu pamięć jest trwała, ale refleksja modelu nie staje się automatycznie faktem.
+  app.post("/api/agent/memory/:id/verification", requireOwner, async (req, res) => {
+    const status = req.body?.status;
+    if (status !== "verified" && status !== "rejected") {
+      return res.status(400).json({ error: "Status musi mieć wartość verified albo rejected." });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        "UPDATE agent_memory SET verification_status=$2 WHERE id=$1 AND verification_status IN ('pending_review','unverified') RETURNING id,verification_status",
+        [req.params.id, status]
+      );
+      if (!result.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Nie znaleziono notatki oczekującej na weryfikację." });
+      }
+      await client.query(
+        "INSERT INTO agent_audit(event,task_id,details) VALUES($1,NULL,$2::jsonb)",
+        [status === "verified" ? "memory_verified" : "memory_rejected", JSON.stringify({
+          memoryId: result.rows[0].id,
+          verificationStatus: status
+        })]
+      );
+      await client.query("COMMIT");
+      res.json({ id: result.rows[0].id, verificationStatus: result.rows[0].verification_status });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Agent memory verification failed:", error.message);
+      res.status(500).json({ error: "Nie udało się bezpiecznie zapisać decyzji weryfikacyjnej." });
+    } finally {
+      client.release();
+    }
   });
 
   app.delete("/api/agent/memory/:id", requireOwner, async (req, res) => {
