@@ -70,7 +70,7 @@ W pierwszej wersji użyć istniejącego mechanizmu `/api/agent` i jego uwierzyte
 2. Dodać uwierzytelnione endpointy zapisu, listowania i potwierdzania odbioru.
 3. Dodać testy: brak tokenu, zły token, niedozwolona rola, niedozwolony typ, za długa treść, brak odbiorcy, poprawny zapis/odczyt, paginacja, audyt i odporność na prompt injection.
 4. Dodać prosty interfejs skrzynki modułów w panelu Agenta.
-5. Dopiero po testach połączyć przepływ Mózg → Doradca → Inżynier.
+5. Dopiero po testach połączyć przepływ Mózg → Doradca ↔ Sceptyk → Inżynier.
 6. Uruchomić najpierw jako draft PR. Nie scalać ani nie wdrażać bez wyraźnej zgody właściciela.
 
 ## Kryteria akceptacji
