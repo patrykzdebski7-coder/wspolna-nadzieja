@@ -1,0 +1,89 @@
+/* WSPÓLNA NADZIEJA 1.3 — nowy interfejs centrum dowodzenia */
+:root{
+  --wn-bg:#070b18;--wn-panel:rgba(15,23,48,.88);--wn-line:rgba(116,210,231,.22);
+  --wn-cyan:#8deaff;--wn-violet:#b9a2ff;--wn-text:#f2f5ff;--wn-muted:#aab8d4;
+}
+html{background:var(--wn-bg)}
+body{
+  padding:clamp(8px,2vw,24px) 12px 42px;
+  color:var(--wn-text);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(38,151,190,.2),transparent 34%),
+    radial-gradient(ellipse at 88% 18%,rgba(128,85,205,.2),transparent 35%),
+    linear-gradient(160deg,#060a16 0%,#0b1228 52%,#080d1c 100%);
+}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(141,234,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(141,234,255,.07) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 75%)}
+.wrap{
+  width:min(100%,1180px);margin:12px auto;padding:clamp(12px,2.4vw,30px);
+  border:1px solid rgba(133,187,230,.2);border-radius:26px;
+  background:linear-gradient(155deg,rgba(12,20,42,.96),rgba(8,14,31,.96));
+  box-shadow:0 28px 100px #0009,0 0 70px rgba(58,151,205,.07);
+}
+header{
+  position:relative;text-align:left;overflow:hidden;padding:clamp(22px,4vw,42px);
+  margin-bottom:18px;border:1px solid rgba(141,234,255,.22);border-radius:22px;
+  background:radial-gradient(ellipse at 80% 10%,rgba(123,103,218,.25),transparent 42%),linear-gradient(115deg,rgba(18,48,75,.94),rgba(28,24,66,.9) 72%,rgba(48,27,73,.86));
+}
+header:before{content:"";position:absolute;right:5%;top:-105px;width:250px;height:250px;border:1px solid #8deaff38;border-radius:50%;box-shadow:0 0 0 18px #8deaff0b,0 0 0 42px #b9a2ff0a,0 0 70px #6c8fff22;pointer-events:none}
+header:after{content:"✧";position:absolute;right:10%;top:24px;color:var(--wn-cyan);font-size:30px;text-shadow:0 0 18px var(--wn-cyan);animation:wnPulse 3s ease-in-out infinite}
+header .eyebrow{position:relative;z-index:1;color:#9be9f4;letter-spacing:.18em;font-size:10px;font-weight:750}
+header h1{position:relative;z-index:1;margin:10px 0 8px;font-size:clamp(32px,6vw,52px);letter-spacing:-.045em;line-height:1.04;background:linear-gradient(95deg,#fff 5%,#8deaff 48%,#c6a9ff 88%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #8deaff22)}
+header>p:not(.eyebrow){position:relative;z-index:1;color:#c1cce8;font-size:14px}
+.app-install-bar{position:relative;z-index:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding:10px 12px;border:1px solid #8deaff28;border-radius:14px;background:#07152888}
+#installApp{background:linear-gradient(100deg,#167d9d,#5548a5);border-color:#9cecff}
+#installAppStatus{color:#c3d6ed;font-size:12px}
+nav{
+  position:sticky;top:6px;z-index:50;display:flex;gap:8px;overflow-x:auto;
+  padding:9px;margin:0 0 18px;border:1px solid rgba(141,234,255,.16);
+  border-radius:17px;background:rgba(7,13,29,.92);backdrop-filter:blur(18px);
+  box-shadow:0 10px 28px #0005;scrollbar-width:thin;
+}
+nav button{
+  flex:0 0 auto;min-width:100px;min-height:44px;padding:10px 15px;
+  border:1px solid rgba(153,168,222,.2);border-radius:12px;
+  background:linear-gradient(145deg,#172543,#171b3b);color:#cbd8f4;
+  font-size:12px;font-weight:700;letter-spacing:.01em;box-shadow:none;
+}
+nav button.active,nav button:hover{
+  border-color:#8deaff;background:linear-gradient(110deg,#17617d,#4b438b);
+  color:white;box-shadow:0 0 22px #55c9e933,inset 0 1px #ffffff30;
+}
+#chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel{
+  position:relative;padding:clamp(15px,3vw,30px);overflow:hidden;
+  border:1px solid var(--wn-line);border-radius:21px;
+  background:linear-gradient(145deg,rgba(18,31,60,.96),rgba(10,18,39,.97));
+  box-shadow:0 18px 50px #0005,inset 0 1px #ffffff0b;
+}
+#chatPanel:before,#debatePanel:before,#collabPanel:before,#aiHubPanel:before,#studioPanel:before,#businessPanel:before,#agentPanel:before,#avatarPanel:before{
+  content:"";position:absolute;right:-80px;top:-105px;width:220px;height:220px;
+  border:1px solid #8deaff20;border-radius:50%;box-shadow:0 0 0 18px #8deaff08,0 0 0 38px #b9a2ff07;pointer-events:none
+}
+h2{position:relative;color:#d9eaff;font-size:clamp(22px,4vw,30px);letter-spacing:-.025em}
+h2:after{content:"";display:block;width:68px;height:2px;margin-top:10px;background:linear-gradient(90deg,var(--wn-cyan),var(--wn-violet),transparent)}
+p,.muted,.foot{color:var(--wn-muted);line-height:1.65}
+button{border:1px solid #6889b5;background:linear-gradient(135deg,#244c70,#51427f);border-radius:12px;box-shadow:0 7px 20px #0004,inset 0 1px #ffffff1a}
+button:focus-visible,a:focus-visible{outline:2px solid var(--wn-cyan);outline-offset:3px}
+textarea,input,select{border:1px solid #50638b;background:rgba(5,11,27,.88);border-radius:12px;color:#f5f7ff}
+textarea:focus,input:focus,select:focus{outline:2px solid #78dff0;outline-offset:2px}
+#output,#debateOutput,#collabOutput,.business-output{border:1px solid #7e9bc333;border-radius:15px;background:rgba(4,10,25,.82);color:#eef4ff}
+.answer,.business-card,.tool-card,.drawing-area,.frame-panel{border:1px solid rgba(141,234,255,.16)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(24,40,72,.88),rgba(12,21,44,.95))!important}
+.answer{border-left:3px solid #74d9ed!important}
+.answer h3,.business-card h3{color:#a7eaff}
+.tool-grid{gap:13px}
+.tool-card{padding:17px}
+.tool-card a{display:inline-block;margin:5px 12px 5px 0;color:var(--wn-cyan)}
+#send,#startDebate,#startCollab{background:linear-gradient(100deg,#117e9c,#5547a2);border-color:#8deaff}
+#avatarPanel .avatar-stage{border-color:#6d9fc7;background:radial-gradient(ellipse at 50% 40%,#1d4b68,#101b3d 68%,#090f23)}
+.foot{font-size:12px}
+@keyframes wnPulse{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
+@media(max-width:600px){
+ body{padding:5px 5px 24px}.wrap{margin:4px auto;padding:9px;border-radius:19px}
+ header{padding:23px 17px;border-radius:17px}header h1{font-size:34px}
+ header:before{right:-95px;top:-95px}header:after{right:18px;top:16px}
+ .app-install-bar{align-items:flex-start;flex-direction:column}
+ nav{top:3px;gap:6px;padding:7px;border-radius:14px}
+ nav button{min-width:91px;min-height:42px;padding:9px 11px;font-size:11px}
+ #chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel{padding:14px;border-radius:17px}
+ button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
