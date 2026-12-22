@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -91,7 +92,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!integrationToken) return res.status(503).json({ error: "Integracja jest wyłączona. Brakuje CHATGPT_BRIDGE_TOKEN." });
     const authorization = req.get("authorization") || "";
     const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!safeEqual(supplied, integrationToken)) return res.status(401).json({ error: "Brak prawidłowego tokenu integracji." });
+    if (!constantTimeTokenMatch(supplied, integrationToken)) return res.status(401).json({ error: "Brak prawidłowego tokenu integracji." });
 
     const now = Date.now();
     const key = req.ip || req.socket.remoteAddress || "unknown";
@@ -99,6 +100,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!bucket || now - bucket.startedAt >= 60_000) {
       bucket = { startedAt: now, count: 0 };
       integrationRate.set(key, bucket);
+    }
+    if (integrationRate.size > 1000) {
+      for (const [ip, entry] of integrationRate) {
+        if (now - entry.startedAt >= 60_000) integrationRate.delete(ip);
+      }
     }
     if (++bucket.count > 30) {
       res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - bucket.startedAt)) / 1000))));
@@ -174,16 +180,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
   app.post("/api/integration/messages", requireIntegration, async (req, res) => {
     try {
-      const body = req.body || {};
-      const recipient = typeof body.recipient === "string" ? body.recipient.trim() : "";
-      const type = typeof body.type === "string" ? body.type.trim() : "";
-      const topic = typeof body.topic === "string" ? body.topic.trim() : "";
-      const messageContent = typeof body.content === "string" ? body.content.trim() : "";
-      const correlationId = body.correlationId == null ? null : typeof body.correlationId === "string" ? body.correlationId.trim() : undefined;
-      if (!["brain", "engineer"].includes(recipient)) return res.status(400).json({ error: "Integracja może wysyłać wiadomości wyłącznie do Mózgu lub Inżyniera." });
-      if (!["analysis_result", "review_result", "improvement_proposal", "status_update"].includes(type)) return res.status(400).json({ error: "Niedozwolony typ odpowiedzi integracji." });
-      if (!topic || topic.length > 160 || !messageContent || messageContent.length > 5000) return res.status(400).json({ error: "Temat (do 160 znaków) i treść (do 5000 znaków) są wymagane." });
-      if (correlationId === undefined || (correlationId !== null && correlationId.length > 100)) return res.status(400).json({ error: "Nieprawidłowy identyfikator korelacji." });
+      const validation = validateIntegrationReply(req.body);
+      if (!validation.ok) return res.status(400).json({ error: validation.error });
+      const { recipient, type, topic, content: messageContent, correlationId } = validation.value;
 
       const id = crypto.randomUUID();
       await pool.query(
