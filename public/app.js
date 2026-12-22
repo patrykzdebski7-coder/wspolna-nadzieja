@@ -8,6 +8,7 @@
   const debatePanel = document.querySelector("#debatePanel");
   const studioPanel = document.querySelector("#studioPanel");
   const avatarPanel = document.querySelector("#avatarPanel");
+  const centerPanel = document.querySelector("#centerPanel");
   const agentPanel = document.querySelector("#agentPanel");
   const collabPanel = document.querySelector("#collabPanel");
   const collabTopic = document.querySelector("#collabTopic");
@@ -30,7 +31,7 @@
     catch { return {}; }
   }
   function saveChats() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); window.dispatchEvent(new Event("wn:chat-updated")); }
     catch (error) { console.warn("Historia lokalna nie została zapisana:", error); }
   }
   function getChat(name) {
@@ -109,7 +110,7 @@
       return;
     }
     for (const item of chat.history) {
-      const article = document.createElement("article"); article.className = "answer " + (item.role === "user" ? "answer-user" : "answer-assistant");
+      const article = document.createElement("article"); article.className = "answer";
       const heading = document.createElement("h3");
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
       const header = document.createElement("div"); header.className = "answer-header";
@@ -137,7 +138,7 @@
       const history = chat.history.slice(0, -1).slice(-12);
       const data = await requestJSON("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId })
+        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId, context: window.WNProjectContext?.() || "", mode: document.querySelector("#brainMode")?.value || "balanced", creativity: Number(document.querySelector("#brainCreativity")?.value || 55) })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer });
@@ -154,21 +155,22 @@
   tabs.forEach(button => button.addEventListener("click", () => {
     if (sending || debating) return;
     role = button.dataset.tab;
-    tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.tab === role));
-    const isHome = role === "home", isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar", isAgent = role === "agent";
-    const commandCenter = document.querySelector("#commandCenter");
-    if (commandCenter) commandCenter.hidden = !isHome;
-    chatPanel.hidden = isHome || isDebate || isCollab || isStudio || isAiHub || isBusiness || isAvatar || isAgent; debatePanel.hidden = isHome || !isDebate;
-    if (collabPanel) collabPanel.hidden = isHome || !isCollab;
-    if (studioPanel) studioPanel.hidden = isHome || !isStudio;
+    tabs.forEach(tab => tab.classList.toggle("active", tab === button));
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
+    if (collabPanel) collabPanel.hidden = !isCollab;
+    const innovationPanel = document.querySelector("#innovationPanel");
+    if (innovationPanel) innovationPanel.hidden = !isInnovation;
+    if (studioPanel) studioPanel.hidden = !isStudio;
     const aiHubPanel = document.querySelector("#aiHubPanel");
-    if (aiHubPanel) aiHubPanel.hidden = isHome || !isAiHub;
-    if (avatarPanel) avatarPanel.hidden = isHome || !isAvatar;
-    if (agentPanel) agentPanel.hidden = isHome || !isAgent;
+    if (aiHubPanel) aiHubPanel.hidden = !isAiHub;
+    if (avatarPanel) avatarPanel.hidden = !isAvatar;
     const businessPanel = document.querySelector("#businessPanel");
-    if (businessPanel) businessPanel.hidden = isHome || !isBusiness;
-    if (title && !isHome && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isHome && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isAgent) renderHistory();
+    if (businessPanel) businessPanel.hidden = !isBusiness;
+    if (centerPanel) centerPanel.hidden = !isCenter;
+    if (agentPanel) agentPanel.hidden = !isAgent;
+    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
