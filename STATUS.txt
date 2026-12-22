@@ -1,14 +1,12 @@
-STATUS: kod po audycie statycznym i częściowych poprawkach.
-- Backend Express/Groq: podstawowe nagłówki bezpieczeństwa i limitowanie API.
-- Frontend: ochrona istniejącej historii lokalnej przy odtwarzaniu historii serwerowej.
-- Debata: poprawione znaki nowej linii w promptach.
-- PWA: manifest, ikona SVG i service worker.
-- Kopie plików w katalogu głównym zsynchronizowane z public/.
+STATUS: audyt i automatyzacja testów w toku.
+- Domyślny model backendu: openai/gpt-oss-120b.
+- Stara wartość GROQ_MODEL=llama-3.3-70b-versatile jest ignorowana.
+- Dodano testy Node.js przez npm test; nie wymagają płatnych wywołań Groq.
+- Poprawiono błąd składni w public/entrepreneur.js.
+- Service worker otrzymał nową wersję cache i uwzględnia entrepreneur.js.
+- Pliki frontendowe w katalogu głównym zsynchronizowano z wersją serwowaną z public/.
 
-NIEPOTWIERDZONE:
-- Test działania na produkcyjnym Render.
-- Obecność i poprawność GROQ_API_KEY.
-- Połączenie i gotowość PostgreSQL (DATABASE_URL).
-- Pełne testy funkcjonalne i obciążeniowe.
-
-To nie jest jeszcze deklaracja pełnej gotowości produkcyjnej.
+NIEPOTWIERDZONE NA HOSTINGU:
+- Rzeczywista odpowiedź modelu Groq i dostępność modelu na koncie.
+- Połączenie oraz trwały zapis/odczyt PostgreSQL.
+- Pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.

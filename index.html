@@ -21,6 +21,7 @@
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
       <button type="button" data-tab="studio">Studio</button>
+      <button type="button" data-tab="business">Zarobek AI</button>
     </nav>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
@@ -65,8 +66,81 @@
         </aside>
       </div>
     </section>
+
+    <section id="businessPanel" hidden>
+      <h2>Przedsiębiorca AI</h2>
+      <p class="muted">Codzienny plan szukania legalnych źródeł dochodu, analiza szans rynkowych i przygotowanie kontaktu z klientami. Każda wiadomość przed wysłaniem wymaga Twojej zgody.</p>
+      <div class="business-card">
+        <h3>Rynek i możliwości zarobku</h3>
+        <label for="bizGoal">Co mamy znaleźć lub osiągnąć?</label>
+        <textarea id="bizGoal" rows="3">Znajdź realistyczne sposoby zdobycia pierwszego płatnego zlecenia i zbudowania regularnego dochodu.</textarea>
+        <div class="business-fields">
+          <label for="bizLocation">Lokalizacja <input id="bizLocation" value="Kraków i praca zdalna"></label>
+          <label for="bizSkills">Umiejętności <input id="bizSkills" value="Pisanie tekstów, prace budowlane, język angielski"></label>
+          <label for="bizBudget">Budżet startowy <input id="bizBudget" value="0 zł"></label>
+          <label for="bizTime">Czas dziennie <input id="bizTime" value="2–6 godzin"></label>
+        </div>
+        <label for="bizData">Dodatkowe dane, linki lub oferty do oceny</label>
+        <textarea id="bizData" rows="3" placeholder="Wklej ofertę pracy, link, cennik lub opis pomysłu…"></textarea>
+        <button type="button" id="runBusiness">Przeanalizuj rynek i przygotuj plan</button>
+        <div id="businessOutput" class="business-output" aria-live="polite"></div>
+      </div>
+      <div class="business-card" id="freeFinder">
+        <h3>Łowca okazji — rzeczy za 0 zł do odsprzedaży</h3>
+        <p class="muted">Szukaj rzeczy oddawanych za darmo, a następnie sprawdzaj ich realny popyt, stan, koszt transportu i możliwą marżę. Nie odbieraj rzeczy bez zgody właściciela.</p>
+        <label for="freeItemType">Czego szukamy?
+          <select id="freeItemType">
+            <option value="małe AGD i elektronika">Małe AGD i elektronika</option>
+            <option value="narzędzia i sprzęt warsztatowy">Narzędzia i sprzęt warsztatowy</option>
+            <option value="meble i wyposażenie domu">Meble i wyposażenie domu</option>
+            <option value="rowery i sprzęt sportowy">Rowery i sprzęt sportowy</option>
+            <option value="książki, gry i zabawki">Książki, gry i zabawki</option>
+            <option value="materiały budowlane i pozostałości po remontach">Materiały budowlane i pozostałości po remontach</option>
+            <option value="dowolne przedmioty o wysokim popycie">Wszystko o potencjale odsprzedaży</option>
+          </select>
+        </label>
+        <label for="freeSearchArea">Zasięg wyszukiwania <input id="freeSearchArea" value="Cała Polska i cały świat"></label>
+        <button type="button" id="openFreeSearch">Szukaj darmowych ofert w Polsce i za granicą</button>
+        <label for="freeListings">Wklej znalezione ogłoszenia, linki, ceny podobnych sprzedanych rzeczy i stan przedmiotów</label>
+        <textarea id="freeListings" rows="5" placeholder="Wklej treść ogłoszeń lub linki. Im więcej szczegółów o stanie i odbiorze, tym lepsza analiza…"></textarea>
+        <button type="button" id="analyzeFreeItems">Oceń okazje i możliwy zysk</button>
+        <div id="freeFinderOutput" class="business-output" aria-live="polite"></div>
+        <section class="business-report">
+          <h4>Raport Łowcy Okazji</h4>
+          <p class="muted">Po każdej analizie powstanie raport z rankingiem, oceną ryzyka, kosztami, możliwym zyskiem i listą rzeczy do sprawdzenia. Raporty zapisują się na tym urządzeniu.</p>
+          <div class="button-row">
+            <button type="button" id="downloadFreeReport" disabled>Pobierz raport TXT</button>
+            <button type="button" id="copyFreeReport" disabled>Kopiuj raport</button>
+          </div>
+          <label for="freeReportHistory">Ostatnie raporty <select id="freeReportHistory"><option value="">Brak zapisanych raportów</option></select></label>
+          <pre id="freeReportPreview" class="business-output" aria-live="polite">Raport pojawi się po przeprowadzeniu analizy.</pre>
+        </section>
+        <p class="foot">Wyszukiwanie otwiera publiczne wyniki w serwisach. Aplikacja nie pobiera jeszcze samodzielnie ogłoszeń ani nie potwierdza ich aktualności. Nie płać za „rezerwację darmowej rzeczy”.</p>
+      </div>
+      <div class="business-card">
+        <h3>Wiadomość do potencjalnego klienta</h3>
+        <p class="muted">AI przygotuje szkic. Wysyłka automatyczna jest wyłączona — najpierw sprawdzisz i zatwierdzisz treść.</p>
+        <textarea id="clientBrief" rows="3" placeholder="Komu i co chcemy zaoferować?"></textarea>
+        <button type="button" id="draftClientMessage">Przygotuj wiadomość</button>
+        <textarea id="clientDraft" rows="5" placeholder="Tutaj pojawi się szkic wiadomości…"></textarea>
+        <button type="button" id="copyClientDraft">Kopiuj szkic</button>
+      </div>
+      <div class="business-card">
+        <h3>Analiza meczów piłkarskich</h3>
+        <p class="muted">To analiza ryzyka, nie sposób na pewny zarobek. Nie obstawiamy automatycznie i nie gonimy strat.</p>
+        <label for="footballMatch">Mecz <input id="footballMatch" placeholder="Np. drużyna A – drużyna B"></label>
+        <label for="footballDate">Data i rozgrywki <input id="footballDate" placeholder="Data, liga, godzina"></label>
+        <label for="footballOdds">Kursy dziesiętne i rynek <input id="footballOdds" placeholder="Np. 1: 2.10, X: 3.30, 2: 3.60"></label>
+        <label for="footballStats">Statystyki, forma, składy, kontuzje <textarea id="footballStats" rows="4" placeholder="Wklej aktualne i sprawdzone dane…"></textarea></label>
+        <label for="footballNotes">Dodatkowe informacje <textarea id="footballNotes" rows="2"></textarea></label>
+        <button type="button" id="analyzeFootball">Przeanalizuj mecz i ryzyko</button>
+        <div id="footballOutput" class="business-output" aria-live="polite"></div>
+      </div>
+      <p class="foot">Uwaga: obecna wersja analizuje dane wpisane w formularzu. Nie ma jeszcze dostępu do bieżących notowań, wyników, ofert pracy ani automatycznego wysyłania wiadomości. Wnioski AI nie są gwarancją zarobku.</p>
+    </section>
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
+  <script src="/entrepreneur.js" defer></script>
 </body>
 </html>
