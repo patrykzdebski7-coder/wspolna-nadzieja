@@ -59,3 +59,8 @@ test("Agent Council uses the same topic-aware memory retrieval", () => {
   assert.match(agent, /validation\.value\.topic \+ " " \+ validation\.value\.context/);
   assert.match(agent, /memory: memoryResult/);
 });
+
+test("agent schema creates the matching GIN index for full-text memory search", () => {
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(agent, /CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx\s+ON agent_memory USING GIN \(to_tsvector\('simple', content\)\)/);
+});
