@@ -118,7 +118,19 @@ Używaj zwykłego tekstu i krótkich, czytelnych akapitów. Nie używaj gwiazdek
 Jeśli trzeba uporządkować kilka punktów, użyj prostych nagłówków zapisanych zwykłym tekstem albo numeracji 1., 2., 3. bez ozdobników. Nie rozbijaj każdej myśli na osobny punkt. Nie wstawiaj sztucznych separatorów. Zachowuj czytelne akapity i naturalne zdania.
 Przed wysłaniem sprawdź odpowiedź pod kątem błędów językowych, powtórzeń, urwanych zdań i niepotrzebnych znaków. Nie zmieniaj znaczenia, liczb, nazw ani poziomu pewności informacji. `;
 
-async function askGroq(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
+// Jedna kolejka na instancję ogranicza równoległe skoki zużycia tokenów.
+let groqQueue = Promise.resolve();
+
+async function askGroq(messages, options = {}) {
+  const run = groqQueue.then(
+    () => askGroqNow(messages, options),
+    () => askGroqNow(messages, options)
+  );
+  groqQueue = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
   messages = [
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
@@ -128,25 +140,57 @@ async function askGroq(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
     error.status = 503;
     throw error;
   }
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, messages, temperature: Number.isFinite(Number(temperature)) ? Math.max(0, Math.min(2, Number(temperature))) : 0.7, max_tokens: Math.max(200, Math.min(4000, Number(maxTokens) || 900)) }),
-    signal: AbortSignal.timeout(60000)
+
+  const requestBody = JSON.stringify({
+    model: MODEL,
+    messages,
+    temperature: Number.isFinite(Number(temperature)) ? Math.max(0, Math.min(2, Number(temperature))) : 0.7,
+    max_tokens: Math.max(200, Math.min(4000, Number(maxTokens) || 900))
   });
-  const raw = await response.text();
-  let data;
-  try { data = JSON.parse(raw); } catch {
-    const error = new Error(`Nieprawidłowa odpowiedź Groq (HTTP ${response.status}).`);
-    error.status = 502; throw error;
+
+  // Groq może chwilowo odrzucić żądanie po przekroczeniu TPM.
+  // Odczytujemy Retry-After lub czas z komunikatu i ponawiamy najwyżej raz.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: requestBody,
+      signal: AbortSignal.timeout(60000)
+    });
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); } catch {
+      const error = new Error(`Nieprawidłowa odpowiedź Groq (HTTP ${response.status}).`);
+      error.status = 502;
+      throw error;
+    }
+
+    if (response.status === 429 && attempt === 0) {
+      const message = String(data.error?.message || "");
+      const retryHeader = Number(response.headers.get("retry-after"));
+      const retryMessage = message.match(/try again in ([\d.]+)s/i);
+      const retrySeconds = Number.isFinite(retryHeader) && retryHeader > 0
+        ? retryHeader
+        : retryMessage ? Number(retryMessage[1]) : 5;
+      const waitMs = Math.min(30000, Math.max(1000, Math.ceil(retrySeconds * 1000)));
+      console.warn(`Groq limit 429; ponawiam żądanie po ${waitMs} ms.`);
+      await new Promise(resolve => setTimeout(resolve, waitMs));
+      continue;
+    }
+
+    if (!response.ok) {
+      const error = new Error(data.error?.message || `Błąd Groq (HTTP ${response.status}).`);
+      error.status = response.status === 429 ? 429 : 502;
+      throw error;
+    }
+    const answer = data.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
+    return cleanPlainText(answer);
   }
-  if (!response.ok) {
-    const error = new Error(data.error?.message || `Błąd Groq (HTTP ${response.status}).`);
-    error.status = response.status === 429 ? 429 : 502; throw error;
-  }
-  const answer = data.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
-  return cleanPlainText(answer);
+
+  const error = new Error("Groq chwilowo ogranicza liczbę tokenów. Spróbuj ponownie za chwilę.");
+  error.status = 429;
+  throw error;
 }
 
 
