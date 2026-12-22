@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - integration/anime-ui-with-agent-core
+      - integration/agent-core-stabilization
       - feat/urgent-interface-repo-intelligence
   pull_request:
 jobs:
