@@ -6,11 +6,26 @@
 export function limitGroqMessages(messages, maxInputChars = 6000) {
   const input = Array.isArray(messages) ? messages : [];
   const budget = Math.max(1, Math.floor(Number(maxInputChars) || 6000));
-  const normalized = input
+  const normalizedInput = input
     .filter((item) => item && ["system", "user", "assistant"].includes(item.role))
     .map((item) => ({ role: item.role, content: String(item.content ?? "") }));
 
-  if (!normalized.length) return [];
+  if (!normalizedInput.length) return [];
+
+  // System messages are cumulative instructions. Merge them before budgeting
+  // so an early, long system prompt cannot silently discard later directives
+  // such as the selected response mode or safety guidance.
+  const systemMessages = normalizedInput.filter((item) => item.role === "system");
+  const normalized = [];
+  let systemMerged = false;
+  for (const item of normalizedInput) {
+    if (item.role !== "system") {
+      normalized.push(item);
+    } else if (!systemMerged) {
+      normalized.push({ role: "system", content: systemMessages.map((entry) => entry.content).filter(Boolean).join("\\n\\n") });
+      systemMerged = true;
+    }
+  }
 
   const lastUserIndex = normalized.map((item) => item.role).lastIndexOf("user");
   const result = new Array(normalized.length);
