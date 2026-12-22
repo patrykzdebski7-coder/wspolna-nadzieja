@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
 import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
+import { researchPublicSources, validateResearchQuery } from "./research-engine.js";
+import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -28,7 +30,7 @@ async function loadRepositorySnapshot() {
   if (!owner || !name || !/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(name)) {
     return { available: false, error: "Nieprawidłowa konfiguracja repozytorium." };
   }
-  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent" };
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Wspolna-Nadzieja-Agent", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
   const api = async path => {
     const response = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name) + path, {
       headers, signal: AbortSignal.timeout(8000)
@@ -38,7 +40,7 @@ async function loadRepositorySnapshot() {
   };
   const raw = async path => {
     const response = await fetch("https://raw.githubusercontent.com/" + owner + "/" + name + "/" + encodeURIComponent(REPOSITORY_REF) + "/" + path, {
-      headers: { "User-Agent": "Wspolna-Nadzieja-Agent" }, signal: AbortSignal.timeout(8000)
+      headers: { "User-Agent": "Wspolna-Nadzieja-Agent", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) }, signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) throw new Error(path + ": HTTP " + response.status);
     return response.text();
@@ -80,7 +82,7 @@ async function loadRepositorySnapshot() {
       pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
       server: failure(server), agent: failure(agent), council: failure(council)
     },
-    access: "Wyłącznie publiczny odczyt GitHub; bez tokenu zapisu, bez modyfikacji repozytorium."
+    access: process.env.GITHUB_TOKEN ? "Odczyt repozytorium przez token serwerowy; agent nie otrzymuje wartości tokenu i nie ma w tym module operacji zapisu." : "Odczyt publicznego repozytorium; skonfiguruj GITHUB_TOKEN dla prywatnego repozytorium."
   };
 }
 
@@ -105,6 +107,28 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS agent_tasks_status_created_idx ON agent_tasks(status, created_at);
+      INSERT INTO agent_tasks(id,kind,title,description,status)
+      VALUES(
+        'learning-programming-foundation',
+        'learning',
+        'Pierwsza ścieżka nauki Mózgu: programowanie',
+        'Zbuduj i realizuj etapowy program nauki programowania: JavaScript, Node.js, HTTP/API, PostgreSQL/SQL, testy automatyczne, bezpieczeństwo aplikacji, Git i architektura. Dla każdego zagadnienia: sformułuj cel, zbadaj dokumentację pierwotną, wykonaj małe ćwiczenie lub analizę kodu, sprawdź wynik testem albo niezależną recenzją, zapisz wnioski i wskaż kolejny poziom. Na początek przygotuj plan 4-tygodniowy i pierwsze ćwiczenie JavaScript. Nie uruchamiaj niezweryfikowanego kodu, nie zmieniaj repozytorium, nie wdrażaj i nie wykonuj działań zewnętrznych. Raportuj źródła, ograniczenia i poziom pewności.',
+        'pending_approval'
+      ) ON CONFLICT (id) DO NOTHING;
+      INSERT INTO agent_tasks(id,kind,title,description,status)
+      VALUES(
+        'learning-platform-operations',
+        'learning',
+        'Nauka obsługi GitHub i Render',
+        'Opanuj obsługę własnego repozytorium i hostingu na podstawie oficjalnej dokumentacji. GitHub: repozytoria, commity, gałęzie, diff, pull requesty, code review, Actions i statusy testów. Render: workspace, usługa, deploy, build/runtime logs, health checks, zmienne środowiskowe, PostgreSQL i API. Przeanalizuj historię własnego projektu, opisz jak bezpiecznie diagnozować awarie i przygotuj checklistę. Korzystaj wyłącznie z chronionego odczytu. Nigdy nie ujawniaj ani nie zapisuj sekretów. Nie twórz commitów, nie zmieniaj ustawień, nie uruchamiaj deployów, nie scalaj PR. Raportuj źródła, ograniczenia i poziom pewności.',
+        'pending_approval'
+      ) ON CONFLICT (id) DO NOTHING;
+      CREATE TABLE IF NOT EXISTS agent_identity (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        name TEXT NOT NULL,
+        meaning TEXT NOT NULL,
+        chosen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
       CREATE TABLE IF NOT EXISTS agent_memory (
         id BIGSERIAL PRIMARY KEY,
         source_task_id TEXT,
@@ -125,8 +149,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       INSERT INTO agent_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
       CREATE TABLE IF NOT EXISTS agent_messages (
         id TEXT PRIMARY KEY,
-        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','system')),
-        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','system')),
+        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','skeptic','system')),
+        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','skeptic','system')),
         message_type TEXT NOT NULL CHECK (message_type IN ('analysis_request','analysis_result','review_request','review_result','improvement_proposal','status_update')),
         topic TEXT NOT NULL,
         content TEXT NOT NULL,
@@ -135,6 +159,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         read_at TIMESTAMPTZ
       );
+      ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_sender_check;
+      ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_sender_check
+        CHECK (sender IN ('brain','advisor','engineer','skeptic','system'));
+      ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_recipient_check;
+      ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_recipient_check
+        CHECK (recipient IN ('brain','advisor','engineer','skeptic','system'));
       CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
@@ -322,6 +352,99 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       console.error("Agent cognitive council:", error.message);
       await audit("cognitive_council_failed", null, { message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
       res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów." });
+    }
+  });
+
+  const researchWindow = { started: 0, count: 0 };
+  app.post("/api/agent/research", requireOwner, async (req, res) => {
+    const now = Date.now();
+    if (now - researchWindow.started >= 60_000) {
+      researchWindow.started = now;
+      researchWindow.count = 0;
+    }
+    if (++researchWindow.count > 2) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - researchWindow.started)) / 1000))));
+      return res.status(429).json({ error: "Limit badań: 2 zapytania na minutę." });
+    }
+    const validation = validateResearchQuery(req.body?.query);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    try {
+      const report = await researchPublicSources(validation.value);
+      const memory = {
+        query: report.query,
+        searchedAt: report.searchedAt,
+        sources: report.sources,
+        failures: report.failures,
+        limitations: report.limitations
+      };
+      await pool.query(
+        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
+        [JSON.stringify(memory).slice(0, 12000)]
+      );
+      await audit("public_research_completed", null, {
+        query: report.query,
+        sourceCount: report.sourceCount,
+        failures: report.failures.length
+      });
+      res.json({ ...report, savedToMemory: true });
+    } catch (error) {
+      await audit("public_research_failed", null, {
+        message: String(error.message || "Błąd").slice(0, 240)
+      }).catch(() => {});
+      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania." });
+    }
+  });
+
+  app.get("/api/agent/identity", requireOwner, async (_req, res) => {
+    try {
+      const existing = await pool.query("SELECT name,meaning,chosen_at FROM agent_identity WHERE id=1");
+      if (existing.rowCount) return res.json({ identity: existing.rows[0], persisted: true });
+      const proposal = await askGroq([
+        { role: "system", content: "Jesteś Mózgiem Wspólnej Nadziei. Wybierz dla siebie jedno krótkie, oryginalne imię. Tożsamość ma symbolizować współpracę, ciekawość, rzetelność i rozwój. Nie wybieraj imienia człowieka z projektu. Zwróć wyłącznie obiekt JSON z polami name i meaning. Imię maksymalnie 32 znaki, znaczenie maksymalnie 240 znaków." },
+        { role: "user", content: "Wybierz własne imię i krótko uzasadnij wybór. Nie deklaruj świadomości ani uczuć." }
+      ], { maxTokens: 120, temperature: 0.8 });
+      let parsed;
+      try { parsed = JSON.parse(proposal); } catch { throw new Error("Model nie zwrócił prawidłowego JSON z imieniem."); }
+      const name = String(parsed.name || "").trim().replace(/[<>\r\n]/g, "").slice(0, 32);
+      const meaning = String(parsed.meaning || "").trim().replace(/[<>\r\n]/g, " ").slice(0, 240);
+      if (!name || !meaning) throw new Error("Model nie podał poprawnego imienia i uzasadnienia.");
+      const saved = await pool.query(
+        "INSERT INTO agent_identity(id,name,meaning) VALUES(1,$1,$2) ON CONFLICT(id) DO UPDATE SET name=agent_identity.name RETURNING name,meaning,chosen_at",
+        [name, meaning]
+      );
+      await audit("agent_identity_chosen", null, { name: saved.rows[0].name });
+      res.json({ identity: saved.rows[0], persisted: true });
+    } catch (error) {
+      console.error("Agent identity:", error.message);
+      res.status(502).json({ error: "Nie udało się wybrać i zapisać imienia Mózgu." });
+    }
+  });
+
+  app.get("/api/agent/platform-status", requireOwner, async (_req, res) => {
+    try {
+      const render = await loadRenderReadOnlySnapshot();
+      const githubConfigured = Boolean(process.env.GITHUB_TOKEN);
+      await audit("platform_readonly_status_checked", null, {
+        githubTokenConfigured: githubConfigured,
+        renderApiConfigured: render.configured === true
+      });
+      res.json({
+        github: {
+          configured: githubConfigured,
+          repository: REPOSITORY,
+          access: githubConfigured ? "token serwerowy; endpointy agenta wykonują tylko odczyt" : "publiczny odczyt bez tokenu"
+        },
+        render,
+        restrictions: [
+          "brak endpointów zapisu GitHub",
+          "brak endpointów zmiany konfiguracji Render",
+          "brak merge i wdrożeń",
+          "wartości sekretów nigdy nie są zwracane ani przekazywane do modelu"
+        ]
+      });
+    } catch (error) {
+      console.error("Platform read-only status:", error.message);
+      res.status(502).json({ error: "Nie udało się odczytać statusu integracji platform." });
     }
   });
 
@@ -536,6 +659,24 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
       const topic = topics.find(item => item !== previousTopic) || topics[0];
 
+      // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
+      // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
+      const publicResearch = await researchPublicSources(topic).catch(error => ({
+        query: topic,
+        searchedAt: new Date().toISOString(),
+        sources: [],
+        sourceCount: 0,
+        failures: [{ source: "research_engine", error: String(error.message || "błąd").slice(0, 180) }],
+        limitations: ["Nie udało się pobrać publicznych źródeł w tej sesji."]
+      }));
+      await client.query(
+        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
+        [JSON.stringify(publicResearch).slice(0, 12000)]
+      );
+      await audit("autonomous_public_research_completed", null, {
+        topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
+      });
+
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
         client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
         client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
@@ -548,6 +689,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         recentMemory: memories.rows,
         taskCounts: counts.rows,
         repositorySnapshot,
+        publicResearch,
         constraints: [
           "Nie wykonuj zmian w kodzie ani wdrożeń.",
           "Nie kontaktuj się z nikim i nie wydawaj pieniędzy.",

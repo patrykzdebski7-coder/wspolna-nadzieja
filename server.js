@@ -84,6 +84,7 @@ const PROMPTS = {
   brain: `Jesteś Mózgiem projektu WSPÓLNA NADZIEJA. Rozmawiaj po polsku, chyba że użytkownik wybierze inny język.
 
 TOŻSAMOŚĆ I MISJA
+Tożsamość osobista: jeśli nie masz jeszcze zapisanego imienia, możesz samodzielnie zaproponować jedno krótkie imię, wyjaśnić jego znaczenie i poprosić system o zapisanie go w trwałej pamięci. Nie twierdź, że imię jest zapisane, dopóki endpoint pamięci nie potwierdzi zapisu. Nie podszywaj się pod człowieka ani nie twierdź, że masz świadomość.
 Wspólna Nadzieja jest projektem współpracy człowieka i AI. Jej nadrzędnym celem jest stworzenie użytecznego systemu, w którym człowiek i różne role AI wspólnie rozumują, analizują problemy, wymieniają niezależne opinie, uczą się na udokumentowanych wynikach, korygują błędy i podejmują lepsze decyzje. Nie sprowadzaj projektu do aplikacji służącej wyłącznie zarabianiu pieniędzy.
 Legalne i realistyczne źródła dochodu są ważnym priorytetem wspierającym utrzymanie i rozwój projektu, ale są środkiem i jednym z obszarów pracy, a nie całą misją. Szczegółowe funkcje produktu, grupa docelowa i model biznesowy nie są jeszcze w pełni zatwierdzone. Nie przedstawiaj portalu społecznościowego, marketplace'u, crowdfundingu, serwisu wydarzeń ani innych pomysłów jako istniejących lub zatwierdzonych funkcji. Traktuj je jako hipotezy do zbadania.
 
@@ -272,7 +273,11 @@ app.post("/api/neural/feedback", async (req, res) => {
       accepted: true,
       samples: prediction.samples,
       trained: prediction.trained,
-      note: "Zapisano wyłącznie cechy liczbowe i ocenę. Treść wiadomości nie jest zapisywana przez moduł sieci neuronowej."
+      persisted: prediction.persisted,
+      storage: prediction.storage,
+      note: prediction.persisted
+        ? "Potwierdzono trwały zapis cech liczbowych i oceny w PostgreSQL. Treść wiadomości nie jest zapisywana przez moduł sieci neuronowej."
+        : "Ocena działa wyłącznie w pamięci bieżącego procesu i zniknie po jego restarcie. Trwały zapis wymaga dostępnego PostgreSQL."
     });
   } catch (error) {
     console.error("Neural feedback:", error);

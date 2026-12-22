@@ -12,10 +12,9 @@
   const selfReview = document.querySelector("#agentSelfReview");
   const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
-  const TOKEN_KEY = "wn_agent_owner_token";
-  try { localStorage.removeItem(TOKEN_KEY); } catch {}
-  tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
-  const token = () => tokenInput.value.trim();
+  let ownerToken = "";
+  // Klucz właściciela istnieje wyłącznie w pamięci tej karty i nie jest utrwalany.
+  const token = () => ownerToken;
   async function api(path, options={}) {
     const response = await fetch("/api/agent"+path, {
       ...options,
@@ -27,11 +26,12 @@
   }
   async function refresh() {
     try {
-      const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
+      const [status,tasks,memory,audit,identity] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit"),api("/identity")]);
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
       statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
+      if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
         const card=document.createElement("article");card.className="answer";
@@ -62,7 +62,7 @@
   }
   // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
   tab.addEventListener("click", refresh);
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{sessionStorage.setItem(TOKEN_KEY,token());refresh();});
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();tokenInput.value="";if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
@@ -104,7 +104,7 @@
           const card = document.createElement("article");
           card.className = "answer";
           const heading = document.createElement("h3");
-          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier" };
+          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier", skeptic: "Sceptyk" };
           heading.textContent = (names[turn.role] || turn.role) + " — " + turn.stage;
           const body = document.createElement("p");
           body.textContent = turn.content;

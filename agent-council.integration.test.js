@@ -57,13 +57,13 @@ test("council endpoint authenticates owner and persists the five module messages
   });
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(modelCalls, 4);
-  assert.deepEqual(modelOptions, Array(4).fill({ maxTokens: 450 }));
-  assert.equal(result.turns.length, 4);
-  assert.equal(result.roles.length, 3);
+  assert.equal(modelCalls, 5);
+  assert.deepEqual(modelOptions, Array(5).fill({ maxTokens: 450 }));
+  assert.equal(result.turns.length, 5);
+  assert.equal(result.roles.length, 4);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 5);
+  assert.equal(messages.length, 7);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
