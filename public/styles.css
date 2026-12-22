@@ -53,3 +53,7 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
 #copyClientDraft{background:#36476d}
 #analyzeFootball{background:#65502b;border-color:#a98b4d}
 @media(max-width:600px){.business-fields{grid-template-columns:1fr}.business-card{padding:12px}.business-card button{width:100%;margin:7px 0 0}}
+
+.business-card select{display:block;width:100%;margin:6px 0 0;padding:12px;border:1px solid #41658c;border-radius:10px;background:#091321;color:#fff;font:inherit}
+#openFreeSearch{background:#28634f;border-color:#56a98a}
+#analyzeFreeItems{background:#28634f;border-color:#56a98a}
