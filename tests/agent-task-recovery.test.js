@@ -72,3 +72,9 @@ test("agent task completion and failure are fenced by the running lease", () => 
   assert.match(source, /task_result_discarded_after_lease_loss/);
   assert.match(source, /task_failure_ignored_after_lease_loss/);
 });
+
+
+test("stale task recovery clears the previous worker lease token", () => {
+  const source = readFileSync(new URL("../agent-task-recovery.js", import.meta.url), "utf8");
+  assert.match(source, /SET status='failed',[\\s\\S]*?lease_token=NULL/);
+});
