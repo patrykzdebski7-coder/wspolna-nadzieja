@@ -115,7 +115,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "advisor", stage: "reply_to_brain", content: advisorReply });
   const advisorReplyMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisorReply, stage: "reply_to_brain" }, brainReplyMessage.messageId);
 
-  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor]), stage: "feasibility_request" });
+  const engineerRequestMessage = await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "ODPOWIEDŹ MÓZGU:\n" + brainReply, "ODPOWIEDŹ DORADCY:\n" + advisorReply]), stage: "feasibility_request" }, advisorReplyMessage.messageId);
 
   const engineer = await ask([
     { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
@@ -129,9 +129,9 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "engineer", stage: "feasibility_review", content: engineer });
-  await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" });
+  const engineerMessage = await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" }, engineerRequestMessage.messageId);
 
-  await emit({
+  const skepticRequestMessage = await emit({
     sender: "brain",
     recipient: "skeptic",
     messageType: "review_request",
@@ -146,7 +146,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       "Przeprowadź niezależną kontrolę dowodów, spróbuj obalić główne wnioski i wskaż brakujące testy."
     ]),
     stage: "evidence_audit_request"
-  });
+  }, engineerMessage.messageId);
 
   const skeptic = await ask([
     { role: "system", content: COUNCIL_ROLES.skeptic + "\nPrzeprowadź niezależny audyt wszystkich wcześniejszych etapów. Priorytetem jest wykrywanie błędów, a nie uprzejma zgoda." },
@@ -161,7 +161,32 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
-  await emit({ sender: "skeptic", recipient: "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" });
+  const skepticMessage = await emit({ sender: "skeptic", recipient: "engineer", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, engineerMessage.messageId);
+
+  const engineerReply = await ask([
+    { role: "system", content: COUNCIL_ROLES.engineer + "\nOdpowiedz bezpośrednio na krytykę Sceptyka. Sprawdź każdy zarzut, popraw ocenę tam, gdzie krytyka jest trafna, a pozostałe punkty uzasadnij. Nie ukrywaj niepewności." },
+    { role: "user", content: userMessage("DIALOG INŻYNIER ↔ SCEPTYK:", [
+      shared,
+      "TWOJA OCENA WYKONALNOŚCI:\n" + engineer,
+      "AUDYT SCEPTYKA:\n" + skeptic,
+      "Odpowiedz na konkretne zarzuty i wskaż, co zmieniasz."
+    ]) }
+  ]);
+  turns.push({ role: "engineer", stage: "reply_to_skeptic", content: engineerReply });
+  const engineerReplyMessage = await emit({ sender: "engineer", recipient: "skeptic", messageType: "review_result", topic, content: engineerReply, stage: "reply_to_skeptic" }, skepticMessage.messageId);
+
+  const skepticFollowup = await ask([
+    { role: "system", content: COUNCIL_ROLES.skeptic + "\nOceń odpowiedź Inżyniera. Przyznaj rację tam, gdzie zarzuty zostały rozwiązane; wskaż tylko te ryzyka, które nadal mają podstawy. Zakończ listą nierozstrzygniętych kwestii." },
+    { role: "user", content: userMessage("DALSZA WYMIANA INŻYNIER ↔ SCEPTYK:", [
+      shared,
+      "PIERWOTNA OCENA INŻYNIERA:\n" + engineer,
+      "TWÓJ AUDYT:\n" + skeptic,
+      "ODPOWIEDŹ INŻYNIERA:\n" + engineerReply,
+      "Wskaż, które zarzuty wycofujesz, a które podtrzymujesz i dlaczego."
+    ]) }
+  ]);
+  turns.push({ role: "skeptic", stage: "reply_to_engineer", content: skepticFollowup });
+  const skepticFollowupMessage = await emit({ sender: "skeptic", recipient: "brain", messageType: "review_result", topic, content: skepticFollowup, stage: "reply_to_engineer" }, engineerReplyMessage.messageId);
 
   const synthesis = await ask([
     { role: "system", content: COUNCIL_ROLES.brain + "\nDokonaj syntezy po wysłuchaniu niezależnych opinii. Nie ukrywaj sporów ani niepewności." },
@@ -173,6 +198,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       "ODPOWIEDŹ DORADCY:\n" + advisorReply,
       "INŻYNIER:\n" + engineer,
       "AUDYT SCEPTYKA:\n" + skeptic,
+      "ODPOWIEDŹ INŻYNIERA:\n" + engineerReply,
+      "DALSZA OCENA SCEPTYKA:\n" + skepticFollowup,
       "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, siłę dowodów (mocna/umiarkowana/słaba), poziom niepewności, rekomendowany plan, ryzyka, brakujące dane i następny krok. Oddziel fakty od hipotez. Nie twierdź, że cokolwiek wdrożono."
     ]) }
   ]);
@@ -246,7 +273,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     summary: synthesis,
     learningExchange,
     roles: ["brain", "advisor", "engineer", "skeptic"],
-    dialogueRounds: 2,
+    dialogueRounds: 4,
     modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; obecnie korzystają z tego samego modelu bazowego, więc nie są niezależnymi modelami.",
     execution: "Analiza tekstowa. Nie uruchomiono kodu, testów ani działań zewnętrznych."
   };
