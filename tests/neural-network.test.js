@@ -14,7 +14,7 @@ test("neural feedback is rejected when PostgreSQL does not confirm the update", 
   const statements = [];
   const pool = {
     async query(sql) {
-      statements.push(sql.trim().split(/\\s+/).slice(0, 3).join(" "));
+      statements.push(sql.trim().split(/\s+/).slice(0, 3).join(" "));
       if (sql.includes("SELECT state FROM neural_model_state")) {
         return { rowCount: 1, rows: [{ state: initialState }] };
       }
