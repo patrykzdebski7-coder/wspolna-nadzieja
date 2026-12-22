@@ -262,6 +262,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_recipient_check;
       ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_recipient_check
         CHECK (recipient IN ('brain','advisor','engineer','skeptic','system'));
+      ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS reply_to TEXT;
       CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_council_runs (
         id TEXT PRIMARY KEY,
@@ -496,7 +497,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const rawLimit = Number(req.query.limit ?? 10);
       const limit = Number.isInteger(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 10;
       const result = await pool.query(
-        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",created_at AS "createdAt"
+        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",reply_to AS "replyTo",created_at AS "createdAt"
          FROM agent_messages
          WHERE recipient='advisor' AND status='queued'
          ORDER BY created_at ASC,id ASC LIMIT $1`,
@@ -616,14 +617,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         correlationId,
         onTurn: async (message) => {
           await pool.query(
-            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
-             VALUES($1,$2,$3,$4,$5,$6,$7)`,
-            [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
+            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,reply_to)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [message.messageId || crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId, message.replyTo || null]
           );
         },
         topic: validation.value.topic,
         context: [validation.value.context, repositoryKnowledge.context].filter(Boolean).join("\n\n"),
-        memory: memoryResult
+        memory: memoryResult,
+        deepDialogue: validation.value.deepDialogue
       });
       await pool.query(
         "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
@@ -804,7 +806,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
     const result = after
       ? await pool.query(
-          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",reply_to AS "replyTo",
                   status,created_at,read_at
            FROM agent_messages WHERE created_at > $1 ORDER BY created_at ASC,id ASC LIMIT $2`,
           [after.toISOString(), limit]
@@ -1306,15 +1308,16 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           memory: memories.rows,
           onTurn: async (message) => {
             await client.query(
-              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,reply_to) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
               [
-                crypto.randomUUID(),
+                message.messageId || crypto.randomUUID(),
                 message.sender,
                 message.recipient,
                 message.messageType,
                 message.topic,
                 String(message.content || "").slice(0, 5000),
-                message.correlationId
+                message.correlationId,
+                message.replyTo || null
               ]
             );
           }

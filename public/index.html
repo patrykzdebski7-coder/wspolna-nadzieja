@@ -329,6 +329,18 @@
       </div>
       <div class="business-card"><h3>Zadania i zatwierdzenia</h3><button type="button" id="refreshAgent">Odśwież</button><div id="agentTaskList" aria-live="polite"></div></div>
       <div class="business-card"><h3>Pamięć Agenta</h3><div id="agentMemory"></div></div>
+      <div class="business-card" id="agentCouncilCard">
+        <h3>Rada Agentów</h3>
+        <p class="foot">Mózg, Doradca, Inżynier i Sceptyk analizują temat niezależnie, a następnie przedstawiają wspólną syntezę.</p>
+        <label for="councilTopic">Temat do analizy</label>
+        <textarea id="councilTopic" rows="2" maxlength="5000" placeholder="Opisz problem lub decyzję…"></textarea>
+        <label for="councilContext">Dodatkowy kontekst (opcjonalnie)</label>
+        <textarea id="councilContext" rows="3" maxlength="12000" placeholder="Dane, ograniczenia, wcześniejsze ustalenia…"></textarea>
+        <label><input id="councilDeepDialogue" type="checkbox"> Rozszerzona wymiana argumentów (+4 wywołania modelu, dłuższa analiza)</label>
+        <p class="foot">Podstawowo: 9 wywołań modelu. Rozszerzona debata: 13. Dodatkowe rozmowy są domyślnie wyłączone, aby oszczędzać limity.</p>
+        <button type="button" id="runCognitiveCouncil">Uruchom Radę Agentów</button>
+        <div id="councilOutput" aria-live="polite"></div>
+      </div>
       <div class="business-card" id="agentKnowledgeCard">
         <h3>Rejestr wiedzy i źródeł</h3>
         <p class="foot">Nowe twierdzenia wymagają oceny. „Poparte źródłem” nie oznacza „zweryfikowane”. Tylko osobno zatwierdzona wiedza trafia do kontekstu Mózgu.</p>

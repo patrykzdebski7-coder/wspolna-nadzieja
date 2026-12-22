@@ -268,6 +268,7 @@
 
   const councilTopic = document.querySelector("#councilTopic");
   const councilContext = document.querySelector("#councilContext");
+  const councilDeepDialogue = document.querySelector("#councilDeepDialogue");
   const councilButton = document.querySelector("#runCognitiveCouncil");
   const councilOutput = document.querySelector("#councilOutput");
   if (councilButton && councilTopic && councilOutput) {
@@ -275,11 +276,11 @@
       const topic = councilTopic.value.trim();
       if (!topic) { councilOutput.textContent = "Wpisz temat do analizy."; return; }
       councilButton.disabled = true;
-      councilOutput.textContent = "Mózg analizuje problem, Doradca szuka kontrargumentów, a Inżynier sprawdza wykonalność…";
+      councilOutput.textContent = councilDeepDialogue?.checked ? "Uruchamiam rozszerzoną debatę 4 agentów (13 wywołań modelu)…" : "Mózg analizuje problem, Doradca szuka kontrargumentów, a Inżynier sprawdza wykonalność (9 wywołań modelu)…";
       try {
         const result = await api("/council", {
           method: "POST",
-          body: JSON.stringify({ topic, context: councilContext?.value || "" })
+          body: JSON.stringify({ topic, context: councilContext?.value || "", deepDialogue: councilDeepDialogue?.checked === true })
         });
         councilOutput.replaceChildren();
         for (const turn of result.turns || []) {
