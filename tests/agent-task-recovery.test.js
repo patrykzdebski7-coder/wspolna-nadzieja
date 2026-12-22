@@ -33,3 +33,24 @@ test("rejects unsafe recovery intervals", async () => {
     RangeError
   );
 });
+
+test("audit failure does not interrupt recovery of remaining stale tasks", async () => {
+  const audited = [];
+  const pool = {
+    query: async () => ({
+      rows: [
+        { id: "task-1", title: "Pierwsze zadanie" },
+        { id: "task-2", title: "Drugie zadanie" }
+      ]
+    })
+  };
+  const recovered = await recoverStaleAgentTasks({
+    pool,
+    audit: async (_event, id) => {
+      audited.push(id);
+      if (id === "task-1") throw new Error("audit database unavailable");
+    }
+  });
+  assert.deepEqual(recovered.map(task => task.id), ["task-1", "task-2"]);
+  assert.deepEqual(audited, ["task-1", "task-2"]);
+});
