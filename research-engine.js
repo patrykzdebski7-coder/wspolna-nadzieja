@@ -37,7 +37,7 @@ function cleanText(value, max = 1200) {
 function parseArxiv(xml) {
   const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)].slice(0, MAX_RESULTS);
   return entries.map(([_, entry]) => {
-    const field = name => cleanText(entry.match(new RegExp("<" + name + ">([\\\\s\\\\S]*?)</" + name + ">", "i"))?.[1], 1200);
+    const field = name => { const start = "<" + name + ">"; const end = "</" + name + ">"; const i = entry.indexOf(start); const j = i < 0 ? -1 : entry.indexOf(end, i + start.length); return i < 0 || j < 0 ? "" : cleanText(entry.slice(i + start.length, j), 1200); };
     const link = entry.match(/<id>([\s\S]*?)<\/id>/i)?.[1]?.trim() || "";
     return { source: "arXiv", title: field("title"), summary: field("summary"), publishedAt: field("published"), url: link };
   }).filter(item => item.title && /^https:\/\/arxiv\.org\/abs\//.test(item.url));
