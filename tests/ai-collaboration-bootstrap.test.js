@@ -13,6 +13,9 @@ test("collaboration bootstrap teaches identity, internet research and safety bou
   assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /WZAJEMNE UCZENIE I SAMODZIELNE ZDOBYWANIE WIEDZY/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /osobno zapisuje/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /włączonej funkcji/);
 });
 
 test("collaboration handoff is wired into chat, council and background agent execution", () => {
@@ -38,7 +41,7 @@ import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-age
 
 test("Brain and Advisor receive the complete shared project knowledge pack", () => {
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v5");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v6");
   assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /TOŻSAMOŚĆ I RELACJE/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /GPT-6: zewnętrzny asystent/);
@@ -47,6 +50,7 @@ test("Brain and Advisor receive the complete shared project knowledge pack", () 
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /DORADCA — ROLA/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /PRIORYTET/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /rejestr kompetencji/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /WZAJEMNE UCZENIE, RESEARCH I AKTUALIZACJA WIEDZY/);
   assert.match(server, /PROMPTS\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
   assert.match(server, /PROMPTS\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
   assert.match(server, /AI_AGENT_KNOWLEDGE_VERSION/);
