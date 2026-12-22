@@ -37,6 +37,53 @@
   function makeId() {
     return (globalThis.crypto?.randomUUID?.() || ("wn-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
   }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    field.style.pointerEvents = "none";
+    document.body.append(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    if (!copied) throw new Error("Schowek jest niedostępny.");
+  }
+
+  function createCopyButton(content) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-message";
+    button.setAttribute("aria-label", "Kopiuj wiadomość");
+    button.title = "Kopiuj wiadomość";
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"></path></svg>';
+    button.addEventListener("click", async () => {
+      try {
+        await copyText(content);
+        button.classList.add("copied");
+        button.setAttribute("aria-label", "Skopiowano");
+        button.title = "Skopiowano";
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>';
+        window.setTimeout(() => {
+          button.classList.remove("copied");
+          button.setAttribute("aria-label", "Kopiuj wiadomość");
+          button.title = "Kopiuj wiadomość";
+          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"></path></svg>';
+        }, 1600);
+      } catch (error) {
+        button.title = "Nie udało się skopiować";
+        button.setAttribute("aria-label", "Nie udało się skopiować");
+        console.warn("Kopiowanie wiadomości:", error);
+      }
+    });
+    return button;
+  }
   async function requestJSON(url, options = {}) {
     const response = await fetch(url, {
       ...options,
@@ -59,8 +106,10 @@
       const article = document.createElement("article"); article.className = "answer";
       const heading = document.createElement("h3");
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
+      const header = document.createElement("div"); header.className = "answer-header";
+      header.append(heading, createCopyButton(item.content));
       const paragraph = document.createElement("p"); paragraph.textContent = item.content;
-      article.append(heading, paragraph); output.append(article);
+      article.append(header, paragraph); output.append(article);
     }
     output.scrollTop = output.scrollHeight;
   }
@@ -126,8 +175,11 @@
         for (const [heading, content] of [["Mózg", data.brain], ["Doradca", data.advisor]]) {
           const article = document.createElement("article"); article.className = "answer";
           const h = document.createElement("h3"); h.textContent = heading;
-          const p = document.createElement("p"); p.textContent = content || "Brak odpowiedzi.";
-          article.append(h, p); debateOutput.append(article);
+          const answerText = content || "Brak odpowiedzi.";
+          const header = document.createElement("div"); header.className = "answer-header";
+          header.append(h, createCopyButton(answerText));
+          const p = document.createElement("p"); p.textContent = answerText;
+          article.append(header, p); debateOutput.append(article);
         }
         const note = document.createElement("p"); note.className = "foot"; note.textContent = data.note || "Debata zakończona.";
         debateOutput.append(note);
