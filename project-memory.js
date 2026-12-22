@@ -7,7 +7,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
   try {
     if (searchText) {
       const ranked = await pool.query(
-        `SELECT category, content, created_at,
+        `SELECT category, content, created_at, verification_status,
                 ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
          FROM agent_memory
          WHERE category IN (${MEMORY_CATEGORIES})
@@ -21,7 +21,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
 
     // Empty or unmatched query: return recent notes instead of an empty memory.
     const recent = await pool.query(
-      `SELECT category, content, created_at
+      `SELECT category, content, created_at, verification_status
        FROM agent_memory
        WHERE category IN (${MEMORY_CATEGORIES})
        ORDER BY created_at DESC
@@ -52,7 +52,8 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
     const identity = String(row.category || "memory") + "\\0" + content;
     if (!content || seen.has(identity)) continue;
     seen.add(identity);
-    const note = "[" + String(row.category || "memory") + (createdAt ? " · " + createdAt : "") + "] " + content;
+    const verification = String(row.verification_status || "unverified");
+    const note = "[" + String(row.category || "memory") + " · weryfikacja: " + verification + (createdAt ? " · " + createdAt : "") + "] " + content;
     const clippedNote = note.slice(0, remaining);
     if (!clippedNote.trim()) continue;
     notes.push(clippedNote);

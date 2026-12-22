@@ -12,14 +12,45 @@ export function validateResearchQuery(value) {
   return { ok: true, value: query };
 }
 
-async function boundedFetch(url) {
+export async function boundedFetch(url) {
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "User-Agent": "WspolnaNadziejaResearch/2.0 (educational research)", Accept: "application/json, application/atom+xml, application/xml" } });
   if (!response.ok) throw new Error("Źródło odpowiedziało HTTP " + response.status);
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > MAX_RESPONSE_BYTES) throw new Error("Odpowiedź źródła przekracza limit rozmiaru.");
-  const body = await response.text();
-  if (Buffer.byteLength(body, "utf8") > MAX_RESPONSE_BYTES) throw new Error("Odpowiedź źródła przekracza limit rozmiaru.");
-  return body;
+  if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error("Odpowiedź źródła przekracza limit rozmiaru.");
+  }
+
+  // Egzekwuj limit w trakcie odbierania strumienia, zanim duża odpowiedź
+  // zostanie w całości zbuforowana w pamięci procesu.
+  if (!response.body?.getReader) {
+    const body = await response.text();
+    if (Buffer.byteLength(body, "utf8") > MAX_RESPONSE_BYTES) {
+      throw new Error("Odpowiedź źródła przekracza limit rozmiaru.");
+    }
+    return body;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new Error("Odpowiedź źródła przekracza limit rozmiaru.");
+      }
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  }
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
 }
 function cleanText(value, max = 1200) { return String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"' ).replace(/&#39;/g, "'").replace(/\s+/g, " ").trim().slice(0, max); }
 function parseArxiv(xml) {

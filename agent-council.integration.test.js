@@ -59,7 +59,7 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   const result = await response.json();
   assert.equal(modelCalls, 7);
   assert.equal(modelOptions.length, 7);
-  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 200, maxInputChars: 4200 }));
+  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 320, maxInputChars: 5200 }));
   assert.equal(result.turns.length, 7);
   assert.equal(result.roles.length, 4);
 
@@ -68,5 +68,18 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
+  const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
+  assert.equal(learningWrites.length, 2);
+  assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
+  assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_council_runs") && q.params[0]));
+  assert.ok(queries.some(q => q.sql.includes("UPDATE agent_council_runs SET status='completed'") && q.params[0]));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "cognitive_council_completed"));
+
+  const runsResponse = await fetch("http://127.0.0.1:" + address.port + "/api/agent/council/runs?limit=5", {
+    headers: { "x-owner-token": "test-owner-token" }
+  });
+  assert.equal(runsResponse.status, 200);
+  const runs = await runsResponse.json();
+  assert.equal(runs.limit, 5);
+  assert.ok(Array.isArray(runs.runs));
 });

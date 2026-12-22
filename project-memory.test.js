@@ -27,13 +27,13 @@ test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów"
   assert.match(sql, /category IN \('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business', 'research'\)/);
   assert.match(sql, /LIMIT \$1/);
   assert.deepEqual(notes, [
-    "[learning · 2026-12-22T10:00:00.000Z] Wniosek A",
-    "[self_review · 2026-12-22T11:00:00.000Z] Wniosek B",
-    "[council · 2026-12-22T12:00:00.000Z] Wniosek C",
-    "[autonomous_analysis · 2026-12-22T13:00:00.000Z] Wniosek D",
-    "[autonomous_innovation · 2026-12-22T14:00:00.000Z] Wynalazek E",
-    "[autonomous_business · 2026-12-22T15:00:00.000Z] Pomysł F",
-    "[research · 2026-12-22T16:00:00.000Z] Źródło G"
+    "[learning · weryfikacja: unverified · 2026-12-22T10:00:00.000Z] Wniosek A",
+    "[self_review · weryfikacja: unverified · 2026-12-22T11:00:00.000Z] Wniosek B",
+    "[council · weryfikacja: unverified · 2026-12-22T12:00:00.000Z] Wniosek C",
+    "[autonomous_analysis · weryfikacja: unverified · 2026-12-22T13:00:00.000Z] Wniosek D",
+    "[autonomous_innovation · weryfikacja: unverified · 2026-12-22T14:00:00.000Z] Wynalazek E",
+    "[autonomous_business · weryfikacja: unverified · 2026-12-22T15:00:00.000Z] Pomysł F",
+    "[research · weryfikacja: unverified · 2026-12-22T16:00:00.000Z] Źródło G"
   ]);
 });
 
@@ -55,4 +55,40 @@ test("brak tabeli pamięci nie przerywa rozmowy", async () => {
 test("inny błąd bazy także nie przerywa odczytu rozmowy", async () => {
   const pool = { query: async () => { throw new Error("database unavailable"); } };
   assert.deepEqual(await loadProjectMemory(pool, true), []);
+});
+
+
+test("oznacza status weryfikacji w wynikach wyszukiwania pamięci", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [{
+        category: "learning",
+        content: "Wniosek po recenzji.",
+        verification_status: "pending_review",
+        created_at: new Date("2026-12-22T10:00:00.000Z"),
+        relevance: 0.8
+      }] };
+    }
+  };
+  const { loadProjectMemoryRows } = await import("./project-memory.js");
+  const rows = await loadProjectMemoryRows(pool, "recenzja", 5);
+  assert.equal(rows[0].verification_status, "pending_review");
+  assert.match(calls[0].sql, /verification_status/);
+  assert.deepEqual(calls[0].params, ["recenzja", 5]);
+});
+
+test("wyświetla odrębne statusy wiedzy i traktuje brak statusu jako unverified", async () => {
+  const pool = {
+    query: async () => ({ rows: [
+      { category: "learning", content: "Wymaga testu.", verification_status: "pending_review", created_at: "2026-12-22T10:00:00.000Z" },
+      { category: "research", content: "Źródło sprawdzone.", verification_status: "verified", created_at: "2026-12-22T09:00:00.000Z" },
+      { category: "council", content: "Stary wpis.", created_at: "2026-12-21T09:00:00.000Z" }
+    ] })
+  };
+  const notes = await loadProjectMemory(pool, true, "wiedza");
+  assert.match(notes[0], /weryfikacja: pending_review/);
+  assert.match(notes[1], /weryfikacja: verified/);
+  assert.match(notes[2], /weryfikacja: unverified/);
 });
