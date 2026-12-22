@@ -256,6 +256,16 @@
         <textarea id="agentTaskDescription" rows="4" maxlength="5000" placeholder="Opisz zadanie..."></textarea>
         <button type="button" id="createAgentTask">Wyślij do zatwierdzenia</button>
       </div>
+      <div class="business-card" id="cognitiveCouncil">
+        <h3>Samodzielna Rada Agentów</h3>
+        <p class="muted">Mózg sam analizuje problem, Doradca niezależnie go kwestionuje, a Inżynier ocenia wykonalność i testy. Na końcu Mózg przygotowuje wspólny wniosek. To analiza tekstowa — nie uruchamia kodu ani działań zewnętrznych.</p>
+        <label for="councilTopic">Temat lub problem</label>
+        <textarea id="councilTopic" rows="4" maxlength="5000" placeholder="Opisz problem, cel albo decyzję. Agenci samodzielnie ustalą sposób analizy…"></textarea>
+        <label for="councilContext">Dodatkowy kontekst (opcjonalnie)</label>
+        <textarea id="councilContext" rows="3" maxlength="12000" placeholder="Wklej istotne dane, ograniczenia lub wyniki…"></textarea>
+        <button type="button" id="runCognitiveCouncil">Uruchom samodzielną analizę Mózg–Doradca–Inżynier</button>
+        <div id="councilOutput" aria-live="polite"></div>
+      </div>
       <div class="business-card">
         <h3>Szybkie zatwierdzanie</h3>
         <p class="foot">Automatyczne zatwierdzanie jest wyłączone. Każde zadanie Agenta, również analiza, szkic i notatka, czeka na Twoją zgodę. Działania zewnętrzne zawsze wymagają osobnego zatwierdzenia z opisem zakresu, kosztów i ryzyka.</p>
