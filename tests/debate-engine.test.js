@@ -33,6 +33,9 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   assert.deepEqual(result.turns.map(turn => turn.role), [
     "brain", "advisor", "brain", "advisor", "moderator"
   ]);
+  assert.match(calls[0][0].content, /SYSTEM MÓZGU/);
+  assert.match(calls[1][0].content, /SYSTEM DORADCY/);
+  assert.match(calls[4][0].content, /SYSTEM MODERATORA/);
   assert.match(calls[1][1].content, /STANOWISKO MÓZGU/);
   assert.match(calls[2][1].content, /KONTRARGUMENTY DORADCY/);
   assert.match(calls[3][1].content, /ODPOWIEDŹ MÓZGU/);
