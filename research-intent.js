@@ -12,7 +12,7 @@ export function extractPublicResearchQuery(value) {
   if (!message || message.length > 2000) return null;
 
   const action = "(?:sprawd[zź]|wyszukaj|poszukaj|zbadaj|znajd[zź]|przeszukaj)";
-  const target = "(?:internet|internecie|sieci|źr[oó]d[eł]|publikacj[\\p{L}]*|bada[nń][\\p{L}]*|dokumentacj[\\p{L}]*|artykuł[\\p{L}]*|literatur[\\p{L}]*)";
+  const target = "(?:internet|internecie|sieci|źr[oó]d[eł][\\p{L}]*|publikacj[\\p{L}]*|bada[nń][\\p{L}]*|dokumentacj[\\p{L}]*|artykuł[\\p{L}]*|literatur[\\p{L}]*)";
   if (!hasWord(message, action) || !hasWord(message, target)) return null;
 
   let topic = message
