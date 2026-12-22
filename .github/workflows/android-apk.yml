@@ -62,8 +62,8 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('android-v{0}', inputs.version) || github.ref_name }}
-          name: Wspólna Nadzieja Android ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          tag_name: ${{ format('android-v1.0.{0}', github.run_number) }}
+          name: Wspólna Nadzieja Android 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
