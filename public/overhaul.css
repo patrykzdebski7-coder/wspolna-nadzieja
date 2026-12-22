@@ -53,3 +53,30 @@ textarea::placeholder,input::placeholder{color:#9fc4d0}
 .launch-enter{background:linear-gradient(100deg,#168c91,#5577c8 58%,#9a61ae);border-color:#a7fff5;box-shadow:0 0 24px #4dfff055}
 @media(max-width:650px){#avatarPanel .avatar-stage{grid-template-columns:1fr;grid-template-rows:auto;gap:9px;padding:16px;min-height:0}.avatar-portrait-wrap{grid-row:auto;min-height:270px;max-width:245px}.avatar-portrait{height:275px}.avatar-identity,#avatarPanel .avatar-state,#avatarPanel .avatar-controls{justify-self:center;align-items:center;text-align:center}.avatar-identity{align-items:center}#avatarPanel .avatar-controls{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.avatar-portrait,.avatar-aura{animation:none}}
+
+
+/* Chat-first workspace: compact, readable and mobile-first */
+#chatPanel.chat-workspace{display:flex;flex-direction:column;gap:0;min-height:min(76vh,820px);height:min(76vh,820px);padding:0;overflow:hidden;border-radius:24px}
+.chat-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;border-bottom:1px solid var(--shell-line)}
+.chat-heading-copy{min-width:0}.chat-eyebrow{font-size:10px;letter-spacing:.18em;color:var(--shell-cyan);font-weight:700}
+.chat-heading h2{margin:4px 0 2px;font-size:21px}.chat-heading p{margin:0;color:var(--shell-muted);font-size:12px}
+.chat-status{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:11px;color:#b9f5dc;border:1px solid #78e7bf44;border-radius:99px;padding:6px 10px}
+.chat-status i{width:7px;height:7px;border-radius:50%;background:#75efb4;box-shadow:0 0 9px #75efb4}
+#output.chat-messages{flex:1;min-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:22px clamp(14px,4vw,36px);border:0;border-radius:0;background:linear-gradient(180deg,rgba(8,29,48,.25),rgba(8,29,48,.48))}
+.chat-message{max-width:min(86%,720px);padding:13px 15px;border:1px solid #a2e8e833;border-radius:18px;background:rgba(27,65,88,.78);box-shadow:0 8px 24px #06172c22}
+.chat-message.from-user{align-self:flex-end;background:linear-gradient(135deg,#286e83,#4d568d);border-color:#a7e9ef55;border-bottom-right-radius:5px}
+.chat-message.from-assistant{align-self:flex-start;border-bottom-left-radius:5px}
+.chat-message-author{font-size:11px;font-weight:700;letter-spacing:.04em;color:#a8f4e9;margin-bottom:6px}
+.chat-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px;color:#f0ffff}
+.chat-message-tools{display:flex;justify-content:flex-end;margin-top:5px}.chat-message-tools .copy-message{min-width:30px;min-height:28px;padding:4px 7px;opacity:.72}
+.chat-welcome{margin:auto;text-align:center;max-width:420px;padding:28px 16px;color:#efffff}
+.chat-welcome-mark{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 15px;border:1px solid #9af7ee66;border-radius:18px;background:#48c9c222;color:#a9fff1;font-size:25px;box-shadow:0 0 28px #69e8df22}
+.chat-welcome h3{margin:0 0 7px;font-size:21px}.chat-welcome p{margin:0;color:var(--shell-muted);font-size:14px}
+.chat-settings{padding:0 18px;border-top:1px solid #9af7ee22;color:var(--shell-muted);font-size:12px}
+.chat-settings summary{cursor:pointer;padding:9px 0;user-select:none}.chat-settings .brain-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:0 0 12px}
+.chat-composer{display:flex;align-items:flex-end;gap:10px;padding:12px 14px 7px;border-top:1px solid #9af7ee33;background:rgba(8,31,50,.72)}
+.chat-composer textarea{flex:1;min-height:44px;max-height:140px;resize:vertical;border-radius:18px;padding:12px 14px;font:inherit;line-height:1.4}
+.chat-composer button{flex:0 0 46px;width:46px;height:44px;min-height:44px;padding:0;border-radius:15px;font-size:22px}
+.chat-hint{margin:0;padding:0 16px 9px;text-align:center;font-size:10px;color:#a8c9d4;background:rgba(8,31,50,.72)}
+@media(max-width:650px){#chatPanel.chat-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:18px}.chat-heading{padding:13px 15px}.chat-message{max-width:94%}#output.chat-messages{padding:17px 12px}.chat-composer{padding:10px 10px 5px}}
+@media(prefers-reduced-motion:reduce){.chat-message{scroll-behavior:auto}}
