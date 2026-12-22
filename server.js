@@ -471,7 +471,7 @@ app.post("/api/chat", async (req, res) => {
         }];
       }
     }
-    const memoryNotes = await loadProjectMemory(pool, dbReady);
+    const memoryNotes = await loadProjectMemory(pool, dbReady, message);
     const memoryContext = memoryNotes.length
       ? [{
           role: "user",
