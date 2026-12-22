@@ -1,3 +1,5 @@
+import { limitGroqMessages } from "./groq-prompt-budget.js";
+
 const PROVIDERS = Object.freeze({
   groq: { key: "GROQ_API_KEY", model: "GROQ_MODEL", defaultModel: "openai/gpt-oss-20b", endpoint: "https://api.groq.com/openai/v1/chat/completions" },
   openai: { key: "OPENAI_API_KEY", model: "OPENAI_MODEL", defaultModel: "gpt-4.1-mini", endpoint: "https://api.openai.com/v1/chat/completions" },
@@ -48,8 +50,16 @@ export function resolveRoleProvider(role, env = process.env) {
 export function createModelRouter({ env = process.env, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("Brak funkcji fetch.");
   const safeTimeout = Math.min(MAX_TIMEOUT_MS, Math.max(1000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
+  const providerQueues = new Map();
 
-  async function ask({ role, messages, maxTokens = 1200, temperature = 0.2 }) {
+  function enqueue(provider, operation) {
+    const previous = providerQueues.get(provider) || Promise.resolve();
+    const current = previous.then(operation, operation);
+    providerQueues.set(provider, current.then(() => undefined, () => undefined));
+    return current;
+  }
+
+  async function ask({ role, messages, maxTokens = 1200, maxInputChars = 6000, temperature = 0.2 }) {
     if (!VALID_ROLES.has(role)) throw new TypeError("Nieznana rola modelu AI.");
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) {
       throw new TypeError("Wiadomości modelu muszą być niepustą tablicą do 40 elementów.");
@@ -60,41 +70,44 @@ export function createModelRouter({ env = process.env, fetchImpl = globalThis.fe
       error.code = "AI_MODEL_NOT_CONFIGURED";
       throw error;
     }
-    const response = await fetchImpl(selected.endpoint, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + selected.apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
+    return enqueue(selected.name, async () => {
+      const boundedMessages = limitGroqMessages(messages, maxInputChars);
+      const response = await fetchImpl(selected.endpoint, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + selected.apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: selected.model,
+          messages: boundedMessages,
+          max_tokens: Math.min(4000, Math.max(1, Number(maxTokens) || 1200)),
+          temperature: Math.min(1, Math.max(0, Number(temperature) || 0))
+        }),
+        signal: AbortSignal.timeout(safeTimeout)
+      });
+      if (!response.ok) {
+        const error = new Error("Dostawca " + selected.name + " zwrócił HTTP " + response.status);
+        error.code = "AI_MODEL_PROVIDER_ERROR";
+        error.status = response.status;
+        throw error;
+      }
+      const data = await response.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (typeof text !== "string" || !text.trim()) {
+        const error = new Error("Dostawca " + selected.name + " zwrócił pustą lub nieprawidłową odpowiedź.");
+        error.code = "AI_MODEL_INVALID_RESPONSE";
+        throw error;
+      }
+      return {
+        content: text,
+        provider: selected.name,
         model: selected.model,
-        messages,
-        max_tokens: Math.min(4000, Math.max(1, Number(maxTokens) || 1200)),
-        temperature: Math.min(1, Math.max(0, Number(temperature) || 0))
-      }),
-      signal: AbortSignal.timeout(safeTimeout)
+        fallback: selected.fallback,
+        usage: data.usage && typeof data.usage === "object" ? {
+          promptTokens: Number.isFinite(data.usage.prompt_tokens) ? data.usage.prompt_tokens : null,
+          completionTokens: Number.isFinite(data.usage.completion_tokens) ? data.usage.completion_tokens : null,
+          totalTokens: Number.isFinite(data.usage.total_tokens) ? data.usage.total_tokens : null
+        } : null
+      };
     });
-    if (!response.ok) {
-      const error = new Error("Dostawca " + selected.name + " zwrócił HTTP " + response.status);
-      error.code = "AI_MODEL_PROVIDER_ERROR";
-      error.status = response.status;
-      throw error;
-    }
-    const data = await response.json();
-    const text = data?.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) {
-      const error = new Error("Dostawca " + selected.name + " zwrócił pustą lub nieprawidłową odpowiedź.");
-      error.code = "AI_MODEL_INVALID_RESPONSE";
-      throw error;
-    }
-    return {
-      content: text,
-      provider: selected.name,
-      model: selected.model,
-      fallback: selected.fallback,
-      usage: data.usage && typeof data.usage === "object" ? {
-        promptTokens: Number.isFinite(data.usage.prompt_tokens) ? data.usage.prompt_tokens : null,
-        completionTokens: Number.isFinite(data.usage.completion_tokens) ? data.usage.completion_tokens : null,
-        totalTokens: Number.isFinite(data.usage.total_tokens) ? data.usage.total_tokens : null
-      } : null
-    };
   }
 
   return Object.freeze({ ask, listAvailable: () => listAvailableModels(env) });
