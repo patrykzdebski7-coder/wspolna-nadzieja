@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#0c1424">
+  <meta name="description" content="Wspólna Nadzieja — współpraca człowieka i AI.">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
   <title>Wspólna Nadzieja</title>
 </head>
@@ -21,17 +23,17 @@
     </nav>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
-      <div id="output" aria-live="polite">Tutaj pojawią się odpowiedzi.</div>
-      <textarea id="message" rows="4" placeholder="Napisz wiadomość..." aria-label="Wiadomość"></textarea>
+      <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
+      <textarea id="message" rows="4" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea>
       <button type="button" id="send">Wyślij</button>
     </section>
     <section id="debatePanel" hidden>
       <h2>Rozmowa Mózgu z Doradcą</h2>
-      <textarea id="topic" rows="3" placeholder="Wpisz temat do wspólnej debaty..." aria-label="Temat debaty"></textarea>
+      <textarea id="topic" rows="3" placeholder="Wpisz temat do wspólnej debaty…" aria-label="Temat debaty"></textarea>
       <button type="button" id="startDebate">Rozpocznij debatę</button>
       <div id="debateOutput" aria-live="polite"></div>
     </section>
-    <p class="foot">Rozmowy są obsługiwane przez model AI po stronie serwera.</p>
+    <p class="foot">Połączenie z modelem AI odbywa się bezpiecznie przez serwer.</p>
   </main>
   <script src="/app.js" defer></script>
 </body>
