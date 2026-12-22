@@ -13,7 +13,7 @@
   const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
   let ownerToken = "";
-  // Klucz właściciela istnieje wyłącznie w pamięci tej karty; nie używamy localStorage ani sessionStorage.
+  // Klucz właściciela istnieje wyłącznie w pamięci tej karty i nie jest utrwalany.
   const token = () => ownerToken;
   async function api(path, options={}) {
     const response = await fetch("/api/agent"+path, {
