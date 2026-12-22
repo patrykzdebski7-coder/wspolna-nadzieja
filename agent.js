@@ -566,7 +566,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             modelUsage.calls.push(entry);
             return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
           }
-          const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, temperature: 0.2 });
+          const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000, temperature: 0.2 });
           const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
           modelUsage[role] ||= [];
           modelUsage[role].push(entry);
