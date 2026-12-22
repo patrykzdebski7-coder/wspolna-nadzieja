@@ -157,6 +157,7 @@
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
     const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
+    document.body.classList.toggle("avatar-expanded", isAvatar);
     chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     const innovationPanel = document.querySelector("#innovationPanel");
@@ -172,6 +173,9 @@
     if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
     if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
+  document.querySelector("[data-open-avatar]")?.addEventListener("click", () => {
+    document.querySelector('[data-tab="avatar"]')?.click();
+  });
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
