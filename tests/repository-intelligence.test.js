@@ -60,7 +60,7 @@ test("selects relevant lines deep inside a file instead of only its opening", as
     ["/git/trees/deeptree", { truncated: false, tree: [
       { type: "blob", path: "server.js", sha: "deep-server", size: 4000 }
     ] }],
-    ["deepcommit/server.js", body.join("\\n")]
+    ["deepcommit/server.js", body.join("\n")]
   ]);
 
   const result = await buildRepositoryContext({
