@@ -44,6 +44,8 @@ setInterval(() => {
 
 const PORT = Number(process.env.PORT) || 10000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_MODEL = String(process.env.OPENAI_MODEL || "gpt-6-luna").trim();
 const CONFIGURED_MODEL = String(process.env.GROQ_MODEL || "").trim();
 const MODEL = CONFIGURED_MODEL && CONFIGURED_MODEL !== "llama-3.3-70b-versatile"
   ? CONFIGURED_MODEL
@@ -132,6 +134,33 @@ async function askGroq(messages) {
   return cleanPlainText(answer);
 }
 
+async function askOpenAI(messages) {
+  if (!OPENAI_API_KEY) {
+    const error = new Error("Brak OPENAI_API_KEY. Dodaj klucz OpenAI API w zmiennych środowiskowych Render.");
+    error.status = 503;
+    throw error;
+  }
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: OPENAI_MODEL, messages: [{ role: "system", content: WRITING_STYLE_PROMPT }, ...messages], max_completion_tokens: 1400 }),
+    signal: AbortSignal.timeout(90000)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch {
+    const error = new Error(`Nieprawidłowa odpowiedź OpenAI (HTTP ${response.status}).`);
+    error.status = 502; throw error;
+  }
+  if (!response.ok) {
+    const error = new Error(data.error?.message || `Błąd OpenAI API (HTTP ${response.status}).`);
+    error.status = response.status === 429 ? 429 : 502; throw error;
+  }
+  const answer = data.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenAI zwróciło pustą odpowiedź.");
+  return cleanPlainText(answer);
+}
+
 function cleanPlainText(value) {
   return String(value)
     .replace(/^\s*[-–—*•●○▪◦]+\s+/gm, "")
@@ -161,6 +190,7 @@ app.get(["/status", "/api/status", "/health", "/api/health"], (_req, res) => {
   res.json({
     status: "online", app: "WSPÓLNA NADZIEJA", model: MODEL,
     apiKeyConfigured: Boolean(GROQ_API_KEY),
+    openaiConfigured: Boolean(OPENAI_API_KEY), openaiModel: OPENAI_MODEL,
     databaseConfigured: Boolean(pool), databaseReady: dbReady,
     databaseError: dbReady ? null : dbError
   });
@@ -203,6 +233,45 @@ app.post("/api/chat", async (req, res) => {
   } catch (error) {
     console.error("/api/chat:", error);
     res.status(error.status || 502).json({ error: error.message || "Nie udało się połączyć z modelem AI." });
+  }
+});
+
+app.post("/api/collaborate", async (req, res) => {
+  try {
+    const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "";
+    if (!topic) return res.status(400).json({ error: "Podaj temat rozmowy." });
+    if (topic.length > 5000) return res.status(413).json({ error: "Temat przekracza limit 5000 znaków." });
+    if (!OPENAI_API_KEY) return res.status(503).json({ error: "Brak klucza OpenAI API. Dodaj OPENAI_API_KEY w Render, aby uruchomić rozmowę między dwoma modelami." });
+
+    const turns = [];
+    const brain = await askGroq([
+      { role: "system", content: PROMPTS.brain + "\nRozpocznij rozmowę z niezależnym Doradcą OpenAI. Przedstaw stanowisko i uzasadnij je." },
+      { role: "user", content: topic }
+    ]);
+    turns.push({ speaker: "Mózg (Groq)", content: brain });
+
+    const advisor = await askOpenAI([
+      { role: "system", content: PROMPTS.advisor + "\nJesteś modelem OpenAI połączonym z Mózgiem. Odpowiadaj bezpośrednio na jego argumenty, a nie tylko na temat ogólny." },
+      { role: "user", content: `Temat Patryka: ${topic}\n\nWypowiedź Mózgu:\n${brain}\n\nOdpowiedz Mózgowi: wskaż mocne strony, błędy, luki i własne stanowisko.` }
+    ]);
+    turns.push({ speaker: "Doradca OpenAI", content: advisor });
+
+    const brainReply = await askGroq([
+      { role: "system", content: PROMPTS.brain + "\nOdpowiadasz Doradcy OpenAI. Odnieś się konkretnie do jego krytyki. Jeśli ma rację, przyznaj to; jeśli nie, uzasadnij sprzeciw." },
+      { role: "user", content: `Temat: ${topic}\n\nTwoje wcześniejsze stanowisko:\n${brain}\n\nOdpowiedź Doradcy OpenAI:\n${advisor}\n\nTeraz odpowiedz Doradcy.` }
+    ]);
+    turns.push({ speaker: "Mózg (Groq)", content: brainReply });
+
+    const advisorReply = await askOpenAI([
+      { role: "system", content: PROMPTS.advisor + "\nZakończ tę krótką rundę rozmowy. Oceń odpowiedź Mózgu uczciwie i wskaż, w czym się zgadzacie, a co pozostaje sporne." },
+      { role: "user", content: `Temat: ${topic}\n\nStanowisko Mózgu:\n${brain}\n\nTwoja odpowiedź:\n${advisor}\n\nOdpowiedź Mózgu:\n${brainReply}\n\nPrzedstaw końcową ocenę tej rundy.` }
+    ]);
+    turns.push({ speaker: "Doradca OpenAI", content: advisorReply });
+
+    res.json({ turns, brainModel: MODEL, advisorModel: OPENAI_MODEL, note: "To niezależne połączenia API: Mózg działa przez Groq, a Doradca przez OpenAI. Nie jest to bezpośrednie połączenie z Twoją sesją ChatGPT." });
+  } catch (error) {
+    console.error("/api/collaborate:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się połączyć modeli." });
   }
 });
 
