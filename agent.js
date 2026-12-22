@@ -459,6 +459,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       constraints: ["Nie wykonuj zmian w kodzie ani wdrożeń.","Nie kontaktuj się z nikim i nie wydawaj pieniędzy.","Oddziel fakty, hipotezy, ryzyka i rekomendacje.","Wskaż jeden priorytet i mierzalny test."]
     }).slice(0, 10000);
     const correlationId = crypto.randomUUID();
+    // Zapis próby przed wywołaniem modelu zapobiega kosztownym pętlom ponowień po błędzie lub restarcie.
+    await pool.query("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)", [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]);
+    await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
     const result = await runCognitiveCouncil({
       ask: (messages) => askGroq(messages, { maxTokens: 450 }), correlationId, topic, context, memory: memories.rows,
       onTurn: async (message) => {
