@@ -9,6 +9,7 @@ import { resolveRepositoryRef } from "./repository-ref.js";
 import { buildRepositoryContext } from "./repository-intelligence.js";
 import { loadProjectMemoryRows } from "./project-memory.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
+import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -789,18 +790,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   }
 
   async function runSelfReview() {
-    const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
-    if (settings.rows[0]?.self_review_enabled !== true) return;
-    const last = await pool.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
-    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
-    const tasks = await pool.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
-    if (!tasks.rowCount) return;
-    const reflection = await askGroq([
-      { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP }, 
-      { role: "user", content: JSON.stringify(tasks.rows) }
-    ]);
-    await pool.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
-    await audit("self_review_completed");
+    await withPgAdvisoryLock(pool, 731202614, async client => {
+      const settings = await client.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
+      if (settings.rows[0]?.self_review_enabled !== true) return;
+      const last = await client.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
+      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+      const tasks = await client.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
+      if (!tasks.rowCount) return;
+      const reflection = await askGroq([
+        { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP },
+        { role: "user", content: JSON.stringify(tasks.rows) }
+      ]);
+      await client.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
+      await audit("self_review_completed");
+    });
   }
 
   async function runAutonomousAnalysis() {
