@@ -843,16 +843,36 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
 
       const topics = [
-        "Jak architektura modularnego monolitu i granice modułów wpływają na rozwój Wspólnej Nadziei?",
-        "Jak poprawić trwałą pamięć projektu, pochodzenie wiedzy, aktualność i rozwiązywanie sprzeczności?",
-        "Jak mierzyć niezależność Mózgu i Doradcy oraz wykrywać zgodność pozorną wynikającą ze wspólnego modelu?",
-        "Jakie zagrożenia OWASP, prompt injection i SSRF są istotne dla obecnego przepływu aplikacji?",
-        "Jak poprawić niezawodność Node.js, Express, PostgreSQL, retry, timeouty i obsługę awarii?",
-        "Jak zwiększyć dostępność i użyteczność interfejsu PWA/Android na małym ekranie i słabej sieci?",
-        "Jak mierzyć jakość RAG, retrieval, cytowania źródeł i trafność pamięci agentów?",
-        "Jak testować aplikację end-to-end, Android APK, regresje i kontrakty API?",
-        "Jak ograniczać zużycie tokenów, TPM, opóźnienia i koszty bez pogorszenia jakości odpowiedzi?",
-        "Jak projektować bezpieczne narzędzia agentów, minimalne uprawnienia, audyt i zatwierdzanie działań?"
+        "Matematyka: logika, algebra, analiza, statystyka, prawdopodobieństwo i teoria informacji.",
+        "Fizyka: mechanika, termodynamika, elektromagnetyzm, optyka, kwanty i kosmologia.",
+        "Chemia: ogólna, organiczna, nieorganiczna, analityczna i materiały.",
+        "Biologia: genetyka, ewolucja, komórka, mikrobiologia i ekologia.",
+        "Medycyna oparta na dowodach, epidemiologia i zdrowie publiczne.",
+        "Psychologia poznawcza, pamięć, uczenie, emocje i zachowanie.",
+        "Neurobiologia, układ nerwowy i neuroplastyczność.",
+        "Ekonomia, finanse i ekonomia behawioralna.",
+        "Historia świata, źródła pierwotne i historiografia.",
+        "Filozofia, logika, epistemologia i etyka.",
+        "Językoznawstwo, semantyka, pragmatyka i tłumaczenie.",
+        "Socjologia, antropologia, edukacja i nauki społeczne.",
+        "Inżynieria mechaniczna, elektronika, energetyka i robotyka.",
+        "Informatyka, algorytmy, systemy operacyjne i sieci.",
+        "Sztuczna inteligencja, uczenie maszynowe, LLM i multimodalność.",
+        "Cyberbezpieczeństwo, kryptografia, prywatność i OWASP.",
+        "Nauka o danych, bazy danych i jakość danych.",
+        "Astronomia, klimat, geologia i oceanografia.",
+        "Rolnictwo, gleboznawstwo i bezpieczeństwo żywności.",
+        "Sztuka, literatura, muzyka i historia kultury.",
+        "Architektura systemów, modularność i niezawodność.",
+        "Node.js, HTTP, API, współbieżność i obsługa błędów.",
+        "PostgreSQL, modelowanie, indeksy, transakcje i odzyskiwanie.",
+        "Frontend, UX, dostępność, PWA i Android.",
+        "RAG, pamięć AI, retrieval, reranking i pochodzenie wiedzy.",
+        "Współpraca agentów, debata i niezależna krytyka.",
+        "Testowanie, E2E, fuzzing i regresje.",
+        "Tokeny, TPM, opóźnienia i koszty AI.",
+        "Metodologia naukowa, eksperymenty, replikacja i metaanalizy.",
+        "Etyka technologii, wpływ społeczny i zarządzanie AI."
       ];
       // Rotacja po ostatnich tematach zapobiega utknięciu w dwóch pierwszych pytaniach.
       const previous = await client.query(
@@ -864,7 +884,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       }));
       const topic = topics.find(item => !recentTopics.has(item)) || topics[0];
 
-      // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
+      // Autonomiczna sesja gromadzi wyniki z pięciu publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
       const publicResearch = await researchPublicSources(topic).catch(error => ({
         query: topic,
@@ -878,6 +898,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
         [JSON.stringify(publicResearch).slice(0, 12000)]
       );
+      // Osobne rekordy źródeł tworzą większą bazę i pozwalają wracać do pojedynczych publikacji.
+      for (const source of publicResearch.sources || []) {
+        const record = JSON.stringify({ ...source, query: topic, collectedAt: publicResearch.searchedAt, verification: "source_metadata_unverified" }).slice(0, 5000);
+        await client.query(
+          "INSERT INTO agent_memory(category,content) SELECT 'research',$1 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $2)",
+          [record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
+        );
+      }
       await audit("autonomous_public_research_completed", null, {
         topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
       });
