@@ -100,11 +100,13 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isStudio = role === "studio";
-    chatPanel.hidden = isDebate || isStudio; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isStudio = role === "studio", isBusiness = role === "business";
+    chatPanel.hidden = isDebate || isStudio || isBusiness; debatePanel.hidden = !isDebate;
     if (studioPanel) studioPanel.hidden = !isStudio;
-    if (title && !isDebate && !isStudio) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isStudio) renderHistory();
+    const businessPanel = document.querySelector("#businessPanel");
+    if (businessPanel) businessPanel.hidden = !isBusiness;
+    if (title && !isDebate && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isStudio && !isBusiness) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
