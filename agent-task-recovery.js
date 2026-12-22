@@ -16,11 +16,17 @@ export async function recoverStaleAgentTasks({ pool, audit, staleAfterMinutes = 
   );
   for (const task of result.rows || []) {
     if (typeof audit === "function") {
-      await audit("task_recovered_after_worker_loss", task.id, {
-        title: task.title,
-        staleAfterMinutes: minutes,
-        action: "marked_failed_no_automatic_retry"
-      });
+      // Recovery has already committed in the database; audit is best-effort
+      // and must never prevent the worker from processing remaining tasks.
+      try {
+        await audit("task_recovered_after_worker_loss", task.id, {
+          title: task.title,
+          staleAfterMinutes: minutes,
+          action: "marked_failed_no_automatic_retry"
+        });
+      } catch {
+        // Keep recovery successful even when the audit sink is unavailable.
+      }
     }
   }
   return result.rows || [];
