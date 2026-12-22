@@ -1,5 +1,6 @@
 import express from "express";
 import pg from "pg";
+import { registerAgent } from "./agent.js";
 
 const { Pool } = pg;
 const app = express();
@@ -343,6 +344,8 @@ app.post("/api/football-analysis", async (req, res) => {
     res.status(error.status || 502).json({ error: error.message || "Nie udało się przeanalizować meczu." });
   }
 });
+
+registerAgent(app, { pool, isDbReady: () => dbReady, askGroq, model: MODEL });
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "Nie znaleziono endpointu API." }));
 app.use(express.static("public", { extensions: ["html"], etag: true, maxAge: "1h" }));
