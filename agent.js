@@ -518,6 +518,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
         [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
       );
+      for (const item of result.learningExchange || []) {
+        await pool.query(
+          "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+          [correlationId, JSON.stringify({
+            agent: item.agent,
+            topic: result.topic,
+            learned: String(item.learned || "").slice(0, 3500),
+            source: "reciprocal_council_learning",
+            correlationId,
+            createdAt: new Date().toISOString(),
+            verification: "reflection_only_pending_source_or_test"
+          }).slice(0, 5000)]
+        );
+      }
       await audit("cognitive_council_completed", null, {
         roles: result.roles, turns: result.turns.length, execution: "analysis_only"
       });
@@ -909,6 +923,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             );
           }
         });
+        for (const item of result.learningExchange || []) {
+          await client.query(
+            "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+            [correlationId, JSON.stringify({
+              agent: item.agent,
+              topic,
+              learned: String(item.learned || "").slice(0, 3500),
+              source: "autonomous_reciprocal_council_learning",
+              correlationId,
+              createdAt: new Date().toISOString(),
+              verification: "reflection_only_pending_source_or_test"
+            }).slice(0, 5000)]
+          );
+        }
         const report = JSON.stringify({
           topic,
           status: "completed",
