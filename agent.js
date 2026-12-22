@@ -501,7 +501,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       const correlationId = crypto.randomUUID();
       const result = await runCognitiveCouncil({
-        ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+        ask: (messages, options = {}) => askGroq(messages, {
+            maxTokens: options.maxTokens || 450,
+            maxInputChars: options.maxInputChars || 4000
+          }),
         correlationId,
         onTurn: async (message) => {
           await pool.query(
@@ -903,7 +906,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       try {
         const result = await runCognitiveCouncil({
-          ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+          ask: (messages, options = {}) => askGroq(messages, {
+            maxTokens: options.maxTokens || 450,
+            maxInputChars: options.maxInputChars || 4000
+          }),
           correlationId,
           topic,
           context: councilContext,
