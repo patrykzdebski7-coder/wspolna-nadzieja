@@ -173,6 +173,18 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       ALTER TABLE agent_memory
         ADD COLUMN IF NOT EXISTS verification_status TEXT NOT NULL DEFAULT 'unverified';
+      DO $
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conname = 'agent_memory_verification_status_check'
+            AND conrelid = 'agent_memory'::regclass
+        ) THEN
+          ALTER TABLE agent_memory
+            ADD CONSTRAINT agent_memory_verification_status_check
+            CHECK (verification_status IN ('unverified','pending_review','verified','rejected'));
+        END IF;
+      END $;
       CREATE INDEX IF NOT EXISTS agent_memory_verification_created_idx
         ON agent_memory(verification_status, created_at DESC);
       CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
