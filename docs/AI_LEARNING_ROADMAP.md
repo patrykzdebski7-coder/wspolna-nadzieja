@@ -116,3 +116,24 @@ Poniższe filary są obowiązkową kartą planowania każdego większego cyklu n
 - Następny eksperyment:
 
 **Zasada:** brak danych lub brak testu oznacza „nie wiadomo”, a nie sukces. Nie nazywajcie dopisania dokumentu treningiem wag modelu. To kontrolowane doskonalenie kontekstu, narzędzi, procedur i pamięci.
+
+
+## Pętla wzajemnego uczenia Mózgu i Doradcy
+
+Po każdej pełnej sesji Rady uruchamiane są dwa osobne przebiegi refleksji:
+1. **Mózg uczy się od Doradcy i Sceptyka** — wskazuje konkretne korekty własnych wniosków, nowe rozumienie problemu, niepewności i następne pytanie badawcze.
+2. **Doradca uczy się od Mózgu** — ocenia końcową syntezę, wskazuje, które argumenty zmieniły jego ocenę, co nadal kwestionuje i czego powinien poszukać.
+3. Obie refleksje są przypisywane autorom i zapisywane w kategorii `learning` pamięci projektu z tematem, identyfikatorem sesji, datą i statusem weryfikacji.
+4. Refleksja nie staje się automatycznie faktem. Dopiero dokumentacja pierwotna, aktualny kod, reprodukcja lub test może podnieść status wiedzy.
+5. Przy włączonej autonomicznej analizie system raz na dobę prowadzi badanie publicznych źródeł i analizę Rady. Wyniki badań i refleksje trafiają do pamięci; nie uruchamia to zmian kodu ani wdrożeń.
+
+### Samodzielne zdobywanie wiedzy — zakres i ograniczenia
+
+- Mózg wybiera kolejny temat na podstawie luk w repozytorium, błędów, niepewności i wcześniejszych wyników.
+- Doradca ma obowiązek zaproponować alternatywne źródło lub próbę obalenia wniosku Mózgu.
+- Tematy powinny rotować między architekturą, Node.js/API, bazą danych, frontendem/Androidem, bezpieczeństwem, RAG/pamięcią, orkiestracją agentów, UX, niezawodnością i ewaluacją modeli.
+- Obecny `research-engine.js` korzysta wyłącznie z publicznych API Wikipedii i arXiv. Nie jest pełną wyszukiwarką i nie gwarantuje dostępu do dokumentacji producentów. Należy to jawnie zaznaczać.
+- Każda lekcja zapisuje autora, źródło, datę, commit, test, ograniczenia i status: niezweryfikowana / częściowo potwierdzona / potwierdzona / obalona.
+- Raz na jakiś czas agent ma wrócić do wcześniejszego wniosku i sprawdzić, czy nie stał się nieaktualny.
+- Sukces mierzymy poprawą wyników na stałym zestawie zadań, liczbą wykrytych regresji i trafnością diagnoz — nie objętością pamięci.
+- Harmonogram, limity zapytań i TPM mają pierwszeństwo przed ambicją ciągłego researchu. Brak danych oznacza „nie wiadomo”.
