@@ -26,12 +26,13 @@ jobs:
             echo "proceed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          local_time="$(TZ=Europe/Warsaw date +%H:%M)"
-          if [ "$local_time" = "23:30" ]; then
+          local_hour="$(TZ=Europe/Warsaw date +%H)"
+          local_minute="$(TZ=Europe/Warsaw date +%M)"
+          if [ "$local_hour" = "23" ] && [ "$local_minute" -ge 30 ]; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           else
             echo "proceed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::This UTC trigger is outside 23:30 Europe/Warsaw; safely skipping."
+            echo "::notice::This UTC trigger is outside the 23:30 Europe/Warsaw window; safely skipping."
           fi
 
       - name: Check schedule secret
