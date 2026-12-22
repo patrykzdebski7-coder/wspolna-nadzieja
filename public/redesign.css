@@ -248,3 +248,64 @@ header:after{
   header:before{animation:none}
   .command-tile:hover:before{animation:none}
 }
+
+
+/* Tożsamość wizualna modułów — wspólny system, różne akcenty */
+#chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel{
+  --module-accent:#8deaff;
+  --module-glow:rgba(74,203,231,.12);
+  background:
+    radial-gradient(ellipse at 100% 0%,var(--module-glow),transparent 42%),
+    linear-gradient(145deg,rgba(18,31,60,.97),rgba(8,16,36,.98));
+}
+#chatPanel{--module-accent:#8deaff;--module-glow:rgba(57,195,225,.16)}
+#debatePanel{--module-accent:#d0a6ff;--module-glow:rgba(157,93,222,.17)}
+#collabPanel{--module-accent:#83f0d1;--module-glow:rgba(62,202,166,.15)}
+#aiHubPanel{--module-accent:#9eb8ff;--module-glow:rgba(91,124,235,.16)}
+#studioPanel{--module-accent:#ffb6e4;--module-glow:rgba(205,105,185,.15)}
+#businessPanel{--module-accent:#b9e98d;--module-glow:rgba(120,184,89,.15)}
+#agentPanel{--module-accent:#ffc987;--module-glow:rgba(221,151,72,.14)}
+#avatarPanel{--module-accent:#a9c5ff;--module-glow:rgba(113,132,242,.17)}
+#chatPanel:after,#debatePanel:after,#collabPanel:after,#aiHubPanel:after,
+#studioPanel:after,#businessPanel:after,#agentPanel:after,#avatarPanel:after{
+  content:"";position:absolute;z-index:0;top:0;left:clamp(15px,3vw,30px);right:clamp(15px,3vw,30px);
+  height:2px;border-radius:0 0 8px 8px;
+  background:linear-gradient(90deg,transparent,var(--module-accent),transparent);
+  box-shadow:0 0 18px var(--module-accent);
+  pointer-events:none;
+}
+#chatPanel>h2,#debatePanel>h2,#collabPanel>h2,#aiHubPanel>h2,
+#studioPanel>h2,#businessPanel>h2,#agentPanel>h2,#avatarPanel>h2{
+  color:#f0f5ff;text-shadow:0 0 22px var(--module-glow);
+}
+#chatPanel>h2:after,#debatePanel>h2:after,#collabPanel>h2:after,
+#aiHubPanel>h2:after,#studioPanel>h2:after,#businessPanel>h2:after,
+#agentPanel>h2:after,#avatarPanel>h2:after{
+  width:clamp(74px,13vw,118px);
+  background:linear-gradient(90deg,var(--module-accent),transparent);
+  box-shadow:0 0 12px var(--module-glow);
+}
+#chatPanel .business-card,#debatePanel .business-card,#collabPanel .business-card,
+#aiHubPanel .business-card,#studioPanel .business-card,#businessPanel .business-card,
+#agentPanel .business-card,#avatarPanel .business-card{
+  border-color:color-mix(in srgb,var(--module-accent) 24%,transparent)!important;
+}
+#chatPanel button,#debatePanel button,#collabPanel button,#aiHubPanel button,
+#studioPanel button,#businessPanel button,#agentPanel button,#avatarPanel button{
+  transition:transform .18s ease,filter .18s ease,border-color .18s ease;
+}
+#chatPanel button:hover,#debatePanel button:hover,#collabPanel button:hover,
+#aiHubPanel button:hover,#studioPanel button:hover,#businessPanel button:hover,
+#agentPanel button:hover,#avatarPanel button:hover{
+  filter:brightness(1.13);border-color:var(--module-accent);transform:translateY(-1px);
+}
+#output,#debateOutput,#collabOutput,.business-output{
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.16);
+}
+#avatarPanel .avatar-stage{
+  box-shadow:inset 0 0 42px rgba(107,170,255,.12),0 0 30px rgba(107,170,255,.08);
+}
+@media(prefers-reduced-motion:reduce){
+  #chatPanel button,#debatePanel button,#collabPanel button,#aiHubPanel button,
+  #studioPanel button,#businessPanel button,#agentPanel button,#avatarPanel button{transition:none}
+}
