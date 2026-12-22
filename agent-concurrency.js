@@ -1,4 +1,4 @@
-export function resolveAgentConcurrency(value, fallback = 3, maximum = 4) {
+export function resolveAgentConcurrency(value, fallback = 3, maximum = 8) {
   const safeFallback = Number.isInteger(fallback) ? Math.min(maximum, Math.max(1, fallback)) : 3;
   const parsed = Number(value);
   if (!Number.isInteger(parsed)) return safeFallback;
