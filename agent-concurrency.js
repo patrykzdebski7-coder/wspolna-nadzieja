@@ -10,11 +10,13 @@ export async function runAgentTaskBatch(processOneTask, concurrency) {
     throw new TypeError("processOneTask musi być funkcją.");
   }
   const slots = resolveAgentConcurrency(concurrency);
-  const outcomes = await Promise.all(
+  const outcomes = await Promise.allSettled(
     Array.from({ length: slots }, () => processOneTask())
   );
+  const failure = outcomes.find(outcome => outcome.status === "rejected");
+  if (failure) throw failure.reason;
   return {
     workers: slots,
-    claimed: outcomes.filter(Boolean).length
+    claimed: outcomes.filter(outcome => outcome.status === "fulfilled" && outcome.value).length
   };
 }
