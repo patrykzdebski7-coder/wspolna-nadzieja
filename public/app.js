@@ -173,7 +173,7 @@
       const subject = collabTopic.value.trim();
       if (!subject) { collabOutput.textContent = "Wpisz temat rozmowy."; return; }
       debating = true; collabButton.disabled = true; tabs.forEach(tab => { tab.disabled = true; });
-      collabOutput.textContent = "Łączenie Mózgu z Doradcą OpenAI. Oba modele przygotowują stanowiska…";
+      collabOutput.textContent = "Mózg i Doradca analizują temat w bezpłatnym Groq…";
       try {
         const data = await requestJSON("/api/collaborate", { method: "POST", body: JSON.stringify({ topic: subject }) });
         collabOutput.replaceChildren();
