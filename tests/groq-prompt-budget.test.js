@@ -66,3 +66,15 @@ test("server preserves a readable 413 response for oversized Groq payloads", asy
   const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
   assert.match(source, /response\.status === 413[\s\S]*?error\.status = response\.status === 429 \? 429 : response\.status === 413 \? 413 : 502/);
 });
+
+test("preserves the tail of oversized system context for appended repository intelligence", () => {
+  const result = limitGroqMessages([
+    { role: "system", content: "CORE_INSTRUCTIONS_START " + "X".repeat(12000) + " REPOSITORY_CONTEXT_END" },
+    { role: "user", content: "Inspect this repository." }
+  ], 6000);
+  const system = result.find((item) => item.role === "system")?.content || "";
+  assert.ok(system.startsWith("CORE_INSTRUCTIONS_START"));
+  assert.ok(system.endsWith("REPOSITORY_CONTEXT_END"));
+  assert.ok(system.includes("[…]"));
+  assert.ok(result.reduce((sum, item) => sum + item.content.length, 0) <= 6000);
+});
