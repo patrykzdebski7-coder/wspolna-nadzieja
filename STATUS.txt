@@ -1,25 +1,30 @@
-STATUS: stabilizacja rdzenia Agenta i integracja testów w toku.
-Punkt odniesienia audytu: main @ 408ee4c04e46d52a247bed26a000371adfa44d0b (2026-12-22).
+STATUS: rdzeń Agenta i testy integracyjne po scaleniu najnowszego etapu.
+Punkt odniesienia audytu: main @ eaddd8e45d2522fd05f71372dd42b379cddc381e (2026-12-22).
 
 POTWIERDZONE W REPOZYTORIUM:
-- PR #40 został scalony; jego zmiany są częścią main.
-- Główne check-runs dla odczytanego main: audit-and-propose PASS, test PASS.
-- CI uruchamia PostgreSQL 16 i ustawia TEST_DATABASE_URL dla testów integracyjnych.
-- Aplikacja używa Node.js/Express, PostgreSQL, frontend PWA i Capacitor/Android.
-- PR #54 (roadmapa i status) został scalony do main.
-- PR #46 (lease fencing zadań Agenta) został scalony do main; commit integracyjny: 408ee4c04e46d52a247bed26a000371adfa44d0b.
-- Test PostgreSQL finalizacji zadania (#53) pozostaje na gałęzi zależnej od starej gałęzi PR #46; jego przeniesienie na aktualny main jest przygotowywane w nowym PR.
-- Otwarte prace obejmują test trwałości czatu (#52), filtrowanie wiedzy (#51) i pamięć agentów z akceptacją (#50).
-- Szczegółowa kolejność i kryteria ukończenia: docs/VERIFIED_EXECUTION_ROADMAP.md.
+- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54 i #55.
+- #46: lease fencing zadań Agenta — token dzierżawy, heartbeat ograniczony tokenem oraz atomowe zakończenie/porażka.
+- #50 + #51: trwała pamięć z weryfikacją właściciela; do kontekstu modelu trafiają wyłącznie notatki ze statusem verified.
+- #52: integracyjny test zapisu i odtworzenia historii czatu na PostgreSQL.
+- #55: integracyjne testy finalizacji zadań Agenta na PostgreSQL; test poprawnego lease, spóźnionego wyniku, rollbacku i porażki.
+- #49: poprawka wyścigu przy odtwarzaniu historii czatu.
+- #47 + #48: prawidłowa tożsamość Doradcy i routing etapów debaty według roli.
+- #54: roadmapa wykonawcza i zasady weryfikacji.
+- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Odczytane check-runs PR-ów #46–#55 zakończyły się PASS; bieżący check-run najnowszego main wymaga ponownego potwierdzenia po zakończeniu.
+- PR #43 i #45 zamknięto jako zastąpione; PR #53 zamknięto, bo jego test przeniesiono na aktualną bazę w #55.
+
+OTWARTE KIERUNKI:
+- Przegląd dużych zmian interfejsu i mapy wiedzy (#39), autonomicznego uczenia (#36), Doradcy (#21) i APK (#20).
+- Kolejne PR-y należy ponownie ocenić względem aktualnego main; nie zakładać, że starsze check-runs nadal wystarczają.
 
 NIEPOTWIERDZONE NA HOSTINGU:
 - Rzeczywiste odpowiedzi skonfigurowanego modelu AI.
-- Trwały zapis i odczyt PostgreSQL na środowisku produkcyjnym.
+- Trwały zapis/odczyt PostgreSQL na środowisku produkcyjnym.
 - Pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
-- Aktualny, najnowszy APK z konkretnego commita; należy potwierdzić build i artefakt workflow.
+- Aktualny APK z konkretnego commita; wymagane potwierdzenie workflow i artefaktu.
 
 ZASADY:
-- Zmiany wprowadzać na gałęziach roboczych i w PR.
-- Nie wdrażać produkcji bez wyraźnej zgody.
+- Zmiany kodu prowadzić przez gałęzie i PR.
+- Nie wdrażać produkcji, nie zmieniać sekretów i nie wykonywać nieodwracalnych działań bez osobnej zgody.
 - Wyniki oznaczać PASS / FAIL / BLOCKED i podawać identyfikatory testów.
 - Nie utożsamiać CI z działaniem na produkcji.
