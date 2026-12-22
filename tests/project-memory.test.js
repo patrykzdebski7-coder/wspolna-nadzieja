@@ -83,3 +83,13 @@ test("falls back to recent project memory when the topic has no full-text match"
   assert.deepEqual(calls[1].params, [12]);
   assert.match(notes[0], /Ostatni zapis/);
 });
+
+
+test("reciprocal agent learning is persisted as attributed project memory", () => {
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(agent, /for \(const item of result\.learningExchange \|\| \[\]\)/);
+  assert.match(agent, /source: "reciprocal_council_learning"/);
+  assert.match(agent, /source: "autonomous_reciprocal_council_learning"/);
+  assert.match(agent, /verification: "reflection_only_pending_source_or_test"/);
+  assert.match(agent, /agent: item\.agent/);
+});
