@@ -115,6 +115,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         'Zbuduj i realizuj etapowy program nauki programowania: JavaScript, Node.js, HTTP/API, PostgreSQL/SQL, testy automatyczne, bezpieczeństwo aplikacji, Git i architektura. Dla każdego zagadnienia: sformułuj cel, zbadaj dokumentację pierwotną, wykonaj małe ćwiczenie lub analizę kodu, sprawdź wynik testem albo niezależną recenzją, zapisz wnioski i wskaż kolejny poziom. Na początek przygotuj plan 4-tygodniowy i pierwsze ćwiczenie JavaScript. Nie uruchamiaj niezweryfikowanego kodu, nie zmieniaj repozytorium, nie wdrażaj i nie wykonuj działań zewnętrznych. Raportuj źródła, ograniczenia i poziom pewności.',
         'pending_approval'
       ) ON CONFLICT (id) DO NOTHING;
+      INSERT INTO agent_tasks(id,kind,title,description,status)
+      VALUES(
+        'learning-platform-operations',
+        'learning',
+        'Nauka obsługi GitHub i Render',
+        'Opanuj obsługę własnego repozytorium i hostingu na podstawie oficjalnej dokumentacji. GitHub: repozytoria, commity, gałęzie, diff, pull requesty, code review, Actions i statusy testów. Render: workspace, usługa, deploy, build/runtime logs, health checks, zmienne środowiskowe, PostgreSQL i API. Przeanalizuj historię własnego projektu, opisz jak bezpiecznie diagnozować awarie i przygotuj checklistę. Korzystaj wyłącznie z chronionego odczytu. Nigdy nie ujawniaj ani nie zapisuj sekretów. Nie twórz commitów, nie zmieniaj ustawień, nie uruchamiaj deployów, nie scalaj PR. Raportuj źródła, ograniczenia i poziom pewności.',
+        'pending_approval'
+      ) ON CONFLICT (id) DO NOTHING;
       CREATE TABLE IF NOT EXISTS agent_identity (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         name TEXT NOT NULL,
