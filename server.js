@@ -285,6 +285,55 @@ app.post("/api/neural/feedback", async (req, res) => {
   }
 });
 
+app.post("/api/transcribe", express.raw({
+  type: ["audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/mpeg"],
+  limit: "8mb"
+}), async (req, res) => {
+  try {
+    if (!GROQ_API_KEY) return res.status(503).json({ error: "Transkrypcja jest niedostępna: brak konfiguracji dostawcy AI." });
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1200) {
+      return res.status(400).json({ error: "Nagranie jest puste lub zbyt krótkie." });
+    }
+    const mimeType = String(req.headers["content-type"] || "").split(";")[0].toLowerCase();
+    const extensions = {
+      "audio/webm": "webm",
+      "audio/ogg": "ogg",
+      "audio/mp4": "m4a",
+      "audio/wav": "wav",
+      "audio/mpeg": "mp3"
+    };
+    if (!extensions[mimeType]) return res.status(415).json({ error: "Nieobsługiwany format nagrania." });
+    const form = new FormData();
+    form.append("file", new Blob([req.body], { type: mimeType }), "wspolna-nadzieja-voice." + extensions[mimeType]);
+    form.append("model", "whisper-large-v3-turbo");
+    form.append("language", "pl");
+    form.append("response_format", "json");
+    const upstream = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}` },
+      body: form,
+      signal: AbortSignal.timeout(60000)
+    });
+    const raw = await upstream.text();
+    let result;
+    try { result = JSON.parse(raw); } catch { result = {}; }
+    if (!upstream.ok) {
+      console.error("Groq transcription error:", upstream.status, result.error?.message || "invalid response");
+      return res.status(upstream.status === 429 ? 429 : 502).json({
+        error: upstream.status === 429
+          ? "Limit transkrypcji AI. Spróbuj ponownie za chwilę."
+          : "Dostawca transkrypcji nie przyjął nagrania."
+      });
+    }
+    const text = typeof result.text === "string" ? result.text.trim() : "";
+    if (!text) return res.status(422).json({ error: "Nie udało się rozpoznać wypowiedzi." });
+    res.json({ text, language: "pl", model: "whisper-large-v3-turbo" });
+  } catch (error) {
+    console.error("/api/transcribe:", error.message);
+    res.status(error.status || 502).json({ error: "Nie udało się przetworzyć nagrania. Spróbuj ponownie." });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   try {
     const body = req.body || {};
