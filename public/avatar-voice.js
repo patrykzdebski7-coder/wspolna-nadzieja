@@ -5,6 +5,8 @@ const panel=$("#avatarPanel");
 if(!panel)return;
 const orb=$("#avatarOrb"),state=$("#avatarState"),input=$("#avatarMessage"),out=$("#avatarOutput");
 const mic=$("#avatarMic"),send=$("#avatarSend"),stop=$("#avatarStop"),correct=$("#avatarCorrect");
+const lessonButton=$("#startLanguageLesson"),saveLesson=$("#saveLanguageLesson"),lessonOut=$("#languageLessonOutput");
+let lastLesson="";
 let recognition=null,ambient=null,oscillators=[],speaking=false,ambientMaster=null;
 function status(t){state.textContent=t;}
 function setSpeaking(v){speaking=v;orb.classList.toggle("speaking",v);}
@@ -67,6 +69,18 @@ correct.addEventListener("click",async()=>{
  try{const d=await request("/api/chat",{role:"brain",message:"Popraw poniższy tekst pod względem ortografii, interpunkcji, gramatyki i naturalności. Zachowaj dokładnie sens, ton, nazwy własne i liczby. Zwróć wyłącznie poprawioną wersję, bez komentarza:\n"+raw,history:[]});input.value=d.answer;out.textContent="Tekst poprawiony. Sprawdź go przed wysłaniem."; }
  catch(e){out.textContent="Nie udało się poprawić tekstu: "+e.message;}
  finally{correct.disabled=false;}
+});
+lessonButton.addEventListener("click",async()=>{
+ const topic=$("#learnTopic").value.trim();if(!topic){lessonOut.textContent="Wpisz temat lekcji.";return;}
+ lessonButton.disabled=true;lessonOut.textContent="Przygotowuję lekcję…";
+ try{const d=await request("/api/language-lesson",{language:$("#learnLanguage").value,level:$("#learnLevel").value,topic});lastLesson=d.answer;lessonOut.textContent=d.answer;speak(d.answer);}
+ catch(e){lessonOut.textContent="Nie udało się przygotować lekcji: "+e.message;}
+ finally{lessonButton.disabled=false;}
+});
+saveLesson.addEventListener("click",()=>{
+ if(!lastLesson){lessonOut.textContent="Najpierw przygotuj lekcję.";return;}
+ try{const key="wn_language_notes_v1",items=JSON.parse(localStorage.getItem(key)||"[]");items.unshift({date:new Date().toISOString(),language:$("#learnLanguage").value,level:$("#learnLevel").value,topic:$("#learnTopic").value,content:lastLesson});localStorage.setItem(key,JSON.stringify(items.slice(0,30)));lessonOut.textContent+="\\n\\nZapisano lekcję lokalnie na tym urządzeniu.";}
+ catch(e){lessonOut.textContent+="\\nNie udało się zapisać notatki.";}
 });
 function stopAmbient(){if(!ambient)return;try{oscillators.forEach(o=>{try{o.stop();}catch{}});ambient.close();}catch{}ambient=null;ambientMaster=null;oscillators=[];$("#ambientToggle").textContent="♫ Włącz muzykę tła";}
 function startAmbient(){
