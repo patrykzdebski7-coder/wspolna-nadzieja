@@ -59,7 +59,7 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   const result = await response.json();
   assert.equal(modelCalls, 7);
   assert.equal(modelOptions.length, 7);
-  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 200, maxInputChars: 4200 }));
+  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 320, maxInputChars: 5200 }));
   assert.equal(result.turns.length, 7);
   assert.equal(result.roles.length, 4);
 
