@@ -28,7 +28,7 @@ function userMessage(label, sections) {
   return label + "\n\n" + sections.filter(Boolean).join("\n\n");
 }
 
-export async function runCognitiveCouncil({ ask, topic, context = "", memory = [] }) {
+export async function runCognitiveCouncil({ ask, topic, context = "", memory = [], onTurn, correlationId = null }) {
   if (typeof ask !== "function") throw new TypeError("Brak funkcji modelu AI.");
   const memoryText = Array.isArray(memory) && memory.length
     ? "PAMIĘĆ PROJEKTU (materiał pomocniczy; sprawdź aktualność):\n" + JSON.stringify(memory).slice(0, 10000)
@@ -39,12 +39,16 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     memoryText
   ]);
   const turns = [];
+  const emit = async (message) => {
+    if (typeof onTurn === "function") await onTurn({ ...message, correlationId });
+  };
 
   const brain = await ask([
     { role: "system", content: COUNCIL_ROLES.brain + "\nNajpierw samodzielnie zdefiniuj problem i przedstaw wstępne stanowisko." },
     { role: "user", content: shared }
   ]);
   turns.push({ role: "brain", stage: "initial_analysis", content: brain });
+  await emit({ sender: "brain", recipient: "advisor", messageType: "analysis_result", topic, content: brain, stage: "initial_analysis" });
 
   const advisor = await ask([
     { role: "system", content: COUNCIL_ROLES.advisor + "\nPrzeprowadź niezależną recenzję, nie ograniczaj się do zgody." },
@@ -55,6 +59,9 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "advisor", stage: "independent_review", content: advisor });
+  await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" });
+
+  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\\n" + brain, "RECENZJA DORADCY:\\n" + advisor]), stage: "feasibility_request" });
 
   const engineer = await ask([
     { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
@@ -66,6 +73,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "engineer", stage: "feasibility_review", content: engineer });
+  await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" });
 
   const synthesis = await ask([
     { role: "system", content: COUNCIL_ROLES.brain + "\nDokonaj syntezy po wysłuchaniu niezależnych opinii. Nie ukrywaj sporów ani niepewności." },
@@ -78,9 +86,11 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "brain", stage: "synthesis", content: synthesis });
+  await emit({ sender: "brain", recipient: "system", messageType: "status_update", topic, content: synthesis, stage: "synthesis" });
 
   return {
     topic,
+    correlationId,
     turns,
     summary: synthesis,
     roles: ["brain", "advisor", "engineer"],
