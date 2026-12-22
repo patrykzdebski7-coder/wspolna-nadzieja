@@ -223,7 +223,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       const correlationId = crypto.randomUUID();
       const result = await runCognitiveCouncil({
-        ask: askGroq,
+        ask: (messages) => askGroq(messages, { maxTokens: 450 }),
         correlationId,
         onTurn: async (message) => {
           await pool.query(
