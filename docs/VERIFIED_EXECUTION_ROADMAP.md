@@ -30,7 +30,7 @@ PR #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53 zamknięto jako z
 
 - CI ma usługę PostgreSQL 16 i zmienną `TEST_DATABASE_URL`.
 - PR-y #46–#64, które zostały scalone, miały zaliczone wymagane testy przed scaleniem.
-- Najnowszy commit `main` po scaleniu #64: check-runs po scaleniu są w kolejce; nie deklarować PASS, dopóki się nie zakończą.
+- Najnowszy commit `main` po scaleniu #64: `test` PASS i `audit-and-propose` PASS.
 - Niepotwierdzone na hostingu: rzeczywiste wywołanie skonfigurowanego modelu, trwałość PostgreSQL na produkcji, pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
 - Nie przedstawiać starszego APK jako najnowszego. Każdy APK musi mieć commit źródłowy, workflow i artefakt.
 
