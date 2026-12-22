@@ -1,5 +1,5 @@
 STATUS: audyt i automatyzacja testów w toku.
-- Domyślny model backendu: openai/gpt-oss-120b.
+- Domyślny model backendu: openai/gpt-oss-20b.
 - Stara wartość GROQ_MODEL=llama-3.3-70b-versatile jest ignorowana.
 - Dodano testy Node.js przez npm test; nie wymagają płatnych wywołań Groq.
 - Poprawiono błąd składni w public/entrepreneur.js.
