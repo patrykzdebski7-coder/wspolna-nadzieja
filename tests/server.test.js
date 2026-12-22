@@ -79,3 +79,34 @@ test("autonomiczna analiza korzysta wyłącznie z publicznego odczytu repozytori
   assert.ok(council.includes("migawkę repozytorium"), "Rada nie ma instrukcji bezpiecznego traktowania kodu");
   assert.ok(!agent.includes('headers: { Authorization:'), "Inspektor repozytorium nie może wysyłać tokenu zapisu");
 });
+
+
+test("sieć neuronowa udostępnia stan bez ujawniania wag ani danych", async () => {
+  const response = await fetch(baseUrl + "/api/neural/status");
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.architecture, "8-6-1 MLP");
+  assert.equal(data.trained, false);
+  assert.equal(data.samples, 0);
+  assert.equal(JSON.stringify(data).includes("inputHidden"), false);
+});
+
+test("ocena sieci neuronowej wymaga jawnej skali 1–5 i nie wywołuje modelu językowego", async () => {
+  for (const body of [{}, { message: "test", rating: 0 }, { message: "test", rating: 6 }, { message: "test", rating: 2.5 }]) {
+    const response = await fetch(baseUrl + "/api/neural/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+  const accepted = await fetch(baseUrl + "/api/neural/feedback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "Czy odpowiedź była pomocna?", rating: 5, role: "brain" })
+  });
+  assert.equal(accepted.status, 200);
+  const data = await accepted.json();
+  assert.equal(data.accepted, true);
+  assert.equal(data.samples, 1);
+});
