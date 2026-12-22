@@ -25,6 +25,9 @@ test("collaboration handoff is wired into chat, council and background agent exe
   assert.ok((agent.match(/AI_COLLABORATION_BOOTSTRAP/g) || []).length >= 5, "handoff must reach repair, review, worker and autonomous analysis prompts");
   assert.match(agent, /collaborationHandoff: collaborationHandoffText/);
   assert.match(council, /AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(council, /AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(council, /COUNCIL_ROLES\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(council, /COUNCIL_ROLES\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
 });
 
 import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-agent-knowledge.js";
