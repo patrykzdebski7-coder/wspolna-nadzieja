@@ -7,6 +7,7 @@ import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
 import { extractPublicResearchQuery } from "./research-intent.js";
+import { runStructuredDebate } from "./debate-engine.js";
 
 const { Pool } = pg;
 const app = express();
@@ -550,18 +551,11 @@ app.post("/api/collaborate", async (req, res) => {
 
 app.post("/api/debate", async (req, res) => {
   try {
-    const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "";
-    if (!topic) return res.status(400).json({ error: "Podaj temat debaty." });
-    if (topic.length > 5000) return res.status(413).json({ error: "Temat debaty jest za długi." });
-    const brain = await askGroq([
-      { role: "system", content: PROMPTS.brain + "\nPrzedstaw swoje stanowisko i argumenty." },
-      { role: "user", content: topic }
-    ]);
-    const advisor = await askGroq([
-      { role: "system", content: PROMPTS.advisor + "\nOceń krytycznie stanowisko Mózgu." },
-      { role: "user", content: `Temat: ${topic}\n\nStanowisko Mózgu:\n${brain}\n\nPrzedstaw własną analizę, kontrargumenty i alternatywy.` }
-    ]);
-    res.json({ brain, advisor, note: "Dwie role AI analizują temat; korzystają z tego samego modelu." });
+    const result = await runStructuredDebate({
+      topic: req.body?.topic,
+      ask: askGroq
+    });
+    res.json(result);
   } catch (error) {
     console.error("/api/debate:", error);
     res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić debaty." });
