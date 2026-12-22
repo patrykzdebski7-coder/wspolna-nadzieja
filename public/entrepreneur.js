@@ -58,7 +58,34 @@
     } catch(error){setOutput("footballOutput","Nie udało się przeanalizować meczu: "+error.message);}
     finally{button.disabled=false;}
   }
-  $("runBusiness")?.addEventListener("click",runBusiness);
+
+  function openFreeSearch() {
+    const category=$("freeItemType").value;
+    const area=$("freeSearchArea").value.trim()||"Polska";
+    const query=encodeURIComponent('oddam za darmo '+category+' '+area);
+    window.open("https://www.google.com/search?q="+query,"_blank","noopener");
+    const q2=encodeURIComponent('site:olx.pl "za darmo" '+category+' '+area);
+    window.open("https://www.google.com/search?q="+q2,"_blank","noopener");
+  }
+  async function analyzeFreeItems() {
+    const listings=$("freeListings").value.trim();
+    const category=$("freeItemType").value;
+    if(!listings){setOutput("freeFinderOutput","Najpierw otwórz wyszukiwanie i wklej 1–5 znalezionych ogłoszeń lub ich opisy.");return;}
+    const button=$("analyzeFreeItems");if(button.disabled)return;
+    button.disabled=true;setOutput("freeFinderOutput","Porównuję potencjalną cenę odsprzedaży, koszty, popyt i ryzyko…");
+    try {
+      const data=await post("/api/entrepreneur",{
+        goal:"Jesteś Łowcą Okazji. Oceń podane ogłoszenia rzeczy oddawanych za darmo. Dla każdej rzeczy oszacuj realistyczny przedział ceny odsprzedaży, ale jasno zaznacz, że to hipoteza jeśli nie ma dowodów z zakończonych transakcji. Oceń popyt, łatwość transportu, czas czyszczenia/naprawy, kompletność, ryzyko ukrytych wad i oszustwa. Policz potencjalny zysk po kosztach transportu, części i opakowania, jeśli dane są dostępne. Ułóż ranking od najlepszej okazji. Odrzuć rzeczy niebezpieczne, potencjalnie kradzione, wadliwe elektrycznie lub wymagające drogich napraw. Podaj pytania do właściciela przed odbiorem i gotową, grzeczną wiadomość z pytaniem o odbiór. Na końcu wybierz maksymalnie 3 najlepsze okazje albo napisz uczciwie, że żadna się nie opłaca. Nie zmyślaj aktualnych cen ani popytu.",
+        mode:"free-resale-opportunity",location:$("freeSearchArea").value,skills:$("bizSkills").value,budget:$("bizBudget").value,availableTime:$("bizTime").value,
+        userData:"Kategoria: "+category+"\nOgłoszenia do oceny:\n"+listings
+      });
+      setOutput("freeFinderOutput",data.answer+"\n\n"+(data.note||""));
+    } catch(error){setOutput("freeFinderOutput","Błąd analizy: "+error.message);}
+    finally{button.disabled=false;}
+  }
+  $("openFreeSearch")?.addEventListener("click",openFreeSearch);
+  $("analyzeFreeItems")?.addEventListener("click",analyzeFreeItems);
+\n  $("runBusiness")?.addEventListener("click",runBusiness);
   $("draftClientMessage")?.addEventListener("click",draftMessage);
   $("copyClientDraft")?.addEventListener("click",async()=>{
     try { await navigator.clipboard.writeText($("clientDraft").value); setOutput("businessOutput","Szkic skopiowany do schowka."); }
