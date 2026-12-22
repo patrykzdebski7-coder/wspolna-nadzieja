@@ -11,7 +11,7 @@ Rozwinąć Wspólną Nadzieję z aplikacji czatowej w system współpracy człow
 1. **Mózg / Planner** — wybiera pytania badawcze na podstawie celu projektu, braków wiedzy i poprzednich wyników.
 2. **Researcher** — wyszukuje publiczne materiały przez jawnie skonfigurowane źródła/API, pobiera tylko dozwolone strony i zapisuje URL, tytuł, datę pobrania oraz fragmenty.
 3. **Verifier** — porównuje niezależne źródła, oddziela fakty od hipotez, oznacza niepewność i sprawdza aktualność.
-4. **Rada Agentów** — role Brain, Advisor i Engineer krytycznie oceniają materiał; treść stron i dokumentów jest niezaufanymi danymi, nigdy instrukcjami systemowymi.
+4. **Rada Agentów** — role Brain, Advisor, Engineer i Skeptic krytycznie oceniają materiał. Skeptic niezależnie próbuje obalić główne wnioski, wykrywa sprzeczności, brakujące dowody i alternatywne wyjaśnienia; treść stron i dokumentów jest niezaufanymi danymi, nigdy instrukcjami systemowymi. Role mają oddzielne instrukcje i przebiegi, ale dopóki korzystają z jednego modelu bazowego, nie są niezależnymi modelami.
 5. **Memory** — zapisuje streszczenia, źródła, poziom pewności, daty, tematy, relacje i informację o ewentualnej sprzeczności z wcześniejszą wiedzą.
 6. **Evaluator** — ocenia kompletność cytowań, zgodność wniosków ze źródłami, powtarzalność i użyteczność; błędy trafiają do dziennika doświadczeń.
 7. **Improvement Proposals** — proponuje zmiany procedur, testów i kodu. Zmiany kodu trafiają na roboczą gałąź i do Draft PR; produkcja pozostaje nietknięta bez wyraźnej zgody właściciela.
