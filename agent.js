@@ -4,6 +4,7 @@ import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
 import { researchPublicSources, validateResearchQuery } from "./research-engine.js";
 import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 import { applyRepairOperations, selectRepairPaths, validateRepairOperations } from "./self-repair.js";
+import { resolveRepositoryRef } from "./repository-ref.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -16,7 +17,7 @@ function safeEqual(a, b) {
 }
 
 const REPOSITORY = String(process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja").trim();
-const REPOSITORY_REF = String(process.env.GITHUB_REPO_REF || "main").trim();
+const REPOSITORY_REF = resolveRepositoryRef({ repositoryRef: process.env.GITHUB_REPO_REF, repairBaseRef: process.env.AGENT_REPAIR_BASE_REF });
 
 function codeExcerpt(source, needles, maxChars = 1800) {
   const lines = String(source || "").split("\n");
@@ -229,7 +230,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     next();
   }
 
-  const repairBaseRef = String(process.env.AGENT_REPAIR_BASE_REF || REPOSITORY_REF || "main").trim();
+  const repairBaseRef = REPOSITORY_REF;
   app.get("/api/agent/repair/proposals", requireOwner, async (_req, res) => {
     const result = await pool.query(
       "SELECT id,title,problem,summary,patches,review,tests,status,branch,pull_request_url,error,created_at FROM agent_code_proposals ORDER BY created_at DESC LIMIT 20"
