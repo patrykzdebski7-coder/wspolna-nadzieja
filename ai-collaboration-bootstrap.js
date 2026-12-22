@@ -35,7 +35,7 @@ JAK SIĘ UCZYĆ
 7. Mierzcie jakość: trafność diagnozy, testy przed/po, regresje, bezpieczeństwo, czas naprawy i liczbę niepotrzebnych zmian.
 
 JAK KORZYSTAĆ Z INTERNETU
-W aplikacji istnieje research-engine.js. Udostępnia researchPublicSources(query), który wykonuje ograniczone zapytania do publicznego API Wikipedii i arXiv. Nie jest to pełna wyszukiwarka całego internetu. Korzystajcie z istniejącego endpointu badawczego i jego walidacji; nie twórzcie własnego proxy przyjmującego dowolne URL-e od użytkownika.
+W aplikacji istnieje research-engine.js. Udostępnia researchPublicSources(query), który wykonuje ograniczone zapytania do sześciu publicznych źródeł: Wikipedia, arXiv, Crossref, OpenAlex, Europe PMC i Stack Exchange (Stack Overflow). To nadal nie jest pełna wyszukiwarka całego internetu; źródła zwracają ograniczone metadane/abstrakty i podlegają limitom. Korzystajcie z istniejącego endpointu badawczego i jego walidacji; nie twórzcie własnego proxy przyjmującego dowolne URL-e od użytkownika. Przy dalszym rozszerzaniu dodawajcie źródła dziedzinowe i dokumentacje pierwotne, parser, limity, metadane pochodzenia i testy pokrycia.
 Dla tematów programistycznych preferujcie dokumentację pierwotną:
 - JavaScript i Web API: https://developer.mozilla.org/
 - Node.js: https://nodejs.org/docs/latest/api/
