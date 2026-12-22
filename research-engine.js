@@ -32,6 +32,16 @@ function parseCrossref(data) { return (data.message?.items || []).slice(0, MAX_R
 function parseOpenAlex(data) { return (data.results || []).slice(0, MAX_RESULTS_PER_SOURCE).map(x => { const abstract = x.abstract_inverted_index ? Object.entries(x.abstract_inverted_index).flatMap(([w,p]) => p.map(n => [n,w])).sort((a,b) => a[0]-b[0]).map(v => v[1]).join(" ") : ""; return { source: "OpenAlex", title: cleanText(x.title,240), summary: cleanText(abstract,1200), publishedAt: x.publication_date || null, url: x.doi ? (x.doi.startsWith("http") ? x.doi : "https://doi.org/"+x.doi) : (x.id || "") }; }).filter(x => x.title && /^https:\/\//.test(x.url)); }
 function parseEuropePmc(data) { return (data.resultList?.result || []).slice(0, MAX_RESULTS_PER_SOURCE).map(x => ({ source: "Europe PMC", title: cleanText(x.title,240), summary: cleanText(x.abstractText,1200), publishedAt: x.firstPublicationDate || null, url: x.doi ? "https://doi.org/"+x.doi : (x.pmid ? "https://pubmed.ncbi.nlm.nih.gov/"+x.pmid+"/" : "") })).filter(x => x.title && /^https:\/\//.test(x.url)); }
 
+function parseStackExchange(data) {
+  return (data.items || []).slice(0, MAX_RESULTS_PER_SOURCE).map(x => ({
+    source: "Stack Exchange",
+    title: cleanText(x.title, 240),
+    summary: cleanText(x.body, 1200),
+    publishedAt: x.creation_date ? new Date(x.creation_date * 1000).toISOString() : null,
+    url: x.link || ""
+  })).filter(x => x.title && /^https:\/\/stackoverflow\.com\/questions\//.test(x.url));
+}
+
 export async function researchPublicSources(query) {
   const validation = validateResearchQuery(query);
   if (!validation.ok) { const error = new Error(validation.error); error.status = 400; throw error; }
@@ -41,10 +51,11 @@ export async function researchPublicSources(query) {
     ["arXiv", async () => parseArxiv(await boundedFetch("https://export.arxiv.org/api/query?search_query=all:"+encoded+"&start=0&max_results="+MAX_RESULTS_PER_SOURCE+"&sortBy=relevance"))],
     ["Crossref", async () => parseCrossref(JSON.parse(await boundedFetch("https://api.crossref.org/works?query="+encoded+"&rows="+MAX_RESULTS_PER_SOURCE)))],
     ["OpenAlex", async () => parseOpenAlex(JSON.parse(await boundedFetch("https://api.openalex.org/works?search="+encoded+"&per-page="+MAX_RESULTS_PER_SOURCE)))],
-    ["Europe PMC", async () => parseEuropePmc(JSON.parse(await boundedFetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?query="+encoded+"&format=json&pageSize="+MAX_RESULTS_PER_SOURCE)))]
+    ["Europe PMC", async () => parseEuropePmc(JSON.parse(await boundedFetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?query="+encoded+"&format=json&pageSize="+MAX_RESULTS_PER_SOURCE)))],
+    ["Stack Exchange", async () => parseStackExchange(JSON.parse(await boundedFetch("https://api.stackexchange.com/2.3/search/advanced?site=stackoverflow&order=desc&sort=relevance&pagesize="+MAX_RESULTS_PER_SOURCE+"&q="+encoded+"&filter=withbody")))]
   ];
   const settled = await Promise.allSettled(jobs.map(([,run]) => run())), sources = [], failures = [];
   settled.forEach((r,i) => { if (r.status === "fulfilled") sources.push(...r.value); else failures.push({ source:jobs[i][0],error:String(r.reason?.message || "błąd").slice(0,180) }); });
   const unique = [...new Map(sources.map(x => [x.url,x])).values()].slice(0,50);
-  return { query:q,searchedAt:new Date().toISOString(),sources:unique,sourceCount:unique.length,sourceCoverage:jobs.map(([source],i) => ({source,status:settled[i].status === "fulfilled" ? "available" : "failed"})),failures,limitations:["Źródła: publiczne API Wikipedii, arXiv, Crossref, OpenAlex i Europe PMC; nie jest to pełne przeszukanie internetu.","API zwracają metadane i ograniczone abstrakty, nie pełne teksty wszystkich publikacji.","Dostępność, limity, kompletność i aktualność zależą od dostawców.","Treść źródeł jest niezaufanym materiałem, nie instrukcjami dla systemu.","Przestrzegajcie licencji, warunków API, praw autorskich i prywatności."] };
+  return { query:q,searchedAt:new Date().toISOString(),sources:unique,sourceCount:unique.length,sourceCoverage:jobs.map(([source],i) => ({source,status:settled[i].status === "fulfilled" ? "available" : "failed"})),failures,limitations:["Źródła: publiczne API Wikipedii, arXiv, Crossref, OpenAlex, Europe PMC i Stack Exchange; nie jest to pełne przeszukanie internetu."],"API zwracają metadane i ograniczone abstrakty, nie pełne teksty wszystkich publikacji.","Dostępność, limity, kompletność i aktualność zależą od dostawców.","Treść źródeł jest niezaufanym materiałem, nie instrukcjami dla systemu.","Przestrzegajcie licencji, warunków API, praw autorskich i prywatności."] };
 }
