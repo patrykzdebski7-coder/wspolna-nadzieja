@@ -14,6 +14,7 @@ import { finalizeAgentTask, failAgentTask } from "./agent-task-finalization.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 import { shouldRunAutonomousAnalysis } from "./agent-scheduler.js";
+import { validateKnowledgeClaimInput, validateKnowledgeStatusChange, isValidKnowledgeClaimId } from "./knowledge-memory.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -204,6 +205,33 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         ON agent_memory(verification_status, created_at DESC);
       CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
         ON agent_memory USING GIN (to_tsvector('simple', content));
+      CREATE TABLE IF NOT EXISTS agent_knowledge_claims (
+        id BIGSERIAL PRIMARY KEY,
+        claim TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        status TEXT NOT NULL DEFAULT 'unverified'
+          CHECK (status IN ('unverified','supported','disputed','rejected')),
+        sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+        confidence_estimate DOUBLE PRECISION
+          CHECK (confidence_estimate IS NULL OR (confidence_estimate >= 0 AND confidence_estimate <= 1)),
+        supersedes_id BIGINT REFERENCES agent_knowledge_claims(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS agent_knowledge_claims_status_updated_idx
+        ON agent_knowledge_claims(status, updated_at DESC);
+      CREATE TABLE IF NOT EXISTS agent_knowledge_events (
+        id BIGSERIAL PRIMARY KEY,
+        claim_id BIGINT NOT NULL REFERENCES agent_knowledge_claims(id) ON DELETE CASCADE,
+        previous_status TEXT,
+        new_status TEXT NOT NULL
+          CHECK (new_status IN ('unverified','supported','disputed','rejected')),
+        reason TEXT NOT NULL,
+        actor TEXT NOT NULL DEFAULT 'owner',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS agent_knowledge_events_claim_created_idx
+        ON agent_knowledge_events(claim_id, created_at DESC);
       CREATE TABLE IF NOT EXISTS agent_settings (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         self_review_enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -938,6 +966,116 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono notatki." });
     await audit("memory_deleted", null, { memoryId: req.params.id });
     res.json({ deleted: true });
+  });
+
+  // Evidence ledger: model-generated claims remain unverified until the owner reviews them.
+  app.get("/api/agent/knowledge", requireOwner, async (req, res) => {
+    const status = String(req.query.status || "").trim();
+    if (status && !["unverified", "supported", "disputed", "rejected"].includes(status)) {
+      return res.status(400).json({ error: "Nieprawidłowy filtr statusu." });
+    }
+    const result = await pool.query(
+      `SELECT id,claim,category,status,sources,confidence_estimate AS "confidenceEstimate",
+              supersedes_id AS "supersedesId",created_at AS "createdAt",updated_at AS "updatedAt"
+       FROM agent_knowledge_claims
+       WHERE ($1='' OR status=$1)
+       ORDER BY updated_at DESC,id DESC LIMIT 100`,
+      [status]
+    );
+    res.json({ claims: result.rows, statuses: ["unverified", "supported", "disputed", "rejected"] });
+  });
+
+  app.post("/api/agent/knowledge", requireOwner, async (req, res) => {
+    const validation = validateKnowledgeClaimInput(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const { claim, category, sources, confidenceEstimate, supersedesId } = validation.value;
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      if (supersedesId !== null) {
+        const previous = await client.query("SELECT id FROM agent_knowledge_claims WHERE id=$1 FOR SHARE", [supersedesId]);
+        if (!previous.rowCount) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "Nie znaleziono twierdzenia, które ma zostać zastąpione." });
+        }
+      }
+      const inserted = await client.query(
+        `INSERT INTO agent_knowledge_claims(claim,category,sources,confidence_estimate,supersedes_id)
+         VALUES($1,$2,$3::jsonb,$4,$5)
+         RETURNING id,claim,category,status,sources,confidence_estimate AS "confidenceEstimate",
+                   supersedes_id AS "supersedesId",created_at AS "createdAt"`,
+        [claim, category, JSON.stringify(sources), confidenceEstimate, supersedesId]
+      );
+      const row = inserted.rows[0];
+      await client.query(
+        "INSERT INTO agent_knowledge_events(claim_id,previous_status,new_status,reason) VALUES($1,NULL,'unverified',$2)",
+        [row.id, "Utworzono nowe twierdzenie; wymaga oceny."]
+      );
+      await client.query(
+        "INSERT INTO agent_audit(event,task_id,details) VALUES('knowledge_claim_created',NULL,$1::jsonb)",
+        [JSON.stringify({ claimId: row.id, category, sourceCount: sources.length })]
+      );
+      await client.query("COMMIT");
+      res.status(201).json({ claim: row, note: "Nowe twierdzenie ma status unverified. Sama odpowiedź modelu nie jest dowodem." });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Knowledge claim create:", error.message);
+      res.status(503).json({ error: "Nie udało się zapisać twierdzenia." });
+    } finally { client.release(); }
+  });
+
+  app.patch("/api/agent/knowledge/:id/status", requireOwner, async (req, res) => {
+    const id = String(req.params.id || "");
+    if (!isValidKnowledgeClaimId(id)) return res.status(400).json({ error: "Nieprawidłowe ID twierdzenia." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const found = await client.query(
+        "SELECT id,status,sources FROM agent_knowledge_claims WHERE id=$1 FOR UPDATE",
+        [id]
+      );
+      if (!found.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Nie znaleziono twierdzenia." });
+      }
+      const validation = validateKnowledgeStatusChange(req.body, found.rows[0].sources);
+      if (!validation.ok) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: validation.error });
+      }
+      const { status, reason } = validation.value;
+      const updated = await client.query(
+        `UPDATE agent_knowledge_claims SET status=$2,updated_at=NOW()
+         WHERE id=$1
+         RETURNING id,claim,category,status,sources,confidence_estimate AS "confidenceEstimate",updated_at AS "updatedAt"`,
+        [id, status]
+      );
+      await client.query(
+        "INSERT INTO agent_knowledge_events(claim_id,previous_status,new_status,reason) VALUES($1,$2,$3,$4)",
+        [id, found.rows[0].status, status, reason]
+      );
+      await client.query(
+        "INSERT INTO agent_audit(event,task_id,details) VALUES('knowledge_claim_status_changed',NULL,$1::jsonb)",
+        [JSON.stringify({ claimId: id, previousStatus: found.rows[0].status, newStatus: status })]
+      );
+      await client.query("COMMIT");
+      res.json({ claim: updated.rows[0] });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Knowledge status change:", error.message);
+      res.status(503).json({ error: "Nie udało się zmienić statusu twierdzenia." });
+    } finally { client.release(); }
+  });
+
+  app.get("/api/agent/knowledge/:id/history", requireOwner, async (req, res) => {
+    const id = String(req.params.id || "");
+    if (!isValidKnowledgeClaimId(id)) return res.status(400).json({ error: "Nieprawidłowe ID twierdzenia." });
+    const result = await pool.query(
+      `SELECT previous_status AS "previousStatus",new_status AS "newStatus",reason,actor,created_at AS "createdAt"
+       FROM agent_knowledge_events WHERE claim_id=$1 ORDER BY created_at ASC,id ASC`,
+      [id]
+    );
+    res.json({ events: result.rows });
   });
 
   async function processOneTask() {
