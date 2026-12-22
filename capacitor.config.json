@@ -1,0 +1,15 @@
+{
+  "appId": "pl.wspolnanadzieja.app",
+  "appName": "Wspólna Nadzieja",
+  "webDir": "public",
+  "server": {
+    "url": "https://wspolna-nadzieja.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "wspolna-nadzieja.onrender.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
