@@ -13,6 +13,33 @@
     if(!response.ok) throw new Error(data.error || "Błąd serwera "+response.status);
     return data;
   }
+
+  const businessReportKey="wn_business_reports_v1";
+  let currentBusinessReport="";
+  function getBusinessReports(){try{const x=JSON.parse(localStorage.getItem(businessReportKey)||"[]");return Array.isArray(x)?x.slice(0,30):[];}catch{return [];}}
+  function refreshBusinessReportHistory(selected){
+    const select=$("businessReportHistory");if(!select)return;const reports=getBusinessReports();select.replaceChildren();
+    if(!reports.length){const option=document.createElement("option");option.value="";option.textContent="Brak raportów";select.append(option);return;}
+    reports.forEach((report,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=report.date+" — "+report.title;select.append(option);});
+    if(selected!==undefined)select.value=String(selected);
+  }
+  function showBusinessReport(report){
+    currentBusinessReport=report?.text||"";
+    const preview=$("businessReportPreview");if(preview)preview.textContent=currentBusinessReport||"Raport pojawi się po pierwszej analizie.";
+    ["downloadBusinessReport","copyBusinessReport"].forEach(id=>{const button=$(id);if(button)button.disabled=!currentBusinessReport;});
+  }
+  function saveBusinessReport(report){
+    try{localStorage.setItem(businessReportKey,JSON.stringify([report,...getBusinessReports()].slice(0,30)));}catch{}
+    refreshBusinessReportHistory(0);showBusinessReport(report);
+  }
+  function downloadBusinessReport(){
+    if(!currentBusinessReport)return;
+    const blob=new Blob([currentBusinessReport],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);const link=document.createElement("a");
+    link.href=url;link.download="sprawozdanie-przedsiebiorca-"+new Date().toISOString().slice(0,10)+".txt";
+    document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  }
+
   async function runBusiness() {
     const button=$("runBusiness"); if(button.disabled) return;
     button.disabled=true; setOutput("businessOutput","Analizuję możliwości i przygotowuję plan…");
@@ -114,6 +141,10 @@
   $("openFreeSearch")?.addEventListener("click",openFreeSearch);
   $("analyzeFreeItems")?.addEventListener("click",analyzeFreeItems);
 
+  refreshBusinessReportHistory();
+  $("businessReportHistory")?.addEventListener("change",()=>{const report=getBusinessReports()[Number($("businessReportHistory").value)];if(report)showBusinessReport(report);});
+  $("downloadBusinessReport")?.addEventListener("click",downloadBusinessReport);
+  $("copyBusinessReport")?.addEventListener("click",async()=>{if(!currentBusinessReport)return;try{await navigator.clipboard.writeText(currentBusinessReport);setOutput("businessOutput","Raport skopiowany.");}catch{setOutput("businessOutput","Nie udało się skopiować raportu. Pobierz plik TXT.");}});
   $("runBusiness")?.addEventListener("click",runBusiness);
   $("draftClientMessage")?.addEventListener("click",draftMessage);
   $("copyClientDraft")?.addEventListener("click",async()=>{
