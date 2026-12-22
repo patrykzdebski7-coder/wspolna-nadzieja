@@ -152,6 +152,6 @@ test("advisor prompt accurately describes independently configurable model provi
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
   assert.match(server, /Domyślnie możesz korzystać z tego samego dostawcy i modelu co Mózg/);
   assert.match(server, /jawnie skonfigurować dla Doradcy innego dostawcę lub model/);
-  assert.match(server, /Nie zakładaj, który model jest aktywny/);
+  assert.match(server, /Nie zakładaj, który dostawca ani model jest aktywny/);
   assert.doesNotMatch(server, /na tym samym modelu bazowym Groq co Mózg/);
 });
