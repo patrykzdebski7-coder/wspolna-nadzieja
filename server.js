@@ -4,6 +4,7 @@ import { registerAgent } from "./agent.js";
 import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "./ai-agent-knowledge.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { limitGroqMessages } from "./groq-prompt-budget.js";
+import { getGroqRetryDelayMs } from "./groq-rate-limit.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
@@ -222,12 +223,7 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {})
 
     if (response.status === 429 && attempt === 0) {
       const message = String(data.error?.message || "");
-      const retryHeader = Number(response.headers.get("retry-after"));
-      const retryMessage = message.match(/try again in ([\d.]+)s/i);
-      const retrySeconds = Number.isFinite(retryHeader) && retryHeader > 0
-        ? retryHeader
-        : retryMessage ? Number(retryMessage[1]) : 5;
-      const waitMs = Math.min(30000, Math.max(1000, Math.ceil(retrySeconds * 1000)));
+      const waitMs = getGroqRetryDelayMs(response.headers, message);
       console.warn(`Groq limit 429; ponawiam żądanie po ${waitMs} ms.`);
       await new Promise(resolve => setTimeout(resolve, waitMs));
       continue;
