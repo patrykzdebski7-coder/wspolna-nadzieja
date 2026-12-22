@@ -2,12 +2,14 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 let child, baseUrl;
 async function freePort(){const s=net.createServer();await new Promise((r,j)=>s.once("error",j).listen(0,"127.0.0.1",r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 before(async()=>{const port=await freePort();baseUrl=`http://127.0.0.1:${port}`;child=spawn(process.execPath,["server.js"],{cwd:process.cwd(),env:{...process.env,PORT:String(port),GROQ_API_KEY:"test-key-not-real",GROQ_MODEL:"llama-3.3-70b-versatile",DATABASE_URL:""},stdio:["ignore","pipe","pipe"]});let logs="";child.stdout.on("data",x=>logs+=x);child.stderr.on("data",x=>logs+=x);const until=Date.now()+12000;while(Date.now()<until){if(child.exitCode!==null)throw Error("Serwer nie wystartował: "+logs);try{const r=await fetch(baseUrl+"/health");if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,150));}child.kill("SIGTERM");throw Error("Timeout startu serwera: "+logs);});
 after(async()=>{if(child&&child.exitCode===null){child.kill("SIGTERM");await new Promise(r=>{const t=setTimeout(r,3000);child.once("exit",()=>{clearTimeout(t);r();});});}});
-test("składnia backendu i frontendów",()=>{for(const f of ["server.js","public/app.js","public/entrepreneur.js","public/avatar-voice.js","public/innovation.js","public/agent-ui.js","public/ai-hub.js","public/memory-projects.js","public/intro.js","public/pwa.js","public/sw.js"]){const x=spawnSync(process.execPath,["--check",f],{encoding:"utf8"});assert.equal(x.status,0,f+": "+x.stderr);}});
+test("składnia backendu i frontendów",()=>{for(const f of ["server.js","public/app.js","public/entrepreneur.js","public/avatar-voice.js","public/innovation.js","public/agent-ui.js","public/ai-hub.js","public/memory-projects.js","public/intro.js","public/pwa.js","scripts/configure-android-permissions.js","public/sw.js"]){const x=spawnSync(process.execPath,["--check",f],{encoding:"utf8"});assert.equal(x.status,0,f+": "+x.stderr);}});
 test("health używa nowego modelu i nie ujawnia klucza",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.status,200);const d=await r.json();assert.equal(d.status,"online");assert.equal(d.model,"openai/gpt-oss-20b");assert.equal(d.apiKeyConfigured,true);assert.equal(d.databaseConfigured,false);assert.equal(JSON.stringify(d).includes("test-key-not-real"),false);});
 test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUrl+"/");assert.equal(r.status,200);const h=await r.text();for(const a of ["/app.js","/entrepreneur.js","/agent-ui.js","/avatar-voice.js","/ai-hub.js","/pwa.js","/styles.css","/magic-theme.css","/intro.js","/intro.css","/overhaul.css","/manifest.webmanifest"]){assert.ok(h.includes(a));assert.equal((await fetch(baseUrl+a)).status,200,a);}assert.equal((await fetch(baseUrl+"/sw.js")).status,200,"/sw.js");});
 test("brak bazy jest jawnie raportowany",async()=>{const r=await fetch(baseUrl+"/api/conversations/test-id");assert.equal(r.status,200);assert.deepEqual(await r.json(),{history:[],database:false});});
@@ -155,4 +157,26 @@ test("Android APK build declares microphone and audio permissions", () => {
   assert.ok(script.includes("android.permission.RECORD_AUDIO"));
   assert.ok(script.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
   assert.ok(workflow.includes("node scripts/configure-android-permissions.js"));
+});
+
+test("skrypt Android dodaje wymagane uprawnienia idempotentnie", () => {
+  const temp = mkdtempSync(join(tmpdir(), "wn-android-manifest-"));
+  const manifestPath = join(temp, "android", "app", "src", "main", "AndroidManifest.xml");
+  mkdirSync(join(temp, "android", "app", "src", "main"), { recursive: true });
+  writeFileSync(manifestPath, '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>');
+  const scriptPath = resolve("scripts/configure-android-permissions.js");
+  try {
+    const first = spawnSync(process.execPath, [scriptPath], { cwd: temp, encoding: "utf8" });
+    assert.equal(first.status, 0, first.stderr);
+    const once = readFileSync(manifestPath, "utf8");
+    assert.equal((once.match(/android.permission.RECORD_AUDIO/g) || []).length, 1);
+    assert.equal((once.match(/android.permission.MODIFY_AUDIO_SETTINGS/g) || []).length, 1);
+    const second = spawnSync(process.execPath, [scriptPath], { cwd: temp, encoding: "utf8" });
+    assert.equal(second.status, 0, second.stderr);
+    const twice = readFileSync(manifestPath, "utf8");
+    assert.equal((twice.match(/android.permission.RECORD_AUDIO/g) || []).length, 1);
+    assert.equal((twice.match(/android.permission.MODIFY_AUDIO_SETTINGS/g) || []).length, 1);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
