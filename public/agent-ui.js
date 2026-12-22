@@ -56,12 +56,9 @@
       }
     } catch(error) { statusBox.textContent=error.message; }
   }
-  tab.addEventListener("click",()=> {
-    document.querySelectorAll("main > section").forEach(section=>{section.hidden=section!==panel;});
-    panel.hidden=false;
-    document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button===tab));
-    refresh();
-  });
+  // Nawigacją i widocznością paneli zarządza public/app.js. Ten moduł
+  // odświeża dane po wejściu do zakładki, nie ukrywając pozostałych sekcji.
+  tab.addEventListener("click", refresh);
   document.querySelector("#saveAgentToken").addEventListener("click",()=>{localStorage.setItem(TOKEN_KEY,token());refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
