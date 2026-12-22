@@ -1463,7 +1463,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.post("/api/agent/scheduled-learning", async (req, res) => {
     const scheduleToken = String(process.env.AGENT_SCHEDULE_TOKEN || "").trim();
     const authorization = String(req.get("authorization") || "");
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     const supplied = match ? match[1].trim() : "";
     if (!scheduleToken) return res.status(503).json({ error: "Brak konfiguracji AGENT_SCHEDULE_TOKEN." });
     if (!safeEqual(supplied, scheduleToken)) return res.status(401).json({ error: "Nieprawidłowy token harmonogramu." });
