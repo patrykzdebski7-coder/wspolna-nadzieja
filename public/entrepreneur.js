@@ -63,18 +63,18 @@
     const category=$("freeItemType").value;
     const area=$("freeSearchArea").value.trim()||"Polska i cały świat";
     const terms = {
-      "małe AGD i elektronika":"electronics appliances",
-      "narzędzia i sprzęt warsztatowy":"tools workshop equipment",
-      "meble i wyposażenie domu":"furniture home",
-      "rowery i sprzęt sportowy":"bicycles sports equipment",
+      "małe AGD i elektronika":"electronics appliances small household electrical",
+      "narzędzia i sprzęt warsztatowy":"tools workshop equipment hand tools",
+      "meble i wyposażenie domu":"furniture home household",
+      "rowery i sprzęt sportowy":"bicycles bikes sports equipment",
       "książki, gry i zabawki":"books games toys",
       "materiały budowlane i pozostałości po remontach":"building materials renovation leftovers",
       "dowolne przedmioty o wysokim popycie":"free stuff giveaway household goods"
     };
-    const globalTerm=terms[category]||category;
-    const q='("oddam za darmo" OR "za darmo" OR "free stuff" OR "free to collect" OR "zu verschenken" OR "à donner" OR "regalo" OR "gratis") '+category+' '+globalTerm+' '+area;
-    const url="https://www.google.com/search?q="+encodeURIComponent(q);
-    window.open(url,"_blank","noopener");
+    const giveaway='"oddam za darmo" OR "oddam" OR "za darmo" OR "free stuff" OR "free to collect" OR "free pickup" OR "zu verschenken" OR "kostenlos abzugeben" OR "à donner" OR "don gratuit" OR "regalo" OR "gratis" OR "se regala" OR "grátis" OR "doação"';
+    const portals='site:olx.pl OR site:kleinanzeigen.de OR site:leboncoin.fr OR site:subito.it OR site:wallapop.com OR site:marktplaats.nl OR site:gumtree.com OR site:craigslist.org OR site:freecycle.org OR site:trashnothing.com OR site:facebook.com/marketplace';
+    const q='('+giveaway+') ('+category+' OR '+(terms[category]||category)+') ('+portals+') '+area;
+    window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");
   }
   async function analyzeFreeItems() {
     const listings=$("freeListings").value.trim();
@@ -84,7 +84,7 @@
     button.disabled=true;setOutput("freeFinderOutput","Porównuję potencjalną cenę odsprzedaży, koszty, popyt i ryzyko…");
     try {
       const data=await post("/api/entrepreneur",{
-        goal:"Jesteś Łowcą Okazji. Oceń podane ogłoszenia rzeczy oddawanych za darmo. Dla każdej rzeczy oszacuj realistyczny przedział ceny odsprzedaży, ale jasno zaznacz, że to hipoteza jeśli nie ma dowodów z zakończonych transakcji. Oceń popyt, łatwość transportu, czas czyszczenia/naprawy, kompletność, ryzyko ukrytych wad i oszustwa. Policz potencjalny zysk po kosztach transportu, części i opakowania, jeśli dane są dostępne. Ułóż ranking od najlepszej okazji. Odrzuć rzeczy niebezpieczne, potencjalnie kradzione, wadliwe elektrycznie lub wymagające drogich napraw. Podaj pytania do właściciela przed odbiorem i gotową, grzeczną wiadomość z pytaniem o odbiór. Na końcu wybierz maksymalnie 3 najlepsze okazje albo napisz uczciwie, że żadna się nie opłaca. Nie zmyślaj aktualnych cen ani popytu.",
+        goal:"Działasz jak profesjonalny analityk rynku rzeczy używanych i audytor ryzyka. Przeanalizuj każde ogłoszenie osobno, nie dopowiadaj brakujących faktów. Dla każdej pozycji podaj: identyfikację i kompletność; stan potwierdzony vs nieznany; sygnały oszustwa i ryzyko prawne; realny popyt (tylko jeśli są dane); orientacyjną cenę odsprzedaży jako przedział i poziom pewności; koszty odbioru/paliwa/wysyłki/czyszczenia/naprawy/opakowania/prowizji; szacowany zysk netto i czas zamrożenia pieniędzy, jeśli można to policzyć. Nie traktuj ceny ofertowej jako ceny transakcyjnej. Gdy brak danych, podaj wzór i poproś o brakujące informacje zamiast wymyślać kwoty. Przyznaj ocenę 0–100 według: marża 25 pkt, popyt i szybkość sprzedaży 20, stan/kompletność 15, łatwość logistyki 15, wiarygodność ogłoszenia 15, ryzyko i nakład pracy 10 (odejmuj punkty za ryzyko). Odrzuć podejrzane, niebezpieczne, kradzione, wycofane z rynku, wadliwe elektrycznie lub nieopłacalne przedmioty. Wskaż maksymalnie 3 najlepsze okazje i uzasadnij także, dlaczego pozostałe odpadają. Dodaj krótką listę pytań do właściciela i szkic wiadomości bez wysyłania. Wynik rozdziel na fakty, założenia i rzeczy do sprawdzenia. Nie gwarantuj zysku i nie zmyślaj aktualnych cen, dostępności ani popytu.",
         mode:"free-resale-opportunity",location:$("freeSearchArea").value,skills:$("bizSkills").value,budget:$("bizBudget").value,availableTime:$("bizTime").value,
         userData:"Kategoria: "+category+"\nOgłoszenia do oceny:\n"+listings
       });
