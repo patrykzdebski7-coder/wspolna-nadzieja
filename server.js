@@ -601,7 +601,24 @@ app.post("/api/debate", async (req, res) => {
     const result = await runStructuredDebate({
       topic,
       context: repositoryContext,
-      ask: (messages) => askGroq(messages, { maxTokens: 400, maxInputChars: 4000 }),
+      ask: async (messages, options = {}) => {
+        // Każdy etap debaty używa konfiguracji dostawcy przypisanej do swojej roli.
+        // Moderator korzysta z konfiguracji Doradcy, ale zachowuje własny prompt.
+        const providerRole = options.role === "moderator" ? "advisor" : options.role;
+        const preferredProvider = String(process.env[`AI_MODEL_${String(providerRole).toUpperCase()}_PROVIDER`] || "").trim().toLowerCase();
+        const selectedProvider = preferredProvider ? resolveRoleProvider(providerRole) : null;
+        if (selectedProvider && selectedProvider.name !== "groq") {
+          const routed = await chatModelRouter.ask({
+            role: providerRole,
+            messages,
+            maxTokens: 400,
+            maxInputChars: 4000,
+            temperature: 0.2
+          });
+          return routed.content;
+        }
+        return askGroq(messages, { maxTokens: 400, maxInputChars: 4000 });
+      },
       prompts: {
         brain: AGENT_SYSTEM_PROMPTS.brain,
         advisor: AGENT_SYSTEM_PROMPTS.advisor,
