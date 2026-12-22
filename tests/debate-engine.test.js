@@ -16,6 +16,7 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   const calls = [];
   const result = await runStructuredDebate({
     topic: "Czy aplikacja powinna pozwalać agentom AI samodzielnie proponować zmiany kodu?",
+    context: "REPO_CONTEXT_MARKER",
     prompts: { brain: "SYSTEM MÓZGU", advisor: "SYSTEM DORADCY", moderator: "SYSTEM MODERATORA" },
     ask: async messages => {
       calls.push(messages);
@@ -34,6 +35,9 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   assert.deepEqual(result.turns.map(turn => turn.role), [
     "brain", "advisor", "brain", "advisor", "moderator"
   ]);
+  assert.match(calls[0][1].content, /REPO_CONTEXT_MARKER/);
+  assert.ok(calls[0][1].content.endsWith("Czy aplikacja powinna pozwalać agentom AI samodzielnie proponować zmiany kodu?"));
+  assert.ok(calls[1][1].content.endsWith("Czy aplikacja powinna pozwalać agentom AI samodzielnie proponować zmiany kodu?"));
   assert.match(calls[0][0].content, /SYSTEM MÓZGU/);
   assert.match(calls[1][0].content, /SYSTEM DORADCY/);
   assert.match(calls[4][0].content, /SYSTEM MODERATORA/);

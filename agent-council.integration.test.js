@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import { registerAgent } from "./agent.js";
 
-test("council endpoint authenticates owner and persists the five module messages", async t => {
+test("council endpoint authenticates owner and persists council plus reciprocal learning messages", async t => {
   const previousToken = process.env.OWNER_ACCESS_TOKEN;
   process.env.OWNER_ACCESS_TOKEN = "test-owner-token";
   t.after(() => {
@@ -57,13 +57,14 @@ test("council endpoint authenticates owner and persists the five module messages
   });
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(modelCalls, 5);
-  assert.deepEqual(modelOptions, Array(5).fill({ maxTokens: 450 }));
-  assert.equal(result.turns.length, 5);
+  assert.equal(modelCalls, 7);
+  assert.equal(modelOptions.length, 7);
+  assert.deepEqual(modelOptions.slice(5), Array(2).fill({ maxTokens: 200, maxInputChars: 4200 }));
+  assert.equal(result.turns.length, 7);
   assert.equal(result.roles.length, 4);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 7);
+  assert.equal(messages.length, 9);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));

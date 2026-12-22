@@ -142,7 +142,15 @@
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer });
-      chat.database = data.database === true; saveChats();
+      chat.database = data.database === true;
+      saveChats();
+      if (!chat.database) {
+        const warning = document.createElement("p");
+        warning.className = "foot";
+        warning.setAttribute("role", "status");
+        warning.textContent = "Uwaga: odpowiedź została zachowana lokalnie na tym urządzeniu, ale zapis trwałej historii na serwerze nie został potwierdzony. Sprawdź połączenie z bazą danych, zanim zmienisz urządzenie lub wyczyścisz dane aplikacji.";
+        output.append(warning);
+      }
     } catch (error) {
       const index = chat.history.indexOf(userItem); if (index !== -1) chat.history.splice(index, 1);
       message.value = text;

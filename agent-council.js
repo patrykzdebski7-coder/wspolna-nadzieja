@@ -42,6 +42,11 @@ function userMessage(label, sections) {
   return label + "\n\n" + sections.filter(Boolean).join("\n\n");
 }
 
+function learningExcerpt(value, maxChars = 1100) {
+  const text = String(value || "").trim();
+  return text.length > maxChars ? text.slice(0, maxChars) + "\n[fragment skrócony dla oszczędności tokenów]" : text;
+}
+
 export async function runCognitiveCouncil({ ask, topic, context = "", memory = [], onTurn, correlationId = null }) {
   if (typeof ask !== "function") throw new TypeError("Brak funkcji modelu AI.");
   const memoryText = Array.isArray(memory) && memory.length
@@ -75,7 +80,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "advisor", stage: "independent_review", content: advisor });
   await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" });
 
-  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\\n" + brain, "RECENZJA DORADCY:\\n" + advisor]), stage: "feasibility_request" });
+  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor]), stage: "feasibility_request" });
 
   const engineer = await ask([
     { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
@@ -131,11 +136,43 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "brain", stage: "synthesis", content: synthesis });
   await emit({ sender: "brain", recipient: "system", messageType: "status_update", topic, content: synthesis, stage: "synthesis" });
 
+  // Wzajemne uczenie: każdy agent osobno opisuje, co zmienił w swoim rozumowaniu
+  // i czego powinien się douczyć. To zapis wiedzy kontekstowej, nie trening wag.
+  const brainLearning = await ask([
+    { role: "system", content: COUNCIL_ROLES.brain + "\nJesteś na etapie refleksji po debacie. Ucz się na krytyce Doradcy i Sceptyka. Nie powtarzaj podsumowania. Wskaż maksymalnie 3 konkretne korekty własnego stanowiska, czego się nauczyłeś, co nadal jest niepewne i jedno precyzyjne pytanie do dalszego researchu. Nie przedstawiaj hipotez jako faktów." },
+    { role: "user", content: userMessage("MATERIAŁ DO NAUKI MÓZGU:", [
+      "Twoja pierwsza analiza:\n" + learningExcerpt(brain),
+      "Niezależna recenzja Doradcy:\n" + learningExcerpt(advisor),
+      "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
+      "Końcowa synteza:\n" + learningExcerpt(synthesis)
+    ]) }
+  ], { maxTokens: 200, maxInputChars: 4200 });
+  turns.push({ role: "brain", stage: "mutual_learning", content: brainLearning });
+  await emit({ sender: "brain", recipient: "advisor", messageType: "status_update", topic, content: brainLearning, stage: "mutual_learning" });
+
+  const advisorLearning = await ask([
+    { role: "system", content: COUNCIL_ROLES.advisor + "\nJesteś na etapie wzajemnej nauki. Nie broń automatycznie swojej poprzedniej oceny. Wskaż maksymalnie 3 rzeczy, które zaktualizowałeś po analizie i syntezie Mózgu, co Mózg trafnie zauważył, co nadal kwestionujesz i jedno precyzyjne pytanie do dalszego researchu. Zachowaj niezależność i oddziel fakty od hipotez." },
+    { role: "user", content: userMessage("MATERIAŁ DO NAUKI DORADCY:", [
+      "Twoja niezależna recenzja:\n" + learningExcerpt(advisor),
+      "Pierwsza analiza Mózgu:\n" + learningExcerpt(brain),
+      "Odpowiedź końcowa Mózgu:\n" + learningExcerpt(synthesis),
+      "Audyt Sceptyka:\n" + learningExcerpt(skeptic)
+    ]) }
+  ], { maxTokens: 200, maxInputChars: 4200 });
+  turns.push({ role: "advisor", stage: "mutual_learning", content: advisorLearning });
+  await emit({ sender: "advisor", recipient: "brain", messageType: "status_update", topic, content: advisorLearning, stage: "mutual_learning" });
+
+  const learningExchange = [
+    { agent: "brain", learned: brainLearning },
+    { agent: "advisor", learned: advisorLearning }
+  ];
+
   return {
     topic,
     correlationId,
     turns,
     summary: synthesis,
+    learningExchange,
     roles: ["brain", "advisor", "engineer", "skeptic"],
     modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; obecnie korzystają z tego samego modelu bazowego, więc nie są niezależnymi modelami.",
     execution: "Analiza tekstowa. Nie uruchomiono kodu, testów ani działań zewnętrznych."

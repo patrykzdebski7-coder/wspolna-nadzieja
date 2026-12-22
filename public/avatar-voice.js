@@ -18,20 +18,63 @@ function renderAvatarHistory(){out.textContent=avatarHistory.length?avatarHistor
 async function restoreAvatarConversation(){try{const response=await fetch("/api/conversations/"+encodeURIComponent(avatarConversationId));const data=await response.json().catch(()=>({}));if(response.ok&&data.database&&Array.isArray(data.history)&&data.history.length>avatarHistory.length){avatarHistory=data.history;saveAvatarHistory();}renderAvatarHistory();}catch(error){console.warn("Przywracanie historii awatara:",error.message);renderAvatarHistory();}}
 function status(value){state.textContent=value;}
 function setVisual(mode){stage.classList.toggle("listening",mode==="listening");stage.classList.toggle("speaking",mode==="speaking");}
+const VOICE_PROFILE_KEY="wn_voice_profiles_v1";
+const VOICE_PROFILES={
+ pupun:{rate:.95,pitch:1.08,label:"Pupun"},
+ brain:{rate:.98,pitch:.96,label:"Mózg"},
+ advisor:{rate:.91,pitch:.91,label:"Doradca"}
+};
+function readVoiceSettings(){
+ try{const saved=JSON.parse(localStorage.getItem(VOICE_PROFILE_KEY)||"{}");return saved&&typeof saved==="object"?saved:{};}
+ catch{return {};}
+}
+let voiceSettings=readVoiceSettings();
+function saveVoiceSettings(){
+ try{localStorage.setItem(VOICE_PROFILE_KEY,JSON.stringify(voiceSettings));}
+ catch(error){console.warn("Nie udało się zapisać profilu głosu:",error);}
+}
+function activeVoiceProfile(){
+ const select=$("#avatarVoiceProfile"),key=select?.value||"pupun";
+ return VOICE_PROFILES[key]?key:"pupun";
+}
+function applyVoiceProfile(){
+ const key=activeVoiceProfile(),profile=VOICE_PROFILES[key],saved=voiceSettings[key]||{};
+ const rate=$("#avatarRate");
+ if(rate)rate.value=String(saved.rate??profile.rate);
+}
 function chooseVoice(){
  const select=$("#avatarVoice"),voices=window.speechSynthesis?.getVoices?.()||[];
- if(!select)return;const old=select.value;select.replaceChildren(new Option("Automatyczny polski głos",""));
+ if(!select)return;const old=select.value||voiceSettings.selectedVoice||"";
+ select.replaceChildren(new Option("Automatyczny polski głos",""));
  voices.forEach((v,i)=>select.add(new Option(v.name+" ("+v.lang+")",String(i))));
- if(old)select.value=old;
+ if(old&&Array.from(select.options).some(option=>option.value===old))select.value=old;
 }
+const profileSelect=$("#avatarVoiceProfile"),voiceSelect=$("#avatarVoice"),rateControl=$("#avatarRate");
+if(profileSelect){
+ const savedProfile=voiceSettings.activeProfile;
+ if(savedProfile&&VOICE_PROFILES[savedProfile])profileSelect.value=savedProfile;
+ profileSelect.addEventListener("change",()=>{voiceSettings.activeProfile=activeVoiceProfile();saveVoiceSettings();applyVoiceProfile();});
+}
+if(rateControl)rateControl.addEventListener("change",()=>{
+ const key=activeVoiceProfile(),profile=VOICE_PROFILES[key];
+ voiceSettings[key]={...(voiceSettings[key]||{}),rate:Number(rateControl.value),pitch:voiceSettings[key]?.pitch??profile.pitch};
+ saveVoiceSettings();
+});
+if(voiceSelect)voiceSelect.addEventListener("change",()=>{
+ voiceSettings.selectedVoice=voiceSelect.value;saveVoiceSettings();
+});
+applyVoiceProfile();
 if(window.speechSynthesis){chooseVoice();speechSynthesis.onvoiceschanged=chooseVoice;}
 function speak(text){
  if(!window.speechSynthesis){status("Odpowiedź tekstowa gotowa — synteza mowy niedostępna.");return;}
  speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text).slice(0,3500));
  const voices=speechSynthesis.getVoices(),idx=$("#avatarVoice")?.value||"";
+ const key=activeVoiceProfile(),profile=VOICE_PROFILES[key],saved=voiceSettings[key]||{};
  utterance.voice=idx!==""?voices[Number(idx)]:voices.find(v=>/^pl([-_]|$)/i.test(v.lang))||null;
- utterance.lang=utterance.voice?.lang||"pl-PL";utterance.rate=Number($("#avatarRate")?.value||.95);
- utterance.onstart=()=>{setVisual("speaking");status("Pupun mówi…");};
+ utterance.lang=utterance.voice?.lang||"pl-PL";
+ utterance.rate=Number($("#avatarRate")?.value||saved.rate||profile.rate);
+ utterance.pitch=Number(saved.pitch??profile.pitch);
+ utterance.onstart=()=>{setVisual("speaking");status(VOICE_PROFILES[key].label+" mówi…");};
  utterance.onend=()=>{setVisual("");status("Gotowa do rozmowy");};
  utterance.onerror=()=>{setVisual("");status("Nie udało się odtworzyć głosu. Odpowiedź pozostaje widoczna.");};
  speechSynthesis.speak(utterance);

@@ -19,29 +19,32 @@ test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów"
       { category: "council", content: "Wniosek C", created_at: "2026-12-22T12:00:00.000Z" },
       { category: "autonomous_analysis", content: "Wniosek D", created_at: "2026-12-22T13:00:00.000Z" },
       { category: "autonomous_innovation", content: "Wynalazek E", created_at: "2026-12-22T14:00:00.000Z" },
-      { category: "autonomous_business", content: "Pomysł F", created_at: "2026-12-22T15:00:00.000Z" }
+      { category: "autonomous_business", content: "Pomysł F", created_at: "2026-12-22T15:00:00.000Z" },
+      { category: "research", content: "Źródło G", created_at: "2026-12-22T16:00:00.000Z" }
     ] };
   } };
   const notes = await loadProjectMemory(pool, true);
-  assert.match(sql, /category IN \('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business'\)/);
-  assert.match(sql, /LIMIT 12/);
+  assert.match(sql, /category IN \('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business', 'research'\)/);
+  assert.match(sql, /LIMIT \$1/);
   assert.deepEqual(notes, [
     "[learning · 2026-12-22T10:00:00.000Z] Wniosek A",
     "[self_review · 2026-12-22T11:00:00.000Z] Wniosek B",
     "[council · 2026-12-22T12:00:00.000Z] Wniosek C",
     "[autonomous_analysis · 2026-12-22T13:00:00.000Z] Wniosek D",
     "[autonomous_innovation · 2026-12-22T14:00:00.000Z] Wynalazek E",
-    "[autonomous_business · 2026-12-22T15:00:00.000Z] Pomysł F"
+    "[autonomous_business · 2026-12-22T15:00:00.000Z] Pomysł F",
+    "[research · 2026-12-22T16:00:00.000Z] Źródło G"
   ]);
 });
 
-test("ogranicza łączną długość notatek do 7000 znaków", async () => {
+test("ogranicza łączną długość notatek do budżetu 12000 znaków", async () => {
   const pool = { query: async () => ({ rows: [
     { category: "learning", content: "x".repeat(8000) },
     { category: "self_review", content: "drugi wpis" }
   ] }) };
   const notes = await loadProjectMemory(pool, true);
-  assert.equal(notes.join("").length, 7000);
+  assert.ok(notes.join("").length <= 12000);
+  assert.match(notes[0], /x{100}/);
 });
 
 test("brak tabeli pamięci nie przerywa rozmowy", async () => {

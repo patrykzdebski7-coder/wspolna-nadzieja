@@ -6,6 +6,10 @@ import { researchPublicSources, validateResearchQuery } from "./research-engine.
 import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 import { applyRepairOperations, selectRepairPaths, validateRepairOperations } from "./self-repair.js";
 import { resolveRepositoryRef } from "./repository-ref.js";
+import { buildRepositoryContext } from "./repository-intelligence.js";
+import { loadProjectMemoryRows } from "./project-memory.js";
+import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
+import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -165,6 +169,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         content TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
+        ON agent_memory USING GIN (to_tsvector('simple', content));
       CREATE TABLE IF NOT EXISTS agent_settings (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         self_review_enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -487,12 +493,18 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const validation = validateCouncilInput(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     try {
-      const memoryResult = await pool.query(
-        "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
+      const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
+      const memoryResult = await loadProjectMemoryRows(
+        pool,
+        validation.value.topic + " " + validation.value.context,
+        12
       );
       const correlationId = crypto.randomUUID();
       const result = await runCognitiveCouncil({
-        ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+        ask: (messages, options = {}) => askGroq(messages, {
+            maxTokens: options.maxTokens || 450,
+            maxInputChars: options.maxInputChars || 4000
+          }),
         correlationId,
         onTurn: async (message) => {
           await pool.query(
@@ -502,13 +514,27 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           );
         },
         topic: validation.value.topic,
-        context: validation.value.context,
-        memory: memoryResult.rows
+        context: [validation.value.context, repositoryKnowledge.context].filter(Boolean).join("\n\n"),
+        memory: memoryResult
       });
       await pool.query(
         "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
         [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
       );
+      for (const item of result.learningExchange || []) {
+        await pool.query(
+          "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+          [correlationId, JSON.stringify({
+            agent: item.agent,
+            topic: result.topic,
+            learned: String(item.learned || "").slice(0, 3500),
+            source: "reciprocal_council_learning",
+            correlationId,
+            createdAt: new Date().toISOString(),
+            verification: "reflection_only_pending_source_or_test"
+          }).slice(0, 5000)]
+        );
+      }
       await audit("cognitive_council_completed", null, {
         roles: result.roles, turns: result.turns.length, execution: "analysis_only"
       });
@@ -781,18 +807,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   }
 
   async function runSelfReview() {
-    const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
-    if (settings.rows[0]?.self_review_enabled !== true) return;
-    const last = await pool.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
-    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
-    const tasks = await pool.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
-    if (!tasks.rowCount) return;
-    const reflection = await askGroq([
-      { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP }, 
-      { role: "user", content: JSON.stringify(tasks.rows) }
-    ]);
-    await pool.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
-    await audit("self_review_completed");
+    await withPgAdvisoryLock(pool, 731202614, async client => {
+      const settings = await client.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
+      if (settings.rows[0]?.self_review_enabled !== true) return;
+      const last = await client.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
+      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+      const tasks = await client.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
+      if (!tasks.rowCount) return;
+      const reflection = await askGroq([
+        { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP },
+        { role: "user", content: JSON.stringify(tasks.rows) }
+      ]);
+      await client.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
+      await audit("self_review_completed");
+    });
   }
 
   async function runAutonomousAnalysis() {
@@ -815,19 +843,48 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
 
       const topics = [
-        "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
-        "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
-        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
-        "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
+        "Matematyka: logika, algebra, analiza, statystyka, prawdopodobieństwo i teoria informacji.",
+        "Fizyka: mechanika, termodynamika, elektromagnetyzm, optyka, kwanty i kosmologia.",
+        "Chemia: ogólna, organiczna, nieorganiczna, analityczna i materiały.",
+        "Biologia: genetyka, ewolucja, komórka, mikrobiologia i ekologia.",
+        "Medycyna oparta na dowodach, epidemiologia i zdrowie publiczne.",
+        "Psychologia poznawcza, pamięć, uczenie, emocje i zachowanie.",
+        "Neurobiologia, układ nerwowy i neuroplastyczność.",
+        "Ekonomia, finanse i ekonomia behawioralna.",
+        "Historia świata, źródła pierwotne i historiografia.",
+        "Filozofia, logika, epistemologia i etyka.",
+        "Językoznawstwo, semantyka, pragmatyka i tłumaczenie.",
+        "Socjologia, antropologia, edukacja i nauki społeczne.",
+        "Inżynieria mechaniczna, elektronika, energetyka i robotyka.",
+        "Informatyka, algorytmy, systemy operacyjne i sieci.",
+        "Sztuczna inteligencja, uczenie maszynowe, LLM i multimodalność.",
+        "Cyberbezpieczeństwo, kryptografia, prywatność i OWASP.",
+        "Nauka o danych, bazy danych i jakość danych.",
+        "Astronomia, klimat, geologia i oceanografia.",
+        "Rolnictwo, gleboznawstwo i bezpieczeństwo żywności.",
+        "Sztuka, literatura, muzyka i historia kultury.",
+        "Architektura systemów, modularność i niezawodność.",
+        "Node.js, HTTP, API, współbieżność i obsługa błędów.",
+        "PostgreSQL, modelowanie, indeksy, transakcje i odzyskiwanie.",
+        "Frontend, UX, dostępność, PWA i Android.",
+        "RAG, pamięć AI, retrieval, reranking i pochodzenie wiedzy.",
+        "Współpraca agentów, debata i niezależna krytyka.",
+        "Testowanie, E2E, fuzzing i regresje.",
+        "Tokeny, TPM, opóźnienia i koszty AI.",
+        "Metodologia naukowa, eksperymenty, replikacja i metaanalizy.",
+        "Etyka technologii, wpływ społeczny i zarządzanie AI."
       ];
+      // Rotacja po ostatnich tematach zapobiega utknięciu w dwóch pierwszych pytaniach.
       const previous = await client.query(
-        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT $1",
+        [topics.length]
       );
-      let previousTopic = "";
-      try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
-      const topic = topics.find(item => item !== previousTopic) || topics[0];
+      const recentTopics = new Set((previous.rows || []).map(row => {
+        try { return JSON.parse(row.content || "{}").topic || ""; } catch { return ""; }
+      }));
+      const topic = topics.find(item => !recentTopics.has(item)) || topics[0];
 
-      // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
+      // Autonomiczna sesja gromadzi wyniki z sześciu publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
       const publicResearch = await researchPublicSources(topic).catch(error => ({
         query: topic,
@@ -841,13 +898,21 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
         [JSON.stringify(publicResearch).slice(0, 12000)]
       );
+      // Osobne rekordy źródeł tworzą większą bazę i pozwalają wracać do pojedynczych publikacji.
+      for (const source of publicResearch.sources || []) {
+        const record = JSON.stringify({ ...source, query: topic, collectedAt: publicResearch.searchedAt, verification: "source_metadata_unverified" }).slice(0, 5000);
+        await client.query(
+          "INSERT INTO agent_memory(category,content) SELECT 'research',$1 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $2)",
+          [record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
+        );
+      }
       await audit("autonomous_public_research_completed", null, {
         topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
       });
 
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
         client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
-        client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
+        loadProjectMemoryRows(client, topic, 20),
         client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status"),
         loadRepositorySnapshot()
       ]);
@@ -866,6 +931,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         ]
       }).slice(0, 12000);
 
+      const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
+      const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
       const correlationId = crypto.randomUUID();
       const attempt = await client.query(
         "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
@@ -876,10 +943,13 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       try {
         const result = await runCognitiveCouncil({
-          ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+          ask: (messages, options = {}) => askGroq(messages, {
+            maxTokens: options.maxTokens || 450,
+            maxInputChars: options.maxInputChars || 4000
+          }),
           correlationId,
           topic,
-          context,
+          context: councilContext,
           memory: memories.rows,
           onTurn: async (message) => {
             await client.query(
@@ -896,6 +966,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             );
           }
         });
+        for (const item of result.learningExchange || []) {
+          await client.query(
+            "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'learning',$2)",
+            [correlationId, JSON.stringify({
+              agent: item.agent,
+              topic,
+              learned: String(item.learned || "").slice(0, 3500),
+              source: "autonomous_reciprocal_council_learning",
+              correlationId,
+              createdAt: new Date().toISOString(),
+              verification: "reflection_only_pending_source_or_test"
+            }).slice(0, 5000)]
+          );
+        }
         const report = JSON.stringify({
           topic,
           status: "completed",
@@ -1025,6 +1109,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     working = true;
     try {
       await ensureSchema();
+      await recoverStaleAgentTasks({ pool, audit, staleAfterMinutes: 15 });
       for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
       await runSelfReview();
       await runAutonomousAnalysis();

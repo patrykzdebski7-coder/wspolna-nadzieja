@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recoverStaleAgentTasks } from "../agent-task-recovery.js";
+
+test("marks only expired running tasks as failed and audits each recovery", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [{ id: "task-1", title: "Analiza przerwana" }] };
+    }
+  };
+  const audits = [];
+  const recovered = await recoverStaleAgentTasks({
+    pool,
+    staleAfterMinutes: 20,
+    audit: async (...args) => audits.push(args)
+  });
+  assert.equal(recovered.length, 1);
+  assert.deepEqual(calls[0].params, [20]);
+  assert.match(calls[0].sql, /WHERE status='running'/);
+  assert.match(calls[0].sql, /updated_at < NOW\(\)/);
+  assert.deepEqual(audits, [[
+    "task_recovered_after_worker_loss",
+    "task-1",
+    { title: "Analiza przerwana", staleAfterMinutes: 20, action: "marked_failed_no_automatic_retry" }
+  ]]);
+});
+
+test("rejects unsafe recovery intervals", async () => {
+  await assert.rejects(
+    () => recoverStaleAgentTasks({ pool: { query: async () => ({ rows: [] }) }, staleAfterMinutes: 0 }),
+    RangeError
+  );
+});
+
+test("audit failure does not interrupt recovery of remaining stale tasks", async () => {
+  const audited = [];
+  const pool = {
+    query: async () => ({
+      rows: [
+        { id: "task-1", title: "Pierwsze zadanie" },
+        { id: "task-2", title: "Drugie zadanie" }
+      ]
+    })
+  };
+  const recovered = await recoverStaleAgentTasks({
+    pool,
+    audit: async (_event, id) => {
+      audited.push(id);
+      if (id === "task-1") throw new Error("audit database unavailable");
+    }
+  });
+  assert.deepEqual(recovered.map(task => task.id), ["task-1", "task-2"]);
+  assert.deepEqual(audited, ["task-1", "task-2"]);
+});
