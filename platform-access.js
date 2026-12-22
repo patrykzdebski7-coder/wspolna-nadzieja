@@ -1,7 +1,7 @@
 const RENDER_API_BASE = "https://api.render.com/v1";
 
 function safeText(value, max = 180) {
-  return String(value ?? "").replace(/[\\r\\n\\t]/g, " ").slice(0, max);
+  return String(value ?? "").replace(/[\r\n\t]/g, " ").slice(0, max);
 }
 
 export async function loadRenderReadOnlySnapshot() {
