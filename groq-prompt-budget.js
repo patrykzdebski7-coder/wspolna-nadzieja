@@ -5,7 +5,7 @@
  */
 export function limitGroqMessages(messages, maxInputChars = 15000) {
   const input = Array.isArray(messages) ? messages : [];
-  const budget = Math.max(1000, Math.floor(Number(maxInputChars) || 15000));
+  const budget = Math.max(1, Math.floor(Number(maxInputChars) || 15000));
   if (!input.length) return [];
 
   const normalized = input
