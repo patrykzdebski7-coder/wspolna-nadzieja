@@ -1,8 +1,8 @@
 STATUS: rdzeń Agenta i testy integracyjne po scaleniu najnowszego etapu.
-Punkt odniesienia audytu: main @ f7389ee3cb7be2ac0ae42f9a7197e5318fa161e2 (2026-12-22).
+Punkt odniesienia audytu: main @ 56f4f0926e278fa78ec8285d198d43ee14c65eff (2026-12-22).
 
 POTWIERDZONE W REPOZYTORIUM:
-- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57, #58, #60, #61, #64, #65, #66 i #67.
+- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57, #58, #60, #61, #64, #65, #66, #67 i #70.
 - #46: lease fencing zadań Agenta — token dzierżawy, heartbeat ograniczony tokenem oraz atomowe zakończenie/porażka.
 - #50 + #51: trwała pamięć z weryfikacją właściciela; do kontekstu modelu trafiają wyłącznie notatki ze statusem verified.
 - #52: integracyjny test zapisu i odtworzenia historii czatu na PostgreSQL.
@@ -16,14 +16,15 @@ POTWIERDZONE W REPOZYTORIUM:
 - #64: endpoint nauki harmonogramowej z osobnym tokenem Bearer, porównaniem stałoczasowym, limitem 1/min, advisory lock i istniejącym limitem 24 h; wykonuje wyłącznie analizę, nie zadania ani działania produkcyjne.
 - #66: mobilny panel rejestru wiedzy: filtrowanie, źródła, zmiana statusu z uzasadnieniem i historia ocen; CI test + build APK PASS dla PR.
 - #67: publikacja GitHub Release z APK wymaga teraz ręcznego `workflow_dispatch`; zwykły push/merge nie publikuje release.
+- #70: panel Rady Agentów w aplikacji oraz opcjonalny dialog Mózg↔Doradca i Inżynier↔Sceptyk; wątki `reply_to` zapisywane w PostgreSQL. Tryb podstawowy zachowuje 9 wywołań modelu, rozszerzony (jawny checkbox) ma 13.
 - CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. PR #66: `test`, `syntax-and-tests`, `build` PASS; PR #67: `test`, `syntax-and-tests`, `build` PASS, a `release` SKIPPED.
 - Uwaga operacyjna: merge #66 uruchomił starą regułę publikacji; utworzono niezamówiony automatycznie debug Release `android-v1.0.233` z commita `48cd45dee6d2864c8f7bdf118a4b8fdde50f9feb`. To nie był deploy produkcji. PR #67 zmienił politykę, aby przyszłe wydania wymagały ręcznego uruchomienia.
-- Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53.
-- #36 pozostaje otwarty wyłącznie jako propozycja workflow GitHub Actions. Endpoint jest już w main (#64), ale workflow nie został scalony, nie skonfigurowano sekretów i nie uruchomiono codziennego harmonogramu.
+- Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63.
+- #68 pozostaje otwarty jako propozycja codziennego workflow GitHub Actions. Endpoint jest już w main (#64), ale workflow nie został scalony, nie skonfigurowano sekretów i nie uruchomiono codziennego harmonogramu.
 
 OTWARTE KIERUNKI:
 - Ukończono przeniesienie mapy interfejsu i wiedzy z #39 do #57; stare PR #39 zamknięto.
-- Rejestr wiedzy oparty na dowodach (#61), bezpieczny endpoint harmonogramu (#64) i mobilny panel rejestru (#66) są w main.
+- Rejestr wiedzy oparty na dowodach (#61), bezpieczny endpoint harmonogramu (#64), mobilny panel rejestru (#66) i Rada Agentów z opcjonalnym dialogiem (#70) są w main.
 - Polityka wydawania APK (#67): manual workflow dispatch only; codzienne uczenie nadal nieaktywne.
 - #36: workflow codzienny pozostaje nieaktywny do osobnej decyzji o aktywacji; nie ustawiać sekretów automatycznie.
 - Pozostałe aktywne kierunki: #12 (adaptacyjne tryby i laboratorium innowacji), #23 (diagnostyka utrzymania), #24/#26/#30 (dokumentacja komunikacji i przekazania kontekstu).
