@@ -16,15 +16,15 @@ jobs:
   learning:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
     steps:
       - name: Check schedule secret
-        if: ${{ secrets.AGENT_SCHEDULE_TOKEN == '' }}
+        if: ${{ env.AGENT_SCHEDULE_TOKEN == '' }}
         run: echo "AGENT_SCHEDULE_TOKEN is not configured; scheduled learning was safely skipped."
 
       - name: Wake the app and request one learning session
-        if: ${{ secrets.AGENT_SCHEDULE_TOKEN != '' }}
-        env:
-          AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
+        if: ${{ env.AGENT_SCHEDULE_TOKEN != '' }}
         run: |
           set -eu
           curl --fail-with-body --silent --show-error \
