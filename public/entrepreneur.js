@@ -50,9 +50,9 @@
         budget:$("bizBudget").value, availableTime:$("bizTime").value,
         mode:"daily-plan", userData:[$("bizData").value, "Wnioski z poprzednich analiz: "+(learned.join(" | ") || "brak")].join("\n")
       });
-      const out=$("businessOutput"); out.textContent=data.answer+"\\n\\n"+(data.note||"");
+      const out=$("businessOutput"); out.textContent=data.answer+"\n\n"+(data.note||"");
       const stamp=new Date().toLocaleString("pl-PL");
-      const report=["SPRAWOZDANIE PRZEDSIĘBIORCY AI — WSPÓLNA NADZIEJA","Data: "+stamp,"Cel: "+$("bizGoal").value,"Lokalizacja: "+$("bizLocation").value,"Umiejętności: "+$("bizSkills").value,"Budżet: "+$("bizBudget").value,"Czas: "+$("bizTime").value,"","DANE WEJŚCIOWE",$("bizData").value||"Brak dodatkowych danych","","ANALIZA",data.answer||"Brak wyniku","","STATUS DZIAŁAŃ","Wykonano: analizę AI i przygotowanie raportu.","Nie wykonano: kontaktu z klientami, publikacji, zakupów, płatności ani żadnych innych działań zewnętrznych.","Wymaga Twojej osobnej zgody: każda czynność poza aplikacją.","","UWAGI",data.note||"Brak dodatkowych uwag.","","Raport jest zapisywany lokalnie w tej przeglądarce. Szacunki nie gwarantują przychodu."].join("\\n");
+      const report=["SPRAWOZDANIE PRZEDSIĘBIORCY AI — WSPÓLNA NADZIEJA","Data: "+stamp,"Cel: "+$("bizGoal").value,"Lokalizacja: "+$("bizLocation").value,"Umiejętności: "+$("bizSkills").value,"Budżet: "+$("bizBudget").value,"Czas: "+$("bizTime").value,"","DANE WEJŚCIOWE",$("bizData").value||"Brak dodatkowych danych","","ANALIZA",data.answer||"Brak wyniku","","STATUS DZIAŁAŃ","Wykonano: analizę AI i przygotowanie raportu.","Nie wykonano: kontaktu z klientami, publikacji, zakupów, płatności ani żadnych innych działań zewnętrznych.","Wymaga Twojej osobnej zgody: każda czynność poza aplikacją.","","UWAGI",data.note||"Brak dodatkowych uwag.","","Raport jest zapisywany lokalnie w tej przeglądarce. Szacunki nie gwarantują przychodu."].join("\n");
       saveBusinessReport({date:stamp,title:"Plan zarobkowy",text:report});
       if(!document.querySelector("#saveBusinessLearning")) {
         const save=document.createElement("button"); save.id="saveBusinessLearning"; save.type="button"; save.textContent="Zapisz wnioski do pamięci projektu";
