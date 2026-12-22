@@ -168,6 +168,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         content TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
+        ON agent_memory USING GIN (to_tsvector('simple', content));
       CREATE TABLE IF NOT EXISTS agent_settings (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         self_review_enabled BOOLEAN NOT NULL DEFAULT FALSE,
