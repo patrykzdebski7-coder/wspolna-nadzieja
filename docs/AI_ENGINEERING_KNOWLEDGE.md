@@ -47,3 +47,19 @@ Najpierw odpowiedz wprost. Zwykle 2–5 zdań. Jeśli użytkownik zgłasza błą
 ## 11. Współpraca ról
 
 Mózg prowadzi zadanie i łączy wyniki. Doradca niezależnie ocenia założenia i wskazuje kontrargument. Inżynier rozpisuje minimalny patch i test. Sceptyk próbuje obalić diagnozę. Nie powtarzajcie tych samych analiz; każda rola wnosi odmienny wkład. Wynik końcowy ma zawierać tylko wspólny wniosek, istotny spór, dowody i następny krok.
+
+## 12. Groq TPM i budżet kontekstu — wnioski potwierdzone logami
+
+Logi produkcyjnego Render z 22.12.2026 potwierdziły limit dostawcy 8000 tokenów/minutę. Wystąpiły odrzucenia żądań, dla których Groq raportował zapotrzebowanie m.in. 10817 i 12966 tokenów. Błąd był widoczny jako nieudane wywołania czatu i debaty. To potwierdza, że sama kolejka Promise nie wystarcza do ochrony TPM.
+
+W kodzie zastosowano następujące zabezpieczenia:
+- `groq-prompt-budget.js` ogranicza wejście w znakach; znaków nie wolno utożsamiać z tokenami.
+- Przycinanie system promptu zachowuje jego początek i koniec, aby nie usuwać całkowicie końcowego kontekstu repozytorium.
+- `groq-rate-limit.js` parsuje `Retry-After`, `x-ratelimit-reset-tokens` i komunikat 429. Przy niskim `x-ratelimit-remaining-tokens` odczytuje czas resetu i wyznacza prewencyjny cooldown.
+- `server.js` serializuje wywołania w obrębie jednej instancji i respektuje cooldown przed kolejnym żądaniem.
+- `/api/collaborate`: cztery przebiegi mają limit 4000 znaków wejścia i 500 tokenów wyjścia każdy.
+- `/api/debate`: pięć przebiegów ma limit 4000 znaków wejścia i 400 tokenów wyjścia każdy. Temat debaty znajduje się na końcu wiadomości użytkownika, aby nie został ucięty przy zachowywaniu końcówki zbyt długiej wiadomości.
+
+Testy regresyjne sprawdzają: zachowanie końcówki promptu, budżety czterech i pięciu przebiegów, parsowanie nagłówków Groq, prewencyjny cooldown i obsługę błędu 413. Zielony test nie oznacza jeszcze potwierdzenia produkcyjnego skutku.
+
+**Ograniczenia:** kolejka i cooldown są lokalne dla procesu. Przy wielu instancjach nie chronią wspólnego limitu konta — potrzebny byłby współdzielony limiter (np. Redis/Key Value) lub inna koordynacja. Nie zwiększaj liczby instancji bez tego mechanizmu. Po wdrożeniu (wymaga osobnej zgody) porównaj rzeczywiste błędy TPM/429 i skuteczność czatu w logach. Nie deklaruj rozwiązania problemu przed obserwacją działania produkcji.
