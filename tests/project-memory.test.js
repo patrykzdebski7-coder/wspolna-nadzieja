@@ -107,17 +107,31 @@ test("autonomous research rotates across broad topics instead of alternating bet
 });
 
 
-test("never injects rejected project-memory notes into chat context", async () => {
+test("never injects rejected project-memory notes and preserves legacy NULL statuses", async () => {
   const queries = [];
   const pool = {
     query: async (sql, params) => {
       queries.push({ sql, params });
-      return { rows: [] };
+      if (queries.length === 1) {
+        return { rows: [{ category: "learning", content: "Legacy note", verification_status: null }] };
+      }
+      return { rows: [{ category: "research", content: "Legacy fallback", verification_status: null }] };
     }
   };
-  await loadProjectMemory(pool, true, "temat");
-  assert.equal(queries.length, 2);
-  for (const query of queries) {
-    assert.match(query.sql, /verification_status <> 'rejected'/);
-  }
+  const notes = await loadProjectMemory(pool, true, "temat");
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /verification_status IS DISTINCT FROM 'rejected'/);
+  assert.match(notes[0], /weryfikacja: unverified.*Legacy note/);
+
+  const fallbackPool = {
+    query: async (sql, params) => {
+      queries.push({ sql, params });
+      if (queries.length === 2) return { rows: [] };
+      return { rows: [{ category: "research", content: "Legacy fallback", verification_status: null }] };
+    }
+  };
+  const fallbackNotes = await loadProjectMemory(fallbackPool, true, "brak dopasowania");
+  assert.equal(queries.length, 3);
+  assert.match(queries[2].sql, /verification_status IS DISTINCT FROM 'rejected'/);
+  assert.match(fallbackNotes[0], /weryfikacja: unverified.*Legacy fallback/);
 });
