@@ -233,6 +233,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_recipient_check;
       ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_recipient_check
         CHECK (recipient IN ('brain','advisor','engineer','skeptic','system'));
+      ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS reply_to TEXT;
       CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_council_runs (
         id TEXT PRIMARY KEY,
@@ -587,9 +588,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         correlationId,
         onTurn: async (message) => {
           await pool.query(
-            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
-             VALUES($1,$2,$3,$4,$5,$6,$7)`,
-            [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
+            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,reply_to)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [message.messageId || crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId, message.replyTo || null]
           );
         },
         topic: validation.value.topic,
@@ -1167,15 +1168,16 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           memory: memories.rows,
           onTurn: async (message) => {
             await client.query(
-              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,reply_to) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
               [
-                crypto.randomUUID(),
+                message.messageId || crypto.randomUUID(),
                 message.sender,
                 message.recipient,
                 message.messageType,
                 message.topic,
                 String(message.content || "").slice(0, 5000),
-                message.correlationId
+                message.correlationId,
+                message.replyTo || null
               ]
             );
           }
