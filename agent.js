@@ -119,6 +119,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     res.json({ selfReviewEnabled: enabled, message: enabled ? "Włączono okresową analizę własnych zadań i wniosków." : "Wyłączono okresową analizę." });
   });
 
+  app.get("/api/agent/audit", requireOwner, async (_req, res) => {
+    const result = await pool.query("SELECT event,task_id,details,created_at FROM agent_audit ORDER BY created_at DESC LIMIT 100");
+    res.json({ events: result.rows });
+  });
+
   app.get("/api/agent/memory", requireOwner, async (_req, res) => {
     const result = await pool.query("SELECT id,category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 50");
     res.json({ memories: result.rows });
