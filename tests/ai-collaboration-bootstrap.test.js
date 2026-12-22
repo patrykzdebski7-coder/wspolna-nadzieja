@@ -18,7 +18,7 @@ test("collaboration handoff is wired into chat, council and background agent exe
 
   assert.match(server, /PROMPTS\.brain \+= .*AI_COLLABORATION_BOOTSTRAP/);
   assert.match(server, /PROMPTS\.advisor \+= .*AI_COLLABORATION_BOOTSTRAP/);
-  assert.match(server, /import \\{ AI_COLLABORATION_BOOTSTRAP \\} from "\\.\\/ai-collaboration-bootstrap\\.js"/);
+  assert.ok(server.includes('import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js"'));
   assert.match(agent, /import \{ AI_COLLABORATION_BOOTSTRAP \}/);
   assert.match(agent, /kindPrompt \+ .*AI_COLLABORATION_BOOTSTRAP/);
   assert.match(agent, /work\.system \+ .*AI_COLLABORATION_BOOTSTRAP/);
