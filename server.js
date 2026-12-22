@@ -571,7 +571,7 @@ app.post("/api/debate", async (req, res) => {
     const result = await runStructuredDebate({
       topic,
       context: repositoryContext,
-      ask: askGroq,
+      ask: (messages) => askGroq(messages, { maxTokens: 400, maxInputChars: 4000 }),
       prompts: {
         brain: AGENT_SYSTEM_PROMPTS.brain,
         advisor: AGENT_SYSTEM_PROMPTS.advisor,
