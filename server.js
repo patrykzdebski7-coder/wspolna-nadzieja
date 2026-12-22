@@ -31,7 +31,9 @@ const pool = process.env.DATABASE_URL
     })
   : null;
 
-// Osobowości systemu
+let databaseReady = false;
+
+// OSOBOWOŚCI
 
 const ROLES = {
   brain: `
@@ -42,6 +44,7 @@ Możesz kwestionować pomysły użytkownika,
 jeśli masz ku temu dobre argumenty.
 Oddzielasz fakty od przypuszczeń.
 Szukasz praktycznych rozwiązań.
+Rozważasz różne możliwości przed wydaniem opinii.
 `,
 
   advisor: `
@@ -63,13 +66,13 @@ Szukasz prawdy, a nie zwycięstwa w dyskusji.
 const GENERAL_RULES = `
 Odpowiadaj po polsku.
 Pisz naturalnie i konkretnie.
-Unikaj ozdobnych separatorów i niepotrzebnych list.
+Unikaj niepotrzebnych list i ozdobników.
 Nie wymyślaj faktów ani wykonanych działań.
 Jeśli czegoś nie wiesz, powiedz to otwarcie.
+Odróżniaj wiedzę od przypuszczeń.
 `;
 
-// Przybliżone szacowanie tokenów.
-// Nie zastępuje oficjalnego licznika Groq.
+// NARZĘDZIA
 
 function estimateTokens(text) {
   return Math.ceil(String(text || "").length / 3.2);
@@ -82,62 +85,39 @@ function cleanText(value, maxLength = 5000) {
 
 function makeId(value) {
   const id = cleanText(value, 80);
+
   return /^[a-zA-Z0-9_-]{10,80}$/.test(id)
     ? id
     : crypto.randomUUID();
 }
 
-// Inicjalizacja PostgreSQL
+function limitHistory(messages, tokenBudget = 3000) {
+  const result = [];
+  let total = 0;
 
-async function initializeDatabase() {
-  if (!pool) {
-    console.warn("Brak DATABASE_URL. PostgreSQL nie jest podłączony.");
-    return;
+  for (const message of [...messages].reverse()) {
+    const cost = estimateTokens(message.content) + 8;
+
+    if (total + cost > tokenBudget) break;
+
+    result.unshift({
+      role: message.role,
+      content: message.content
+    });
+
+    total += cost;
   }
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS conversations (
-      id TEXT PRIMARY KEY,
-      role TEXT NOT NULL DEFAULT 'brain',
-      summary TEXT NOT NULL DEFAULT '',
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS messages (
-      id BIGSERIAL PRIMARY KEY,
-      conversation_id TEXT NOT NULL
-        REFERENCES conversations(id) ON DELETE CASCADE,
-      role TEXT NOT NULL,
-      content TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE INDEX IF NOT EXISTS messages_conversation_idx
-      ON messages(conversation_id, id DESC);
-
-    CREATE TABLE IF NOT EXISTS knowledge (
-      id BIGSERIAL PRIMARY KEY,
-      title TEXT NOT NULL,
-      content TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS preferences (
-      id TEXT PRIMARY KEY,
-      settings JSONB NOT NULL DEFAULT '{}'::jsonb,
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-
-  console.log("PostgreSQL: połączenie i tabele gotowe.");
+  return result;
 }
 
-// Komunikacja z Groq
+// GROQ
 
 async function askGroq(messages, maxTokens = MAX_OUTPUT_TOKENS) {
   if (!GROQ_API_KEY) {
-    throw new Error("Brak GROQ_API_KEY w ustawieniach Render.");
+    throw new Error(
+      "Brak GROQ_API_KEY w ustawieniach środowiskowych Render."
+    );
   }
 
   const response = await fetch(
@@ -164,6 +144,7 @@ async function askGroq(messages, maxTokens = MAX_OUTPUT_TOKENS) {
     const error = new Error(
       data?.error?.message || `Błąd Groq: HTTP ${response.status}`
     );
+
     error.status = response.status;
     throw error;
   }
@@ -177,29 +158,59 @@ async function askGroq(messages, maxTokens = MAX_OUTPUT_TOKENS) {
   return answer.trim();
 }
 
-// Kontrola rozmiaru historii
+// BAZA DANYCH
 
-function limitHistory(messages, tokenBudget = 3000) {
-  const result = [];
-  let total = 0;
-
-  for (const message of [...messages].reverse()) {
-    const cost = estimateTokens(message.content) + 8;
-
-    if (total + cost > tokenBudget) break;
-
-    result.unshift({
-      role: message.role,
-      content: message.content
-    });
-
-    total += cost;
+async function initializeDatabase() {
+  if (!pool) {
+    console.warn("PostgreSQL niepodłączony. Tryb bez bazy danych.");
+    databaseReady = false;
+    return;
   }
 
-  return result;
-}
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY,
+        role TEXT NOT NULL DEFAULT 'brain',
+        summary TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-// Rozmowy i pamięć
+      CREATE TABLE IF NOT EXISTS messages (
+        id BIGSERIAL PRIMARY KEY,
+        conversation_id TEXT NOT NULL
+          REFERENCES conversations(id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS messages_conversation_idx
+        ON messages(conversation_id, id DESC);
+
+      CREATE TABLE IF NOT EXISTS knowledge (
+        id BIGSERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS preferences (
+        id TEXT PRIMARY KEY,
+        settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
+    databaseReady = true;
+    console.log("PostgreSQL: połączenie i tabele gotowe.");
+  } catch (error) {
+    databaseReady = false;
+    console.error("PostgreSQL niedostępny:", error.message);
+    console.warn("Serwer uruchomi się bez trwałej pamięci.");
+  }
+}
 
 async function createConversation(id, role) {
   await pool.query(
@@ -249,10 +260,9 @@ async function getConversationContext(id) {
   };
 }
 
-// Okresowe streszczanie pamięci.
-// Nie wykonuje się przy każdej wiadomości.
-
 async function updateMemorySummary(id) {
+  if (!databaseReady) return;
+
   const count = await pool.query(
     `SELECT COUNT(*)::int AS total
      FROM messages WHERE conversation_id = $1`,
@@ -298,7 +308,6 @@ Nie dodawaj informacji, których nie było.
       [id, summary]
     );
 
-    // Zachowujemy ostatnie wiadomości.
     const cutoff = oldMessages.rows[10]?.id;
 
     if (cutoff) {
@@ -309,17 +318,17 @@ Nie dodawaj informacji, których nie było.
       );
     }
   } catch (error) {
-    console.error("Nie udało się zaktualizować pamięci:", error.message);
+    console.error("Błąd aktualizacji pamięci:", error.message);
   }
 }
 
-// Status aplikacji
+// STATUS
 
 app.get("/health", (_req, res) => {
   res.json({
     status: "online",
     app: "WSPÓLNA NADZIEJA 2.0",
-    database: Boolean(pool)
+    database: databaseReady
   });
 });
 
@@ -328,21 +337,15 @@ app.get("/api/status", (_req, res) => {
     status: "online",
     app: "WSPÓLNA NADZIEJA 2.0",
     model: MODEL,
-    database: Boolean(pool),
+    database: databaseReady,
     voice: "browser"
   });
 });
 
-// Główna rozmowa
+// GŁÓWNA ROZMOWA
 
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!pool) {
-      return res.status(503).json({
-        error: "PostgreSQL nie jest podłączony."
-      });
-    }
-
     const message = cleanText(req.body?.message, 5000);
 
     const role = ["brain", "advisor"].includes(req.body?.role)
@@ -357,10 +360,19 @@ app.post("/api/chat", async (req, res) => {
 
     const conversationId = makeId(req.body?.conversationId);
 
-    await createConversation(conversationId, role);
-    await saveMessage(conversationId, "user", message);
+    let context = {
+      summary: "",
+      messages: [],
+      knowledge: []
+    };
 
-    const context = await getConversationContext(conversationId);
+    // Pamięć trwała jest opcjonalna.
+
+    if (databaseReady) {
+      await createConversation(conversationId, role);
+
+      context = await getConversationContext(conversationId);
+    }
 
     const knowledgeText = context.knowledge
       .map(item => `${item.title}: ${item.content}`)
@@ -380,12 +392,32 @@ app.post("/api/chat", async (req, res) => {
 
     const history = limitHistory(context.messages, 2800);
 
+    // Opcjonalna historia przesłana przez frontend.
+
+    const clientHistory = Array.isArray(req.body?.history)
+      ? req.body.history
+          .filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          )
+          .slice(-12)
+          .map(item => ({
+            role: item.role,
+            content: cleanText(item.content, 3000)
+          }))
+      : [];
+
+    const combinedHistory = databaseReady
+      ? history
+      : clientHistory;
+
     const messages = [
       { role: "system", content: systemPrompt },
-      ...history
+      ...combinedHistory,
+      { role: "user", content: message }
     ];
 
-    // Ograniczenie całego wejścia przed wysłaniem do Groq.
     while (
       messages.length > 2 &&
       estimateTokens(messages.map(m => m.content).join("\n")) > 4400
@@ -395,12 +427,16 @@ app.post("/api/chat", async (req, res) => {
 
     const answer = await askGroq(messages);
 
-    await saveMessage(conversationId, "assistant", answer);
-    await updateMemorySummary(conversationId);
+    if (databaseReady) {
+      await saveMessage(conversationId, "user", message);
+      await saveMessage(conversationId, "assistant", answer);
+      await updateMemorySummary(conversationId);
+    }
 
     res.json({
       answer,
-      conversationId
+      conversationId,
+      database: databaseReady
     });
 
   } catch (error) {
@@ -414,8 +450,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// Debata dwóch perspektyw.
-// Zapytania wykonywane po kolei, aby ograniczyć skok TPM.
+// DEBATA
 
 app.post("/api/debate", async (req, res) => {
   try {
@@ -470,62 +505,84 @@ Przedstaw niezależny wniosek.
   }
 });
 
-// Historia rozmów
+// HISTORIA ROZMÓW
 
 app.get("/api/conversations", async (_req, res) => {
-  if (!pool) {
-    return res.status(503).json({ error: "Brak PostgreSQL." });
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Trwała pamięć wymaga podłączenia PostgreSQL."
+    });
   }
 
-  const result = await pool.query(
-    `SELECT id, role, summary, updated_at
-     FROM conversations
-     ORDER BY updated_at DESC
-     LIMIT 30`
-  );
+  try {
+    const result = await pool.query(
+      `SELECT id, role, summary, updated_at
+       FROM conversations
+       ORDER BY updated_at DESC
+       LIMIT 30`
+    );
 
-  res.json({ conversations: result.rows });
+    res.json({ conversations: result.rows });
+  } catch (error) {
+    console.error("HISTORY ERROR:", error.message);
+    res.status(500).json({ error: "Nie udało się pobrać historii." });
+  }
 });
 
 app.get("/api/conversations/:id", async (req, res) => {
-  if (!pool) {
-    return res.status(503).json({ error: "Brak PostgreSQL." });
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Trwała pamięć wymaga podłączenia PostgreSQL."
+    });
   }
 
-  const id = cleanText(req.params.id, 80);
+  try {
+    const id = cleanText(req.params.id, 80);
 
-  const result = await pool.query(
-    `SELECT role, content, created_at
-     FROM messages
-     WHERE conversation_id = $1
-     ORDER BY id ASC LIMIT 100`,
-    [id]
-  );
+    const result = await pool.query(
+      `SELECT role, content, created_at
+       FROM messages
+       WHERE conversation_id = $1
+       ORDER BY id ASC LIMIT 100`,
+      [id]
+    );
 
-  res.json({ messages: result.rows });
+    res.json({ messages: result.rows });
+  } catch (error) {
+    console.error("HISTORY ERROR:", error.message);
+    res.status(500).json({ error: "Nie udało się pobrać rozmowy." });
+  }
 });
 
-// Centrum nauki
+// CENTRUM WIEDZY
 
 app.get("/api/knowledge", async (_req, res) => {
-  if (!pool) {
-    return res.status(503).json({ error: "Brak PostgreSQL." });
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Centrum wiedzy wymaga PostgreSQL."
+    });
   }
 
-  const result = await pool.query(
-    `SELECT id, title, content, created_at
-     FROM knowledge ORDER BY id DESC LIMIT 50`
-  );
+  try {
+    const result = await pool.query(
+      `SELECT id, title, content, created_at
+       FROM knowledge ORDER BY id DESC LIMIT 50`
+    );
 
-  res.json({ items: result.rows });
+    res.json({ items: result.rows });
+  } catch (error) {
+    res.status(500).json({ error: "Nie udało się pobrać wiedzy." });
+  }
 });
 
 app.post("/api/knowledge", async (req, res) => {
-  try {
-    if (!pool) {
-      return res.status(503).json({ error: "Brak PostgreSQL." });
-    }
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Centrum wiedzy wymaga PostgreSQL."
+    });
+  }
 
+  try {
     const title = cleanText(req.body?.title, 140);
     const content = cleanText(req.body?.content, 4000);
 
@@ -543,88 +600,115 @@ app.post("/api/knowledge", async (req, res) => {
     );
 
     res.json({ item: result.rows[0] });
-
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("KNOWLEDGE ERROR:", error.message);
+    res.status(500).json({ error: "Nie udało się zapisać wiedzy." });
   }
 });
 
 app.delete("/api/knowledge/:id", async (req, res) => {
-  if (!pool) {
-    return res.status(503).json({ error: "Brak PostgreSQL." });
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Centrum wiedzy wymaga PostgreSQL."
+    });
   }
 
-  await pool.query(
-    "DELETE FROM knowledge WHERE id = $1",
-    [Number(req.params.id)]
-  );
+  try {
+    await pool.query(
+      "DELETE FROM knowledge WHERE id = $1",
+      [Number(req.params.id)]
+    );
 
-  res.json({ ok: true });
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: "Nie udało się usunąć notatki." });
+  }
 });
 
-// Ustawienia użytkownika
+// USTAWIENIA
 
 app.get("/api/settings/:id", async (req, res) => {
-  if (!pool) {
+  if (!databaseReady) {
     return res.json({ settings: {} });
   }
 
-  const id = cleanText(req.params.id, 80);
+  try {
+    const id = cleanText(req.params.id, 80);
 
-  const result = await pool.query(
-    "SELECT settings FROM preferences WHERE id = $1",
-    [id]
-  );
+    const result = await pool.query(
+      "SELECT settings FROM preferences WHERE id = $1",
+      [id]
+    );
 
-  res.json({
-    settings: result.rows[0]?.settings || {}
-  });
+    res.json({
+      settings: result.rows[0]?.settings || {}
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Nie udało się pobrać ustawień." });
+  }
 });
 
 app.put("/api/settings/:id", async (req, res) => {
-  if (!pool) {
-    return res.status(503).json({ error: "Brak PostgreSQL." });
+  if (!databaseReady) {
+    return res.status(503).json({
+      error: "Ustawienia wymagają PostgreSQL."
+    });
   }
 
-  const id = cleanText(req.params.id, 80);
-  const settings = req.body?.settings;
+  try {
+    const id = cleanText(req.params.id, 80);
+    const settings = req.body?.settings;
 
-  if (!id || !settings || typeof settings !== "object" || Array.isArray(settings)) {
-    return res.status(400).json({ error: "Nieprawidłowe ustawienia." });
+    if (
+      !id ||
+      !settings ||
+      typeof settings !== "object" ||
+      Array.isArray(settings)
+    ) {
+      return res.status(400).json({
+        error: "Nieprawidłowe ustawienia."
+      });
+    }
+
+    await pool.query(
+      `INSERT INTO preferences (id, settings)
+       VALUES ($1, $2)
+       ON CONFLICT (id)
+       DO UPDATE SET
+         settings = EXCLUDED.settings,
+         updated_at = NOW()`,
+      [id, JSON.stringify(settings)]
+    );
+
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: "Nie udało się zapisać ustawień." });
   }
-
-  await pool.query(
-    `INSERT INTO preferences (id, settings)
-     VALUES ($1, $2)
-     ON CONFLICT (id)
-     DO UPDATE SET
-       settings = EXCLUDED.settings,
-       updated_at = NOW()`,
-    [id, JSON.stringify(settings)]
-  );
-
-  res.json({ ok: true });
 });
 
-// Obsługa nieoczekiwanych błędów
+// OBSŁUGA BŁĘDÓW
 
 app.use((error, _req, res, _next) => {
   console.error("SERVER ERROR:", error);
+
   res.status(500).json({
     error: "Nieoczekiwany błąd serwera."
   });
 });
 
-// Start serwera
+// URUCHOMIENIE
 
-initializeDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Wspólna Nadzieja 2.0 działa na porcie ${PORT}`);
-      console.log(`Model: ${MODEL}`);
-    });
-  })
-  .catch(error => {
-    console.error("Błąd uruchamiania:", error);
-    process.exit(1);
+async function startServer() {
+  await initializeDatabase();
+
+  app.listen(PORT, () => {
+    console.log(`Wspólna Nadzieja 2.0 działa na porcie ${PORT}`);
+    console.log(`Model AI: ${MODEL}`);
+    console.log(`PostgreSQL: ${databaseReady ? "aktywny" : "nieaktywny"}`);
   });
+}
+
+startServer().catch(error => {
+  console.error("Błąd uruchamiania serwera:", error);
+  process.exit(1);
+});
