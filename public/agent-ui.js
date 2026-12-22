@@ -12,7 +12,7 @@
   const selfReview = document.querySelector("#agentSelfReview");
   const memoryList = document.querySelector("#agentMemory");
   const TOKEN_KEY = "wn_agent_owner_token";
-  tokenInput.value = localStorage.getItem(TOKEN_KEY) || "";
+  tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
   const token = () => tokenInput.value.trim();
   async function api(path, options={}) {
     const response = await fetch("/api/agent"+path, {
@@ -62,7 +62,7 @@
     document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button===tab));
     refresh();
   });
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{localStorage.setItem(TOKEN_KEY,token());refresh();});
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{sessionStorage.setItem(TOKEN_KEY,token());refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
