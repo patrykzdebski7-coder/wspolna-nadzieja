@@ -232,6 +232,31 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+app.post("/api/innovation", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const challenge = typeof body.challenge === "string" ? body.challenge.trim() : "";
+    if (!challenge) return res.status(400).json({ error: "Opisz problem lub obszar wynalazku." });
+    if (challenge.length > 5000) return res.status(413).json({ error: "Opis jest za długi." });
+    const creativity = Math.max(0, Math.min(100, Number.isFinite(Number(body.creativity)) ? Number(body.creativity) : 85));
+    const constraints = String(body.constraints || "brak dodatkowych ograniczeń").slice(0, 1500);
+    const temperature = 0.65 + creativity / 250;
+    const conceptPrompt = `Jesteś interdyscyplinarnym zespołem wynalazców, inżynierów, naukowców i projektantów. Zaprojektuj 5 wyraźnie różnych koncepcji rozwiązania wyzwania. Łącz dziedziny i szukaj nieoczywistych zastosowań istniejących technologii. Dla każdej koncepcji podaj: zasadę działania, co jest w niej nowe, elementy/składniki, trudność prototypu, możliwe zastosowanie i największą niewiadomą. Nie przedstawiaj znanych rozwiązań jako własnych wynalazków; jeśli nie możesz sprawdzić nowości patentowej, napisz to. Nie wymyślaj wyników badań ani parametrów. Oznacz hipotezy. Kreatywność: ${creativity}/100. Wyzwanie: ${challenge}. Ograniczenia: ${constraints}`;
+    const concepts = await askGroq([
+      { role: "system", content: PROMPTS.brain + "\nPracuj jak kreatywne laboratorium badawczo-rozwojowe." },
+      { role: "user", content: conceptPrompt }
+    ], { temperature, maxTokens: 3000 });
+    const review = await askGroq([
+      { role: "system", content: "Jesteś bezlitosnym, ale konstruktywnym recenzentem technicznym. Wykrywaj błędy fizyczne, logiczne, prawne, bezpieczeństwa i nierealne koszty. Nie zmyślaj źródeł ani dowodów. Oddziel ocenę wstępną od faktów wymagających badań." },
+      { role: "user", content: `Oceń poniższe koncepcje. Wybierz 1–2 najlepsze do taniego prototypowania. Dla nich zaproponuj prosty test, materiały, orientacyjny poziom kosztu (bez udawania aktualnych cen), kryterium sukcesu, ryzyka i plan kolejnego eksperymentu. Wskaż, czego nie da się potwierdzić bez badań.\n\nWyzwanie: ${challenge}\nOgraniczenia: ${constraints}\n\nKoncepcje:\n${concepts}` }
+    ], { temperature: 0.25, maxTokens: 2200 });
+    res.json({ concepts, review, model: MODEL, creativity, passes: 2, note: "To wstępne koncepcje wygenerowane i skrytykowane przez ten sam model w dwóch przebiegach. Nie stanowią potwierdzenia nowości patentowej, bezpieczeństwa ani wykonalności." });
+  } catch (error) {
+    console.error("/api/innovation:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić sesji wynalazczej." });
+  }
+});
+
 app.post("/api/collaborate", async (req, res) => {
   try {
     const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "";
