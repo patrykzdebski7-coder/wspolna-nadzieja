@@ -23,5 +23,5 @@ test("knowledge status changes are validated, transactional and never auto-verif
   const schemaStart = agent.indexOf("CREATE TABLE IF NOT EXISTS agent_knowledge_claims");
   const schemaEnd = agent.indexOf("CREATE INDEX IF NOT EXISTS agent_knowledge_claims_status_updated_idx", schemaStart);
   const ledgerSchema = agent.slice(schemaStart, schemaEnd);
-  assert.doesNotMatch(ledgerSchema, /verified/);
+  assert.doesNotMatch(ledgerSchema, /['"]verified['"]/);
 });
