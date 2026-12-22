@@ -7,6 +7,7 @@ import { loadRenderReadOnlySnapshot } from "./platform-access.js";
 import { applyRepairOperations, selectRepairPaths, validateRepairOperations } from "./self-repair.js";
 import { resolveRepositoryRef } from "./repository-ref.js";
 import { buildRepositoryContext } from "./repository-intelligence.js";
+import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -1029,6 +1030,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     working = true;
     try {
       await ensureSchema();
+      await recoverStaleAgentTasks({ pool, audit, staleAfterMinutes: 15 });
       for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
       await runSelfReview();
       await runAutonomousAnalysis();
