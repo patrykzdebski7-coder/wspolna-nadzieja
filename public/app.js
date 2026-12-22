@@ -7,6 +7,10 @@
   const chatPanel = document.querySelector("#chatPanel");
   const debatePanel = document.querySelector("#debatePanel");
   const studioPanel = document.querySelector("#studioPanel");
+  const collabPanel = document.querySelector("#collabPanel");
+  const collabTopic = document.querySelector("#collabTopic");
+  const collabOutput = document.querySelector("#collabOutput");
+  const collabButton = document.querySelector("#startCollab");
   const topic = document.querySelector("#topic");
   const debateOutput = document.querySelector("#debateOutput");
   const sendButton = document.querySelector("#send");
@@ -149,18 +153,48 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isStudio = role === "studio", isBusiness = role === "business";
-    chatPanel.hidden = isDebate || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isBusiness = role === "business";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    if (collabPanel) collabPanel.hidden = !isCollab;
     if (studioPanel) studioPanel.hidden = !isStudio;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isStudio && !isBusiness) renderHistory();
+    if (title && !isDebate && !isCollab && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isBusiness) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
   });
+
+  if (collabButton && collabTopic && collabOutput) {
+    collabButton.addEventListener("click", async () => {
+      if (debating || sending) return;
+      const subject = collabTopic.value.trim();
+      if (!subject) { collabOutput.textContent = "Wpisz temat rozmowy."; return; }
+      debating = true; collabButton.disabled = true; tabs.forEach(tab => { tab.disabled = true; });
+      collabOutput.textContent = "Łączenie Mózgu z Doradcą OpenAI. Oba modele przygotowują stanowiska…";
+      try {
+        const data = await requestJSON("/api/collaborate", { method: "POST", body: JSON.stringify({ topic: subject }) });
+        collabOutput.replaceChildren();
+        for (const turn of data.turns || []) {
+          const article = document.createElement("article"); article.className = "answer";
+          const heading = document.createElement("h3"); heading.textContent = turn.speaker;
+          const header = document.createElement("div"); header.className = "answer-header";
+          header.append(heading, createCopyButton(turn.content));
+          const paragraph = document.createElement("p"); paragraph.textContent = turn.content;
+          article.append(header, paragraph); collabOutput.append(article);
+        }
+        const note = document.createElement("p"); note.className = "foot";
+        note.textContent = data.note + " Modele: " + data.brainModel + " oraz " + data.advisorModel + ".";
+        collabOutput.append(note);
+      } catch (error) {
+        collabOutput.textContent = "Nie udało się uruchomić rozmowy: " + error.message;
+      } finally {
+        debating = false; collabButton.disabled = false; tabs.forEach(tab => { tab.disabled = false; });
+      }
+    });
+  }
 
   if (debateButton && topic && debateOutput) {
     debateButton.addEventListener("click", async () => {
