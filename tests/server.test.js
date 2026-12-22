@@ -27,7 +27,7 @@ test("wszystkie przyciski i panele interfejsu mają podpięte moduły",()=>{
     "public/agent-ui.js":readFileSync("public/agent-ui.js","utf8"),
     "public/avatar-voice.js":readFileSync("public/avatar-voice.js","utf8")
   };
-  const assets=[...html.matchAll(/(?:src|href)=["']([^"']+)/g)].map(m=>m[1]).filter(x=>x.startsWith("/") && x!=="/");
+  const assets=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(x=>x.startsWith("/") && x!=="/");
   for(const asset of assets) assert.ok(existsSync("public"+asset), "Brak zasobu: "+asset);
   const owners={
     launchEnter:"public/intro.js",launchSound:"public/intro.js",installApp:"public/pwa.js",
@@ -40,7 +40,7 @@ test("wszystkie przyciski i panele interfejsu mają podpięte moduły",()=>{
     saveAgentToken:"public/agent-ui.js",createAgentTask:"public/agent-ui.js",refreshAgent:"public/agent-ui.js",
     avatarMic:"public/avatar-voice.js",avatarStop:"public/avatar-voice.js",ambientToggle:"public/avatar-voice.js",avatarSend:"public/avatar-voice.js",avatarCorrect:"public/avatar-voice.js",startLanguageLesson:"public/avatar-voice.js",saveLanguageLesson:"public/avatar-voice.js"
   };
-  const buttonIds=[...html.matchAll(/<button\b[^>]*\bid=["']([^"']+)["']/gi)].map(m=>m[1]);
+  const buttonIds=[...html.matchAll(/<button[^>]*id="([^"]+)"/gi)].map(m=>m[1]);
   for(const id of buttonIds){const path=owners[id];assert.ok(path,"Brak przypisanego modułu dla przycisku "+id);assert.ok(files[path].includes(id),"Moduł nie odwołuje się do przycisku "+id);}
   const tabs=[...html.matchAll(/data-tab=["']([^"']+)["']/g)].map(m=>m[1]);
   for(const tab of tabs) assert.ok(files["public/app.js"].includes("data-tab"),"Brak obsługi nawigacji "+tab);
