@@ -195,3 +195,23 @@ test("autonomiczny worker prowadzi trwałe dzienne laboratorium wynalazków i pr
   assert.ok(agent.includes("await runAutonomousAnalysis();\\n      await runAutonomousPortfolio();"), "Laboratorium nie jest uruchamiane przez worker");
   assert.ok(agent.includes("Brak potwierdzenia"), "Raport nie oznacza braku danych");
 });
+
+test("czat zachowuje trwałą historię i awatar korzysta z tego samego mechanizmu rozmów", () => {
+  const server = readFileSync("server.js", "utf8");
+  const avatar = readFileSync("public/avatar-voice.js", "utf8");
+  assert.ok(server.includes("const dbReadyPromise = pool"));
+  assert.ok(server.includes("await dbReadyPromise"), "Odczyt i zapis muszą poczekać na gotowość PostgreSQL");
+  assert.ok(server.includes("async function loadConversation"), "Brak odczytu historii z bazy");
+  assert.ok(server.includes(".filter(m => m.content.trim()).slice(-60)"), "Backend nie zachowuje 60 ostatnich wiadomości");
+  assert.ok(server.includes("storedHistory.length > clientHistory.length"), "Backend nie odzyskuje pełniejszej historii z bazy");
+  assert.ok(server.includes("historyCount: updatedHistory.length"), "Brak informacji o zapisanej długości historii");
+  assert.ok(avatar.includes("wn_avatar_conversation_id_v1"), "Awatar nie ma trwałego identyfikatora rozmowy");
+  assert.ok(avatar.includes("wn_avatar_history_v1"), "Awatar nie ma lokalnej kopii historii");
+  assert.ok(avatar.includes("conversationId:avatarConversationId"), "Awatar nie zapisuje rozmowy na serwerze");
+  assert.ok(avatar.includes("restoreAvatarConversation()"), "Awatar nie przywraca historii");
+});
+
+test("endpoint historii odrzuca nieprawidłowe identyfikatory rozmów", async () => {
+  const r = await fetch(baseUrl + "/api/conversations/bad%20id");
+  assert.equal(r.status, 400);
+});
