@@ -89,3 +89,13 @@ test("bounds all four collaboration turns to a safer TPM budget", async () => {
   assert.equal((collaborate.match(/maxTokens: 500, maxInputChars: 4000/g) || []).length, 4);
   assert.equal((collaborate.match(/await askGroq\(/g) || []).length, 4);
 });
+
+test("bounds structured debate turns to a safer TPM budget", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+  const start = source.indexOf('app.post("/api/debate"');
+  const end = source.indexOf('const ENTREPRENEUR_PROMPT', start);
+  assert.ok(start >= 0 && end > start);
+  const debate = source.slice(start, end);
+  assert.match(debate, /ask:\s*\(messages\)\s*=>\s*askGroq\(messages,\s*\{\s*maxTokens:\s*400,\s*maxInputChars:\s*4000\s*\}\)/);
+});
