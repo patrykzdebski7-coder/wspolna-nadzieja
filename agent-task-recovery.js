@@ -7,6 +7,7 @@ export async function recoverStaleAgentTasks({ pool, audit, staleAfterMinutes = 
   const result = await pool.query(
     `UPDATE agent_tasks
      SET status='failed',
+         lease_token=NULL,
          error='Zadanie przerwane: worker nie odnowił dzierżawy przez co najmniej ' || $1::text || ' minut.',
          updated_at=NOW()
      WHERE status='running'
