@@ -1,13 +1,15 @@
 STATUS: stabilizacja rdzenia Agenta i integracja testów w toku.
-Punkt odniesienia audytu: main @ 44cc7d3d79ff4ee39d64866b31e84c09b771d285 (2026-12-22).
+Punkt odniesienia audytu: main @ 408ee4c04e46d52a247bed26a000371adfa44d0b (2026-12-22).
 
 POTWIERDZONE W REPOZYTORIUM:
 - PR #40 został scalony; jego zmiany są częścią main.
 - Główne check-runs dla odczytanego main: audit-and-propose PASS, test PASS.
 - CI uruchamia PostgreSQL 16 i ustawia TEST_DATABASE_URL dla testów integracyjnych.
 - Aplikacja używa Node.js/Express, PostgreSQL, frontend PWA i Capacitor/Android.
-- Otwarte prace dotyczą m.in. lease fencing zadań Agenta (#46), testu finalizacji zadania na PostgreSQL (#53), trwałości czatu na PostgreSQL (#52), filtrowania niezatwierdzonej wiedzy (#51) i pamięci agentów z akceptacją (#50).
-- PR #53 jest oparty na commicie gałęzi PR #46; kolejność zależności musi być zachowana.
+- PR #54 (roadmapa i status) został scalony do main.
+- PR #46 (lease fencing zadań Agenta) został scalony do main; commit integracyjny: 408ee4c04e46d52a247bed26a000371adfa44d0b.
+- Test PostgreSQL finalizacji zadania (#53) pozostaje na gałęzi zależnej od starej gałęzi PR #46; jego przeniesienie na aktualny main jest przygotowywane w nowym PR.
+- Otwarte prace obejmują test trwałości czatu (#52), filtrowanie wiedzy (#51) i pamięć agentów z akceptacją (#50).
 - Szczegółowa kolejność i kryteria ukończenia: docs/VERIFIED_EXECUTION_ROADMAP.md.
 
 NIEPOTWIERDZONE NA HOSTINGU:
@@ -18,6 +20,6 @@ NIEPOTWIERDZONE NA HOSTINGU:
 
 ZASADY:
 - Zmiany wprowadzać na gałęziach roboczych i w PR.
-- Nie scalać do main ani nie wdrażać produkcji bez wyraźnej zgody.
+- Nie wdrażać produkcji bez wyraźnej zgody.
 - Wyniki oznaczać PASS / FAIL / BLOCKED i podawać identyfikatory testów.
 - Nie utożsamiać CI z działaniem na produkcji.
