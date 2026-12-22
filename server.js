@@ -553,7 +553,12 @@ app.post("/api/debate", async (req, res) => {
   try {
     const result = await runStructuredDebate({
       topic: req.body?.topic,
-      ask: askGroq
+      ask: askGroq,
+      prompts: {
+        brain: PROMPTS.brain,
+        advisor: PROMPTS.advisor,
+        moderator: "Jesteś bezstronnym moderatorem debaty. Nie jesteś stroną sporu."
+      }
     });
     res.json(result);
   } catch (error) {
