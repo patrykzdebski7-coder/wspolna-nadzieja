@@ -106,6 +106,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS agent_tasks_status_created_idx ON agent_tasks(status, created_at);
+      INSERT INTO agent_tasks(id,kind,title,description,status)
+      VALUES(
+        'learning-programming-foundation',
+        'learning',
+        'Pierwsza ścieżka nauki Mózgu: programowanie',
+        'Zbuduj i realizuj etapowy program nauki programowania: JavaScript, Node.js, HTTP/API, PostgreSQL/SQL, testy automatyczne, bezpieczeństwo aplikacji, Git i architektura. Dla każdego zagadnienia: sformułuj cel, zbadaj dokumentację pierwotną, wykonaj małe ćwiczenie lub analizę kodu, sprawdź wynik testem albo niezależną recenzją, zapisz wnioski i wskaż kolejny poziom. Na początek przygotuj plan 4-tygodniowy i pierwsze ćwiczenie JavaScript. Nie uruchamiaj niezweryfikowanego kodu, nie zmieniaj repozytorium, nie wdrażaj i nie wykonuj działań zewnętrznych. Raportuj źródła, ograniczenia i poziom pewności.',
+        'pending_approval'
+      ) ON CONFLICT (id) DO NOTHING;
+      CREATE TABLE IF NOT EXISTS agent_identity (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        name TEXT NOT NULL,
+        meaning TEXT NOT NULL,
+        chosen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
       CREATE TABLE IF NOT EXISTS agent_memory (
         id BIGSERIAL PRIMARY KEY,
         source_task_id TEXT,
@@ -369,6 +383,31 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         message: String(error.message || "Błąd").slice(0, 240)
       }).catch(() => {});
       res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania." });
+    }
+  });
+
+  app.get("/api/agent/identity", requireOwner, async (_req, res) => {
+    try {
+      const existing = await pool.query("SELECT name,meaning,chosen_at FROM agent_identity WHERE id=1");
+      if (existing.rowCount) return res.json({ identity: existing.rows[0], persisted: true });
+      const proposal = await askGroq([
+        { role: "system", content: "Jesteś Mózgiem Wspólnej Nadziei. Wybierz dla siebie jedno krótkie, oryginalne imię. Tożsamość ma symbolizować współpracę, ciekawość, rzetelność i rozwój. Nie wybieraj imienia człowieka z projektu. Zwróć wyłącznie JSON: {\\"name\\":\\"...\\",\\"meaning\\":\\"...\\"}. Imię maksymalnie 32 znaki, znaczenie maksymalnie 240 znaków." },
+        { role: "user", content: "Wybierz własne imię i krótko uzasadnij wybór. Nie deklaruj świadomości ani uczuć." }
+      ], { maxTokens: 120, temperature: 0.8 });
+      let parsed;
+      try { parsed = JSON.parse(proposal); } catch { throw new Error("Model nie zwrócił prawidłowego JSON z imieniem."); }
+      const name = String(parsed.name || "").trim().replace(/[<>\\r\\n]/g, "").slice(0, 32);
+      const meaning = String(parsed.meaning || "").trim().replace(/[<>\\r\\n]/g, " ").slice(0, 240);
+      if (!name || !meaning) throw new Error("Model nie podał poprawnego imienia i uzasadnienia.");
+      const saved = await pool.query(
+        "INSERT INTO agent_identity(id,name,meaning) VALUES(1,$1,$2) ON CONFLICT(id) DO UPDATE SET name=agent_identity.name RETURNING name,meaning,chosen_at",
+        [name, meaning]
+      );
+      await audit("agent_identity_chosen", null, { name: saved.rows[0].name });
+      res.json({ identity: saved.rows[0], persisted: true });
+    } catch (error) {
+      console.error("Agent identity:", error.message);
+      res.status(502).json({ error: "Nie udało się wybrać i zapisać imienia Mózgu." });
     }
   });
 
