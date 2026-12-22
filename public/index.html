@@ -92,16 +92,17 @@
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
     </section>
-    <section id="chatPanel">
-      <h2 id="panelTitle">Mózg</h2>
-      <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
-      <div class="brain-controls">
-        <label for="brainMode">Tryb pracy Mózgu</label>
-        <select id="brainMode"><option value="quick">Szybki</option><option value="balanced" selected>Zrównoważony</option><option value="deep">Analityczny — głębsza analiza</option><option value="creative">Kreatywny — nowe rozwiązania</option></select>
+    <section id="chatPanel" class="chat-workspace">
+      <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><span class="chat-status"><i></i> Online</span></header>
+      <div id="output" class="chat-messages" aria-live="polite" aria-label="Historia rozmowy">Ładowanie rozmowy…</div>
+      <details class="chat-settings"><summary>Ustawienia odpowiedzi</summary><div class="brain-controls">
+        <label for="brainMode">Styl pracy</label>
+        <select id="brainMode"><option value="quick">Krótko</option><option value="balanced" selected>Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
         <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
         <input id="brainCreativity" type="range" min="0" max="100" value="55">
-      </div>
-      <div class="chat-composer"><textarea id="message" rows="2" placeholder="Napisz, co masz na myśli…" aria-label="Wiadomość"></textarea><button type="button" id="send" aria-label="Wyślij wiadomość"><span>Wyślij</span><b>↗</b></button></div>
+      </div></details>
+      <div class="chat-composer"><textarea id="message" rows="1" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea><button type="button" id="send" aria-label="Wyślij wiadomość"><span>Wyślij</span><b>↑</b></button></div>
+      <p class="chat-hint">Enter — wyślij · Shift + Enter — nowa linia</p>
     </section>
     <section id="debatePanel" hidden>
       <h2>Rozmowa Mózgu z Doradcą</h2>
