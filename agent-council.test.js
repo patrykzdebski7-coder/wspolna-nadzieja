@@ -19,12 +19,15 @@ test("defines genuinely distinct cognitive responsibilities", () => {
 
 test("runs independent analysis, critique, feasibility review and synthesis", async () => {
   const calls = [];
+  const messages = [];
   const result = await runCognitiveCouncil({
     topic: "Jak bezpiecznie rozwijać aplikację?",
     context: "Produkcja pozostaje chroniona.",
     memory: [{ category: "decision", content: "Zmiany tylko na roboczych gałęziach." }],
-    ask: async messages => {
-      calls.push(messages);
+    onTurn: async message => messages.push(message),
+    correlationId: "test-correlation",
+    ask: async promptMessages => {
+      calls.push(promptMessages);
       return "Odpowiedź etapu " + calls.length;
     }
   });
@@ -32,6 +35,10 @@ test("runs independent analysis, critique, feasibility review and synthesis", as
   assert.deepEqual(result.roles, ["brain", "advisor", "engineer"]);
   assert.equal(result.turns.length, 4);
   assert.equal(result.summary, "Odpowiedź etapu 4");
+  assert.equal(result.correlationId, "test-correlation");
+  assert.equal(messages.length, 5);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain"]);
+  assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
   assert.match(calls[3][1].content, /RECENZJA DORADCY/);
