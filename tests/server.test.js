@@ -2,6 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
+import { readFileSync, existsSync } from "node:fs";
 let child, baseUrl;
 async function freePort(){const s=net.createServer();await new Promise((r,j)=>s.once("error",j).listen(0,"127.0.0.1",r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 before(async()=>{const port=await freePort();baseUrl=`http://127.0.0.1:${port}`;child=spawn(process.execPath,["server.js"],{cwd:process.cwd(),env:{...process.env,PORT:String(port),GROQ_API_KEY:"test-key-not-real",GROQ_MODEL:"llama-3.3-70b-versatile",DATABASE_URL:""},stdio:["ignore","pipe","pipe"]});let logs="";child.stdout.on("data",x=>logs+=x);child.stderr.on("data",x=>logs+=x);const until=Date.now()+12000;while(Date.now()<until){if(child.exitCode!==null)throw Error("Serwer nie wystartował: "+logs);try{const r=await fetch(baseUrl+"/health");if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,150));}child.kill("SIGTERM");throw Error("Timeout startu serwera: "+logs);});
@@ -13,3 +14,47 @@ test("brak bazy jest jawnie raportowany",async()=>{const r=await fetch(baseUrl+"
 test("walidacja endpointów nie wywołuje płatnego modelu",async()=>{for(const [p,b] of [["/api/chat",{}],["/api/debate",{}],["/api/entrepreneur",{}],["/api/learn",{}],["/api/football-analysis",{}]]){const r=await fetch(baseUrl+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});assert.equal(r.status,400,p);}});
 test("nieznane API zwraca JSON 404",async()=>{const r=await fetch(baseUrl+"/api/not-real");assert.equal(r.status,404);assert.ok(r.headers.get("content-type").includes("application/json"));});
 test("nagłówki bezpieczeństwa i brak cache API",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.headers.get("cache-control"),"no-store");assert.equal(r.headers.get("x-content-type-options"),"nosniff");assert.equal(r.headers.get("x-frame-options"),"DENY");assert.equal(r.headers.get("referrer-policy"),"strict-origin-when-cross-origin");});
+
+
+test("nowy interfejs ma komplet lokalnych zasobów i modułów", () => {
+  const html = readFileSync("public/index.html", "utf8");
+  const assets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+    .map(match => match[1])
+    .filter(path => path.startsWith("/") && path !== "/");
+  for (const asset of assets) {
+    assert.ok(existsSync("public" + asset), "Brak zasobu: " + asset);
+  }
+  for (const required of [
+    "/app-shell.css", "/avatar-guide.svg", "/memory-projects.js", "/innovation.js"
+  ]) {
+    assert.ok(html.includes(required), "HTML nie ładuje " + required);
+  }
+  const worker = readFileSync("public/sw.js", "utf8");
+  for (const asset of ["/app-shell.css", "/avatar-guide.svg", "/memory-projects.js", "/innovation.js"]) {
+    assert.ok(worker.includes(asset), "Service Worker nie buforuje " + asset);
+  }
+});
+
+test("panel Agenta nie przejmuje nawigacji głównej i bezpiecznie obsługuje token", () => {
+  const app = readFileSync("public/app.js", "utf8");
+  const agent = readFileSync("public/agent-ui.js", "utf8");
+  assert.ok(app.includes("agentPanel.hidden = !isAgent"), "Główny kontroler nie przełącza panelu Agenta");
+  assert.ok(agent.includes('tab.addEventListener("click", refresh)'), "Agent powinien tylko odświeżać dane po wejściu do panelu");
+  assert.ok(agent.includes("sessionStorage.getItem(TOKEN_KEY)"), "Token musi być odczytywany z sessionStorage");
+  assert.ok(agent.includes("sessionStorage.setItem(TOKEN_KEY,token())"), "Token musi być zapisywany w sessionStorage");
+  assert.ok(agent.includes("localStorage.removeItem(TOKEN_KEY)"), "Należy usunąć starszy zapis tokenu z localStorage");
+  assert.ok(agent.includes("autonomousAnalysisEnabled"), "Panel musi obsługiwać autonomiczną analizę Rady");
+  assert.ok(agent.includes('api("/council"'), "Panel musi udostępniać ręczne uruchomienie Rady");
+});
+
+test("endpoint innowacji i pamięć lokalna są podłączone", () => {
+  const server = readFileSync("server.js", "utf8");
+  const app = readFileSync("public/app.js", "utf8");
+  const memory = readFileSync("public/memory-projects.js", "utf8");
+  const innovation = readFileSync("public/innovation.js", "utf8");
+  assert.ok(server.includes('app.post("/api/innovation"'), "Brak endpointu innowacji");
+  assert.ok(server.includes("userMemoryContext"), "Backend nie dołącza opcjonalnej pamięci lokalnej");
+  assert.ok(app.includes("window.WNProjectContext?.()"), "Czat nie pobiera kontekstu pamięci");
+  assert.ok(memory.includes('window.WNProjectContext='), "Moduł pamięci nie udostępnia kontekstu");
+  assert.ok(innovation.includes('fetch("/api/innovation"'), "Moduł innowacji nie wywołuje backendu");
+});
