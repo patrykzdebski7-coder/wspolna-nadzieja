@@ -179,11 +179,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const type = typeof body.type === "string" ? body.type.trim() : "";
       const topic = typeof body.topic === "string" ? body.topic.trim() : "";
       const messageContent = typeof body.content === "string" ? body.content.trim() : "";
-      const correlationId = body.correlationId == null ? null : String(body.correlationId).trim();
+      const correlationId = body.correlationId == null ? null : typeof body.correlationId === "string" ? body.correlationId.trim() : undefined;
       if (!["brain", "engineer"].includes(recipient)) return res.status(400).json({ error: "Integracja może wysyłać wiadomości wyłącznie do Mózgu lub Inżyniera." });
       if (!["analysis_result", "review_result", "improvement_proposal", "status_update"].includes(type)) return res.status(400).json({ error: "Niedozwolony typ odpowiedzi integracji." });
       if (!topic || topic.length > 160 || !messageContent || messageContent.length > 5000) return res.status(400).json({ error: "Temat (do 160 znaków) i treść (do 5000 znaków) są wymagane." });
-      if (correlationId !== null && correlationId.length > 100) return res.status(400).json({ error: "Identyfikator korelacji jest za długi." });
+      if (correlationId === undefined || (correlationId !== null && correlationId.length > 100)) return res.status(400).json({ error: "Nieprawidłowy identyfikator korelacji." });
 
       const id = crypto.randomUUID();
       await pool.query(
@@ -207,7 +207,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
     const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości"], limitations: ["brak autonomicznego routingu między modułami","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji"] });
   });
 
   app.post("/api/agent/messages", requireOwner, async (req, res) => {
