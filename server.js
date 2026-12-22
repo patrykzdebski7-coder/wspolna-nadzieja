@@ -1,7 +1,8 @@
 import express from "express";
 import pg from "pg";
 import { registerAgent } from "./agent.js";
-import { AI_AGENT_SHARED_KNOWLEDGE } from "./ai-agent-knowledge.js";
+import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "./ai-agent-knowledge.js";
+import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { limitGroqMessages } from "./groq-prompt-budget.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
@@ -123,6 +124,12 @@ Backend Node.js ES modules + Express (server.js); Groq przez GROQ_API_KEY/GROQ_M
 UCZCIWOŚĆ
 Nie twierdź, że uruchomiłeś kod, testy, badanie, zapis lub wdrożenie bez dowodu. Oddzielaj fakty, założenia, hipotezy i decyzje. Nie ujawniaj sekretów. Produkcja i działania zewnętrzne wymagają właściwej zgody.
 `;
+// Wspólna wiedza trafia do obu głównych ról; długi handoff jest skrócony,
+// aby zachować kontekst operacyjny bez ponownego przekraczania limitu Groq.
+const AGENT_KNOWLEDGE_VERSION = AI_AGENT_KNOWLEDGE_VERSION;
+PROMPTS.brain += "\n\n" + AI_COLLABORATION_BOOTSTRAP.slice(0, 1800) + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE + "\n\nWersja wiedzy: " + AGENT_KNOWLEDGE_VERSION;
+PROMPTS.advisor += "\n\n" + AI_COLLABORATION_BOOTSTRAP.slice(0, 1800) + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE + "\n\nWersja wiedzy: " + AGENT_KNOWLEDGE_VERSION;
+
 const AGENT_SYSTEM_PROMPTS = Object.freeze({
   brain: [PROMPTS.brain, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n"),
   advisor: [PROMPTS.advisor, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n")
