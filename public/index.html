@@ -329,6 +329,21 @@
       </div>
       <div class="business-card"><h3>Zadania i zatwierdzenia</h3><button type="button" id="refreshAgent">Odśwież</button><div id="agentTaskList" aria-live="polite"></div></div>
       <div class="business-card"><h3>Pamięć Agenta</h3><div id="agentMemory"></div></div>
+      <div class="business-card" id="agentKnowledgeCard">
+        <h3>Rejestr wiedzy i źródeł</h3>
+        <p class="foot">Nowe twierdzenia wymagają oceny. „Poparte źródłem” nie oznacza „zweryfikowane”. Tylko osobno zatwierdzona wiedza trafia do kontekstu Mózgu.</p>
+        <label for="agentKnowledgeFilter">Filtr statusu</label>
+        <select id="agentKnowledgeFilter">
+          <option value="">Wszystkie</option>
+          <option value="unverified">Niezweryfikowane</option>
+          <option value="supported">Poparte źródłem</option>
+          <option value="disputed">Kwestionowane</option>
+          <option value="rejected">Odrzucone</option>
+        </select>
+        <button type="button" id="refreshAgentKnowledge">Odśwież rejestr</button>
+        <p id="agentKnowledgeStatus" class="foot" aria-live="polite">Połącz panel właściciela, aby zobaczyć rejestr.</p>
+        <div id="agentKnowledgeList" aria-live="polite"></div>
+      </div>
       <div class="business-card"><h3>Dziennik działań</h3><div id="agentAudit"></div></div>
     </section>
     <section id="avatarPanel" hidden>
