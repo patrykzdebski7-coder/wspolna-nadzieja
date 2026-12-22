@@ -105,3 +105,21 @@ test("autonomous research rotates across broad topics instead of alternating bet
     assert.ok(agent.includes(domain), "missing autonomous research domain: " + domain);
   }
 });
+
+
+test("pending-review agent lessons never enter chat or council memory context", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [] };
+    }
+  };
+  await loadProjectMemory(pool, true, "nowy temat");
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.match(call.sql, /verification_status IS DISTINCT FROM 'pending_review'/);
+  }
+  assert.match(calls[0].sql, /to_tsvector/);
+  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+});
