@@ -102,3 +102,38 @@ test("router serializes requests per provider to avoid parallel bursts", async (
   })));
   assert.equal(maxActive, 1);
 });
+
+
+test("jawnie wybrany provider bez klucza bezpiecznie przechodzi na Groq", () => {
+  const selected = resolveRoleProvider("advisor", {
+    AI_MODEL_ADVISOR_PROVIDER: "openai",
+    GROQ_API_KEY: "groq-secret"
+  });
+  assert.equal(selected.name, "groq");
+  assert.equal(selected.fallback, true);
+  assert.equal(selected.endpoint, "https://api.groq.com/openai/v1/chat/completions");
+});
+
+test("brak jakiegokolwiek klucza nie uruchamia dostawcy ani nie ujawnia sekretów", async () => {
+  let calls = 0;
+  const router = createModelRouter({
+    env: { AI_MODEL_BRAIN_PROVIDER: "openai" },
+    fetchImpl: async () => { calls += 1; throw new Error("unexpected network call"); }
+  });
+  await assert.rejects(
+    () => router.ask({ role: "brain", messages: [{ role: "user", content: "test" }] }),
+    error => error.code === "AI_MODEL_NOT_CONFIGURED"
+  );
+  assert.equal(calls, 0);
+});
+
+test("błąd HTTP dostawcy ma stabilny kod i status", async () => {
+  const router = createModelRouter({
+    env,
+    fetchImpl: async () => ({ ok: false, status: 429 })
+  });
+  await assert.rejects(
+    () => router.ask({ role: "advisor", messages: [{ role: "user", content: "test" }] }),
+    error => error.code === "AI_MODEL_PROVIDER_ERROR" && error.status === 429
+  );
+});
