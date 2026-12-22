@@ -27,7 +27,7 @@ Plik `ai-model-router.js` wprowadza adaptery zgodne z API Chat Completions dla:
 
 Dostawca dla roli może być wskazany zmienną `AI_MODEL_BRAIN_PROVIDER`, `AI_MODEL_ADVISOR_PROVIDER`, `AI_MODEL_ENGINEER_PROVIDER`, `AI_MODEL_SKEPTIC_PROVIDER`, `AI_MODEL_DEVELOPER_PROVIDER` lub `AI_MODEL_REVIEWER_PROVIDER`. Wartości to wyłącznie nazwy obsługiwanych dostawców. Router nie przyjmuje dowolnych URL-i, nie zwraca kluczy i zwraca metadane rzeczywistego dostawcy/modelu oraz token usage, jeśli dostawca je poda.
 
-W tej pierwszej iteracji router jest modułem bazowym i nie oznacza jeszcze, że role Rady korzystają już z różnych modeli. Integracja z przebiegami Rady i agentów jest kolejnym etapem. Nie dodawać sekretów do repozytorium ani do logów.
+Router został już podłączony do przebiegu Rady AI w `agent.js`. Rola jest rozpoznawana na podstawie jawnego promptu systemowego, a wybór dostawcy odbywa się według `AI_MODEL_<ROLE>_PROVIDER`. Historia posiedzenia zapisuje metadane dostawcy/modelu i token usage, jeśli dostawca je udostępnia. Jeśli nie skonfigurowano żadnego dostawcy w routerze, pozostaje dotychczasowa ścieżka Groq. Różne modele dla ról wymagają skonfigurowania odpowiednich kluczy i nazw modeli w środowisku serwera. Nie dodawać sekretów do repozytorium ani do logów.
 
 ## Docelowy przepływ AI Developer
 
@@ -62,4 +62,4 @@ AI Developer jest uznany za działający dopiero, gdy:
 
 ## Stan tej iteracji
 
-Wprowadzono pierwszy, testowalny fundament routera modeli i testy jednostkowe. Nie jest jeszcze zintegrowany z Radą ani agentem zadań; nie twierdzimy, że AI Developer już uruchamia testy repozytorium lub naprawia kod samodzielnie. Kolejny krok to podłączenie routera do Rady i zapisanie tożsamości modelu przy każdym przebiegu, a następnie izolowany runner testów.
+Wprowadzono router modeli, testy jednostkowe, integrację routera z Radą AI i zapis metadanych modeli w historii posiedzeń. Domyślna równoległość workerów agenta została ustawiona na maksymalną bezpieczną wartość 8 (limit twardy pozostaje 8). AI Developer nadal nie ma własnego izolowanego runnera testów ani automatycznego mechanizmu naprawiania repozytorium; to kolejne etapy, które muszą być potwierdzone testami.
