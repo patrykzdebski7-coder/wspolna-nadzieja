@@ -200,6 +200,55 @@ app.post("/api/debate", async (req, res) => {
   }
 });
 
+
+const ENTREPRENEUR_PROMPT = `Jesteś modułem Przedsiębiorca AI w projekcie Wspólna Nadzieja. Twoim celem jest pomagać użytkownikowi znaleźć legalne, realistyczne i możliwie szybkie źródła dochodu.
+Zasady: nie obiecuj zarobku ani codziennego zysku; nie wymyślaj aktualnych cen, ofert, klientów, firm ani trendów. Jeśli nie otrzymałeś aktualnych danych z internetu, wyraźnie zaznacz, że to analiza wstępna i wskaż, co trzeba zweryfikować. Preferuj działania o niskim koszcie startu, konkretne kroki i mierzalne wyniki. Uwzględniaj umiejętności, czas, lokalizację i budżet użytkownika. Nie wysyłaj wiadomości, nie publikuj ofert, nie zawieraj umów i nie wydawaj pieniędzy bez wyraźnej zgody człowieka. Przygotowuj szkice wiadomości do zatwierdzenia, nie spamuj. Nie proponuj oszustw, piramid, wyłudzeń, obchodzenia prawa ani nielegalnych metod. Zawsze rozdzielaj: fakty, założenia, ryzyka, koszty, szacowany czas do pierwszego przychodu i następny krok.
+Odpowiedź w języku polskim, z nagłówkami: 1) Najlepsza szansa teraz 2) Dlaczego 3) Plan na dziś 4) Jak zdobyć klienta 5) Wiadomość do zatwierdzenia (jeśli potrzebna) 6) Koszty i ryzyka 7) Co trzeba sprawdzić.`;
+const FOOTBALL_PROMPT = `Jesteś analitykiem statystycznym piłki nożnej, nie bukmacherem. Analizuj wyłącznie dane podane przez użytkownika. Nie wymyślaj kontuzji, składów, formy, kursów ani statystyk. Jeśli danych brakuje, poproś o nie lub napisz, że nie ma podstaw do oceny. Zakłady są hazardem; nie gwarantuj wygranej, nie zachęcaj do odrabiania strat, zwiększania stawek ani grania za pożyczone pieniądze. Możesz wskazać, że rozsądną decyzją jest brak zakładu. Nie wykonuj i nie sugeruj automatycznego obstawiania. Oblicz prawdopodobieństwo implikowane przez kurs dziesiętny jako 1/kurs (bez korekty marży), jeśli kurs podano; wyjaśnij ograniczenia. Oceniaj niepewność, ryzyko i argumenty przeciw typowi. Odpowiadaj po polsku.`;
+
+app.post("/api/entrepreneur", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const goal = typeof body.goal === "string" ? body.goal.trim() : "";
+    if (!goal) return res.status(400).json({ error: "Opisz cel lub obszar zarabiania." });
+    if (goal.length > 5000) return res.status(413).json({ error: "Opis jest za długi." });
+    const details = {
+      location: String(body.location || "nie podano").slice(0, 200),
+      skills: String(body.skills || "nie podano").slice(0, 1000),
+      budget: String(body.budget || "nie podano").slice(0, 200),
+      availableTime: String(body.availableTime || "nie podano").slice(0, 200),
+      mode: String(body.mode || "daily-plan").slice(0, 80),
+      userData: String(body.userData || "brak dodatkowych danych").slice(0, 5000)
+    };
+    const answer = await askGroq([
+      { role: "system", content: ENTREPRENEUR_PROMPT },
+      { role: "user", content: JSON.stringify({ goal, ...details }) }
+    ]);
+    res.json({ answer, mode: details.mode, liveResearch: false, note: "Analiza modelu na podstawie przekazanych danych; nie jest to automatyczny monitoring internetu ani gwarancja przychodu." });
+  } catch (error) {
+    console.error("/api/entrepreneur:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić analizy." });
+  }
+});
+
+app.post("/api/football-analysis", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const match = typeof body.match === "string" ? body.match.trim() : "";
+    if (!match) return res.status(400).json({ error: "Podaj mecz, który chcesz przeanalizować." });
+    const dataText = [body.date, body.odds, body.stats, body.lineups, body.notes]
+      .map(value => String(value || "nie podano").slice(0, 2000)).join("\\n");
+    const answer = await askGroq([
+      { role: "system", content: FOOTBALL_PROMPT },
+      { role: "user", content: `Mecz: ${match}\\nData: ${dataText}` }
+    ]);
+    res.json({ answer, liveData: false, note: "Analiza opiera się wyłącznie na danych wpisanych przez użytkownika. Nie zawiera aktualnego feedu meczowego ani gwarancji wyniku." });
+  } catch (error) {
+    console.error("/api/football-analysis:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się przeanalizować meczu." });
+  }
+});
+
 app.use("/api", (_req, res) => res.status(404).json({ error: "Nie znaleziono endpointu API." }));
 app.use(express.static("public", { extensions: ["html"], etag: true, maxAge: "1h" }));
 app.get("*", (_req, res) => res.sendFile("index.html", { root: "public" }));
