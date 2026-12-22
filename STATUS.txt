@@ -1,8 +1,8 @@
 STATUS: rdzeń Agenta i testy integracyjne po scaleniu najnowszego etapu.
-Punkt odniesienia audytu: main @ 1b6bf948d32898842503a92abe254b59b8dcf5a7 (2026-12-22).
+Punkt odniesienia audytu: main @ 8c32c85e00d9c9a052ec7eff98013a19b221aa07 (2026-12-22).
 
 POTWIERDZONE W REPOZYTORIUM:
-- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57 i #58.
+- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57, #58, #60, #61 i #64.
 - #46: lease fencing zadań Agenta — token dzierżawy, heartbeat ograniczony tokenem oraz atomowe zakończenie/porażka.
 - #50 + #51: trwała pamięć z weryfikacją właściciela; do kontekstu modelu trafiają wyłącznie notatki ze statusem verified.
 - #52: integracyjny test zapisu i odtworzenia historii czatu na PostgreSQL.
@@ -12,13 +12,16 @@ POTWIERDZONE W REPOZYTORIUM:
 - #54 + #56: roadmapa wykonawcza i aktualizacja statusu.
 - #57: mapa zweryfikowanych punktów wejścia aplikacji przekazana do wspólnego kontekstu Mózgu i Doradcy; wersja wiedzy v10, testy mapy i UI.
 - #58: wspólny fail-closed guard dla self-review, autonomicznej analizy i workstreamów; błędne/przyszłe timestampy blokują kolejne wywołanie, limit 24 h, testy regresyjne.
-- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Po scaleniu PR #58 check-runs najnowszego main: `test` PASS i `audit-and-propose` PASS.
+- #61: rejestr twierdzeń opartych na źródłach z historią ocen, statusami unverified/supported/disputed/rejected i transakcyjnym audytem; status supported nie oznacza verified.
+- #64: endpoint nauki harmonogramowej z osobnym tokenem Bearer, porównaniem stałoczasowym, limitem 1/min, advisory lock i istniejącym limitem 24 h; wykonuje wyłącznie analizę, nie zadania ani działania produkcyjne.
+- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Po scaleniu PR #64 check-runs najnowszego main: `test` PASS i `audit-and-propose` PASS.
 - Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53.
-- #36 pozostaje zablokowany: workflow odwołuje się do `/api/agent/scheduled-learning`, którego nie ma w aktualnym `main`; wskazano wymagane uwierzytelnienie i zabezpieczenia.
+- #36 pozostaje otwarty wyłącznie jako propozycja workflow GitHub Actions. Endpoint jest już w main (#64), ale workflow nie został scalony, nie skonfigurowano sekretów i nie uruchomiono codziennego harmonogramu.
 
 OTWARTE KIERUNKI:
 - Ukończono przeniesienie mapy interfejsu i wiedzy z #39 do #57; stare PR #39 zamknięto.
-- #36: dokończyć bezpieczny, uwierzytelniony endpoint harmonogramu dopiero po osobnej decyzji o aktywacji; nie ustawiać sekretów automatycznie.
+- Rejestr wiedzy oparty na dowodach (#61) i bezpieczny endpoint harmonogramu (#64) są w main.
+- #36: workflow codzienny pozostaje nieaktywny do osobnej decyzji o aktywacji; nie ustawiać sekretów automatycznie.
 - Pozostałe aktywne kierunki: #12 (adaptacyjne tryby i laboratorium innowacji), #23 (diagnostyka utrzymania), #24/#26/#30 (dokumentacja komunikacji i przekazania kontekstu).
 - Kolejne PR-y należy ponownie ocenić względem aktualnego main; nie zakładać, że starsze check-runs nadal wystarczają.
 
