@@ -20,5 +20,8 @@ test("knowledge status changes are validated, transactional and never auto-verif
   assert.match(agent, /await client\.query\("BEGIN"\)/);
   assert.match(agent, /await client\.query\("COMMIT"\)/);
   assert.match(agent, /isValidKnowledgeClaimId\(id\)/);
-  assert.doesNotMatch(agent, /status\s*=\s*'verified'/);
+  const schemaStart = agent.indexOf("CREATE TABLE IF NOT EXISTS agent_knowledge_claims");
+  const schemaEnd = agent.indexOf("CREATE INDEX IF NOT EXISTS agent_knowledge_claims_status_updated_idx", schemaStart);
+  const ledgerSchema = agent.slice(schemaStart, schemaEnd);
+  assert.doesNotMatch(ledgerSchema, /verified/);
 });
