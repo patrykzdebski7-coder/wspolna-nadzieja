@@ -4,7 +4,7 @@ html,body{background:#070a19}
 body{padding:0 0 112px;background:radial-gradient(ellipse at 75% 4%,rgba(75,61,143,.2),transparent 38%),radial-gradient(ellipse at 12% 38%,rgba(22,109,137,.12),transparent 38%),#070a19;color:var(--shell-text)}
 body:before{opacity:.22;background-size:260px 220px}
 .wrap{width:min(100%,1120px);margin:0 auto;padding:18px clamp(14px,3vw,34px) 34px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
-.app-topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1120px;margin:0 auto;padding:20px clamp(14px,3vw,34px) 12px;border:0;background:transparent}
+.app-topbar:before,.app-topbar:after{display:none!important}.app-topbar{overflow:visible;border-radius:0;box-shadow:none;text-align:left;position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1120px;margin:0 auto;padding:20px clamp(14px,3vw,34px) 12px;border:0;background:transparent}
 .brand-lockup{display:flex;align-items:center;gap:11px;text-decoration:none;color:#fff}
 .brand-mark{width:42px;height:42px;filter:drop-shadow(0 0 12px #9a8cff66)}
 .brand-lockup strong{display:block;font-size:15px;letter-spacing:.015em}
@@ -48,7 +48,7 @@ body:before{opacity:.22;background-size:260px 220px}
 #chatPanel h2:after{display:none}
 #output{min-height:145px;max-height:54vh;overflow-y:auto;margin-bottom:14px;padding:17px;border:1px solid #8e8acb25;border-radius:17px;background:rgba(5,9,24,.55);color:#e9e7fa;line-height:1.75}
 .chat-composer{display:flex;align-items:stretch;gap:9px;padding:8px;border:1px solid #aaa0f03b;border-radius:17px;background:#080d21}
-.chat-composer textarea{min-height:52px;max-height:150px;resize:vertical;padding:12px;border:0;background:transparent;box-shadow:none}
+.chat-composer textarea{flex:1;min-width:0;width:auto;min-height:52px;max-height:150px;resize:vertical;padding:12px;border:0;background:transparent;box-shadow:none}
 .chat-composer textarea:focus{outline:none}
 .chat-composer #send{flex:0 0 100px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1px solid #9ddfff55;border-radius:12px;background:linear-gradient(135deg,#237fa2,#6653a0 75%,#86508f);box-shadow:0 5px 18px #3b72a633}
 .chat-composer #send b{font-size:18px}
