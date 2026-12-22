@@ -16,7 +16,7 @@
     try{
       const response=await fetch("/api/innovation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge:idea,constraints:constraints?.value||"",creativity:Number(range?.value||85)})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Błąd "+response.status);
-      output.textContent="KONCEPCJE\\n\\n"+data.concepts+"\\n\\nKRYTYCZNA OCENA I PLAN PROTOTYPU\\n\\n"+data.review+"\\n\\nModel: "+data.model+". Dwa przebiegi. "+data.note;
+      output.textContent="KONCEPCJE\n\n"+data.concepts+"\n\nKRYTYCZNA OCENA I PLAN PROTOTYPU\n\n"+data.review+"\n\nModel: "+data.model+". Dwa przebiegi. "+data.note;
       status.textContent="Sesja zakończona. Wybierz koncepcję i sprawdź ją eksperymentalnie.";
     }catch(error){status.textContent="Błąd: "+error.message;output.textContent="";}
     finally{button.disabled=false;}
