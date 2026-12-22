@@ -20,6 +20,7 @@
       <button type="button" data-tab="brain" class="active">Mózg</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
+      <button type="button" data-tab="collab">Rozmowa AI</button>
       <button type="button" data-tab="studio">Studio</button>
       <button type="button" data-tab="business">Zarobek AI</button>
     </nav>
@@ -34,6 +35,14 @@
       <textarea id="topic" rows="3" placeholder="Wpisz temat do wspólnej debaty…" aria-label="Temat debaty"></textarea>
       <button type="button" id="startDebate">Rozpocznij debatę</button>
       <div id="debateOutput" aria-live="polite"></div>
+    </section>
+    <section id="collabPanel" hidden>
+      <h2>Bezpośrednia rozmowa Mózgu z Doradcą OpenAI</h2>
+      <p class="muted">Dwa oddzielne modele wymieniają argumenty. Ty wybierasz temat i obserwujesz całą rozmowę.</p>
+      <textarea id="collabTopic" rows="4" placeholder="Wpisz temat lub problem, który Mózg i Doradca mają wspólnie przeanalizować…"></textarea>
+      <button type="button" id="startCollab">Rozpocznij rozmowę dwóch modeli</button>
+      <div id="collabOutput" aria-live="polite"></div>
+      <p class="foot">Wymaga osobnego klucza OpenAI API. Klucz jest przechowywany wyłącznie na serwerze Render, nigdy w przeglądarce.</p>
     </section>
     <section id="studioPanel" hidden>
       <h2>Studio kreatywne</h2>
