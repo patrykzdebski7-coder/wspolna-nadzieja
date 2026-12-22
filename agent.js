@@ -47,6 +47,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_settings
         ADD COLUMN IF NOT EXISTS auto_approve_internal_tasks BOOLEAN NOT NULL DEFAULT FALSE;
       INSERT INTO agent_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+      CREATE TABLE IF NOT EXISTS agent_messages (
+        id TEXT PRIMARY KEY,
+        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','system')),
+        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','system')),
+        message_type TEXT NOT NULL CHECK (message_type IN ('analysis_request','analysis_result','review_request','review_result','improvement_proposal','status_update')),
+        topic TEXT NOT NULL,
+        content TEXT NOT NULL,
+        correlation_id TEXT,
+        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','read')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        read_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
@@ -80,6 +93,60 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
     res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
+  });
+
+  app.post("/api/agent/messages", requireOwner, async (req, res) => {
+    const { validateAgentMessage } = await import("./agent-message-validation.js");
+    const validation = validateAgentMessage(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const message = validation.value;
+    const id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+       VALUES($1,$2,$3,$4,$5,$6,$7)`,
+      [id,message.sender,message.recipient,message.type,message.topic,message.content,message.correlationId]
+    );
+    await audit("module_message_created", id, {
+      sender: message.sender, recipient: message.recipient, type: message.type
+    });
+    res.status(201).json({ id, status: "queued", message: "Wiadomość zapisana w kolejce modułów." });
+  });
+
+  app.get("/api/agent/messages", requireOwner, async (req, res) => {
+    const limitRaw = Number(req.query.limit ?? 50);
+    const limit = Number.isInteger(limitRaw) ? Math.min(100, Math.max(1, limitRaw)) : 50;
+    const after = req.query.after ? new Date(String(req.query.after)) : null;
+    if (after && !Number.isFinite(after.getTime())) {
+      return res.status(400).json({ error: "Parametr after musi być prawidłową datą ISO." });
+    }
+    const result = after
+      ? await pool.query(
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+                  status,created_at,read_at
+           FROM agent_messages WHERE created_at > $1 ORDER BY created_at ASC,id ASC LIMIT $2`,
+          [after.toISOString(), limit]
+        )
+      : await pool.query(
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+                  status,created_at,read_at
+           FROM agent_messages ORDER BY created_at DESC,id DESC LIMIT $1`,
+          [limit]
+        );
+    res.json({ messages: result.rows, limit });
+  });
+
+  app.post("/api/agent/messages/:id/ack", requireOwner, async (req, res) => {
+    const result = await pool.query(
+      "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND status='queued' RETURNING id",
+      [req.params.id]
+    );
+    if (!result.rowCount) {
+      const existing = await pool.query("SELECT status FROM agent_messages WHERE id=$1", [req.params.id]);
+      if (!existing.rowCount) return res.status(404).json({ error: "Nie znaleziono wiadomości." });
+      return res.json({ id: req.params.id, status: existing.rows[0].status });
+    }
+    await audit("module_message_acknowledged", req.params.id);
+    res.json({ id: req.params.id, status: "read" });
   });
 
   app.get("/api/agent/tasks", requireOwner, async (_req, res) => {
