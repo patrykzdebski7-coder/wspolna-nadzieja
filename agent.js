@@ -79,7 +79,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
     const settings = await pool.query("SELECT self_review_enabled, auto_approve_internal_tasks FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "natychmiast po dodaniu zadania i co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
   });
 
   app.get("/api/agent/tasks", requireOwner, async (_req, res) => {
@@ -95,8 +95,6 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const title = String(req.body?.title || "").trim().slice(0, 120);
     const description = String(req.body?.description || "").trim().slice(0, 5000);
     if (!title || !description) return res.status(400).json({ error: "Podaj nazwę i opis zadania." });
-    const settings = await pool.query("SELECT auto_approve_internal_tasks FROM agent_settings WHERE id=1");
-    const autoApprove = false;
     const status = "pending_approval";
     const id = crypto.randomUUID();
     await pool.query("INSERT INTO agent_tasks(id,kind,title,description,status) VALUES($1,$2,$3,$4,$5)", [id,kind,title,description,status]);
