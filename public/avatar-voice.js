@@ -5,7 +5,7 @@ const panel=$("#avatarPanel");
 if(!panel)return;
 const orb=$("#avatarOrb"),state=$("#avatarState"),input=$("#avatarMessage"),out=$("#avatarOutput");
 const mic=$("#avatarMic"),send=$("#avatarSend"),stop=$("#avatarStop"),correct=$("#avatarCorrect");
-let recognition=null,ambient=null,oscillators=[],speaking=false;
+let recognition=null,ambient=null,oscillators=[],speaking=false,ambientMaster=null;
 function status(t){state.textContent=t;}
 function setSpeaking(v){speaking=v;orb.classList.toggle("speaking",v);}
 function chooseVoice(){
@@ -68,14 +68,14 @@ correct.addEventListener("click",async()=>{
  catch(e){out.textContent="Nie udało się poprawić tekstu: "+e.message;}
  finally{correct.disabled=false;}
 });
-function stopAmbient(){if(!ambient)return;try{oscillators.forEach(o=>{try{o.stop();}catch{}});ambient.close();}catch{}ambient=null;oscillators=[];$("#ambientToggle").textContent="♫ Włącz muzykę tła";}
+function stopAmbient(){if(!ambient)return;try{oscillators.forEach(o=>{try{o.stop();}catch{}});ambient.close();}catch{}ambient=null;ambientMaster=null;oscillators=[];$("#ambientToggle").textContent="♫ Włącz muzykę tła";}
 function startAmbient(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){status("Audio niedostępne w tej przeglądarce.");return;}
- ambient=new AC();const master=ambient.createGain();master.gain.value=Number($("#ambientVolume").value||.035);master.connect(ambient.destination);
+ ambient=new AC();const master=ambient.createGain();ambientMaster=master;master.gain.value=Number($("#ambientVolume").value||.035);master.connect(ambient.destination);
  // Oryginalny, cichy ambient z kilku łagodnych tonów; bez zewnętrznych nagrań.
  [110,164.81,220,329.63].forEach((hz,i)=>{const o=ambient.createOscillator(),g=ambient.createGain();o.type=i%2?"sine":"triangle";o.frequency.value=hz;g.gain.value=[.18,.10,.08,.035][i];o.connect(g);g.connect(master);o.start();oscillators.push(o);});
  $("#ambientToggle").textContent="♫ Wyłącz muzykę tła";status("Włączono spokojne tło dźwiękowe.");
 }
 $("#ambientToggle").addEventListener("click",()=>ambient?stopAmbient():startAmbient());
-$("#ambientVolume").addEventListener("input",e=>{if(ambient)ambient.destination;});
+$("#ambientVolume").addEventListener("input",e=>{if(ambientMaster)ambientMaster.gain.setTargetAtTime(Number(e.target.value),ambient.currentTime,.08);});
 })();
