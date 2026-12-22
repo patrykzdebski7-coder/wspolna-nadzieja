@@ -80,6 +80,21 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "engineer", stage: "feasibility_review", content: engineer });
   await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" });
 
+  await emit({
+    sender: "brain",
+    recipient: "skeptic",
+    messageType: "review_request",
+    topic,
+    content: userMessage("ZLECENIE AUDYTU:", [
+      shared,
+      "ANALIZA MÓZGU:\n" + brain,
+      "RECENZJA DORADCY:\n" + advisor,
+      "OCENA INŻYNIERA:\n" + engineer,
+      "Przeprowadź niezależną kontrolę dowodów, spróbuj obalić główne wnioski i wskaż brakujące testy."
+    ]),
+    stage: "evidence_audit_request"
+  });
+
   const skeptic = await ask([
     { role: "system", content: COUNCIL_ROLES.skeptic + "\nPrzeprowadź niezależny audyt wszystkich wcześniejszych etapów. Priorytetem jest wykrywanie błędów, a nie uprzejma zgoda." },
     { role: "user", content: userMessage("AUDYT KRYTYCZNY:", [
