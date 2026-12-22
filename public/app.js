@@ -137,7 +137,7 @@
       const chat = getChat(name);
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
-        if (data.database && Array.isArray(data.history) && data.history.length) {
+        if (data.database && Array.isArray(data.history) && data.history.length && chat.history.length === 0) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
