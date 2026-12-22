@@ -2,7 +2,9 @@
   "name": "Wspólna Nadzieja",
   "short_name": "Nadzieja",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#111827"
+  "background_color": "#0c1424",
+  "theme_color": "#0c1424",
+  "description": "Współpraca człowieka i AI"
 }
