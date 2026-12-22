@@ -11,7 +11,7 @@ before(async()=>{const port=await freePort();baseUrl=`http://127.0.0.1:${port}`;
 after(async()=>{if(child&&child.exitCode===null){child.kill("SIGTERM");await new Promise(r=>{const t=setTimeout(r,3000);child.once("exit",()=>{clearTimeout(t);r();});});}});
 test("składnia backendu i frontendów",()=>{for(const f of ["server.js","public/app.js","public/entrepreneur.js","public/avatar-voice.js","public/innovation.js","public/agent-ui.js","public/ai-hub.js","public/memory-projects.js","public/intro.js","public/pwa.js","scripts/configure-android-permissions.js","public/sw.js"]){const x=spawnSync(process.execPath,["--check",f],{encoding:"utf8"});assert.equal(x.status,0,f+": "+x.stderr);}});
 test("health używa nowego modelu i nie ujawnia klucza",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.status,200);const d=await r.json();assert.equal(d.status,"online");assert.equal(d.model,"openai/gpt-oss-20b");assert.equal(d.apiKeyConfigured,true);assert.equal(d.databaseConfigured,false);assert.equal(JSON.stringify(d).includes("test-key-not-real"),false);});
-test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUrl+"/");assert.equal(r.status,200);const h=await r.text();for(const a of ["/app.js","/entrepreneur.js","/agent-ui.js","/avatar-voice.js","/ai-hub.js","/pwa.js","/styles.css","/magic-theme.css","/intro.js","/intro.css","/overhaul.css","/manifest.webmanifest"]){assert.ok(h.includes(a));assert.equal((await fetch(baseUrl+a)).status,200,a);}assert.equal((await fetch(baseUrl+"/sw.js")).status,200,"/sw.js");});
+test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUrl+"/");assert.equal(r.status,200);const h=await r.text();for(const a of ["/app.js","/entrepreneur.js","/agent-ui.js","/avatar-voice.js","/ai-hub.js","/pwa.js","/styles.css","/magic-theme.css","/overhaul.css","/manifest.webmanifest"]){assert.ok(h.includes(a));assert.equal((await fetch(baseUrl+a)).status,200,a);}assert.equal((await fetch(baseUrl+"/sw.js")).status,200,"/sw.js");});
 test("brak bazy jest jawnie raportowany",async()=>{const r=await fetch(baseUrl+"/api/conversations/test-id");assert.equal(r.status,200);assert.deepEqual(await r.json(),{history:[],database:false});});
 test("walidacja endpointów nie wywołuje płatnego modelu",async()=>{for(const [p,b] of [["/api/chat",{}],["/api/debate",{}],["/api/entrepreneur",{}],["/api/learn",{}],["/api/football-analysis",{}]]){const r=await fetch(baseUrl+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});assert.equal(r.status,400,p);}});
 test("nieznane API zwraca JSON 404",async()=>{const r=await fetch(baseUrl+"/api/not-real");assert.equal(r.status,404);assert.ok(r.headers.get("content-type").includes("application/json"));});
@@ -32,6 +32,11 @@ test("nowy interfejs ma komplet lokalnych zasobów i modułów", () => {
   ]) {
     assert.ok(html.includes(required), "HTML nie ładuje " + required);
   }
+  assert.ok(!html.includes("launchScreen"), "Aplikacja nie może wymagać osobnego ekranu startowego przed użyciem");
+  assert.ok(!html.includes("/intro.js") && !html.includes("/intro.css"), "Nieaktywne zasoby intro nie powinny być ładowane");
+  const shell = readFileSync("public/app-shell.css", "utf8");
+  assert.ok(shell.includes("WN WORKSPACE 2.0"), "Brak nowej powłoki interfejsu");
+  assert.ok(shell.includes("#chatPanel.chat-workspace"), "Nowy interfejs musi eksponować obszar pracy czatu");
   const worker = readFileSync("public/sw.js", "utf8");
   for (const asset of ["/app-shell.css", "/avatar-guide.svg", "/memory-projects.js", "/innovation.js"]) {
     assert.ok(worker.includes(asset), "Service Worker nie buforuje " + asset);
