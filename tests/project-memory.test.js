@@ -20,7 +20,7 @@ test("ranks project memory against the current user message and returns bounded 
   assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?"]);
   assert.match(captured.sql, /ts_rank_cd\(to_tsvector\('simple', content\), plainto_tsquery\('simple', \$1\)\)/);
   assert.match(captured.sql, /ORDER BY relevance DESC, created_at DESC/);
-  assert.match(captured.sql, /LIMIT 20/);
+  assert.match(captured.sql, /LIMIT 12/);
   assert.equal(notes.length, 2);
   assert.match(notes[0], /PostgreSQL pamięć semantyczna/);
   assert.match(notes[1], /Ogólne wnioski o testach/);
