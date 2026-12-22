@@ -622,15 +622,22 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.post("/api/agent/knowledge", requireOwner, async (req, res) => {
     const validation = validateKnowledgeClaimInput(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
-    const { claim, category, sources, confidenceEstimate } = validation.value;
+    const { claim, category, sources, confidenceEstimate, supersedesId } = validation.value;
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      if (supersedesId !== null) {
+        const previous = await client.query("SELECT id FROM agent_knowledge_claims WHERE id=$1 FOR SHARE", [supersedesId]);
+        if (!previous.rowCount) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "Nie znaleziono twierdzenia, które ma zostać zastąpione." });
+        }
+      }
       const inserted = await client.query(
-        `INSERT INTO agent_knowledge_claims(claim,category,sources,confidence_estimate)
-         VALUES($1,$2,$3::jsonb,$4)
-         RETURNING id,claim,category,status,sources,confidence_estimate AS "confidenceEstimate",created_at AS "createdAt"`,
-        [claim, category, JSON.stringify(sources), confidenceEstimate]
+        `INSERT INTO agent_knowledge_claims(claim,category,sources,confidence_estimate,supersedes_id)
+         VALUES($1,$2,$3::jsonb,$4,$5)
+         RETURNING id,claim,category,status,sources,confidence_estimate AS "confidenceEstimate",supersedes_id AS "supersedesId",created_at AS "createdAt"`,
+        [claim, category, JSON.stringify(sources), confidenceEstimate, supersedesId]
       );
       const row = inserted.rows[0];
       await client.query(
