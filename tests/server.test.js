@@ -7,9 +7,9 @@ let child, baseUrl;
 async function freePort(){const s=net.createServer();await new Promise((r,j)=>s.once("error",j).listen(0,"127.0.0.1",r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 before(async()=>{const port=await freePort();baseUrl=`http://127.0.0.1:${port}`;child=spawn(process.execPath,["server.js"],{cwd:process.cwd(),env:{...process.env,PORT:String(port),GROQ_API_KEY:"test-key-not-real",GROQ_MODEL:"llama-3.3-70b-versatile",DATABASE_URL:""},stdio:["ignore","pipe","pipe"]});let logs="";child.stdout.on("data",x=>logs+=x);child.stderr.on("data",x=>logs+=x);const until=Date.now()+12000;while(Date.now()<until){if(child.exitCode!==null)throw Error("Serwer nie wystartował: "+logs);try{const r=await fetch(baseUrl+"/health");if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,150));}child.kill("SIGTERM");throw Error("Timeout startu serwera: "+logs);});
 after(async()=>{if(child&&child.exitCode===null){child.kill("SIGTERM");await new Promise(r=>{const t=setTimeout(r,3000);child.once("exit",()=>{clearTimeout(t);r();});});}});
-test("składnia backendu i frontendów",()=>{for(const f of ["server.js","public/app.js","public/entrepreneur.js","public/sw.js"]){const x=spawnSync(process.execPath,["--check",f],{encoding:"utf8"});assert.equal(x.status,0,f+": "+x.stderr);}});
+test("składnia backendu i frontendów",()=>{for(const f of ["server.js","public/app.js","public/entrepreneur.js","public/avatar-voice.js","public/innovation.js","public/agent-ui.js","public/ai-hub.js","public/memory-projects.js","public/intro.js","public/pwa.js","public/sw.js"]){const x=spawnSync(process.execPath,["--check",f],{encoding:"utf8"});assert.equal(x.status,0,f+": "+x.stderr);}});
 test("health używa nowego modelu i nie ujawnia klucza",async()=>{const r=await fetch(baseUrl+"/api/status");assert.equal(r.status,200);const d=await r.json();assert.equal(d.status,"online");assert.equal(d.model,"openai/gpt-oss-20b");assert.equal(d.apiKeyConfigured,true);assert.equal(d.databaseConfigured,false);assert.equal(JSON.stringify(d).includes("test-key-not-real"),false);});
-test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUrl+"/");assert.equal(r.status,200);const h=await r.text();for(const a of ["/app.js","/entrepreneur.js","/agent-ui.js","/avatar-voice.js","/ai-hub.js","/pwa.js","/styles.css","/magic-theme.css","/intro.js","/intro.css","/manifest.webmanifest"]){assert.ok(h.includes(a));assert.equal((await fetch(baseUrl+a)).status,200,a);}assert.equal((await fetch(baseUrl+"/sw.js")).status,200,"/sw.js");});
+test("HTML i wymagane zasoby są dostępne",async()=>{const r=await fetch(baseUrl+"/");assert.equal(r.status,200);const h=await r.text();for(const a of ["/app.js","/entrepreneur.js","/agent-ui.js","/avatar-voice.js","/ai-hub.js","/pwa.js","/styles.css","/magic-theme.css","/intro.js","/intro.css","/overhaul.css","/manifest.webmanifest"]){assert.ok(h.includes(a));assert.equal((await fetch(baseUrl+a)).status,200,a);}assert.equal((await fetch(baseUrl+"/sw.js")).status,200,"/sw.js");});
 test("brak bazy jest jawnie raportowany",async()=>{const r=await fetch(baseUrl+"/api/conversations/test-id");assert.equal(r.status,200);assert.deepEqual(await r.json(),{history:[],database:false});});
 test("walidacja endpointów nie wywołuje płatnego modelu",async()=>{for(const [p,b] of [["/api/chat",{}],["/api/debate",{}],["/api/entrepreneur",{}],["/api/learn",{}],["/api/football-analysis",{}]]){const r=await fetch(baseUrl+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});assert.equal(r.status,400,p);}});
 test("nieznane API zwraca JSON 404",async()=>{const r=await fetch(baseUrl+"/api/not-real");assert.equal(r.status,404);assert.ok(r.headers.get("content-type").includes("application/json"));});
@@ -26,7 +26,7 @@ test("nowy interfejs ma komplet lokalnych zasobów i modułów", () => {
     assert.ok(existsSync("public" + asset), "Brak zasobu: " + asset);
   }
   for (const required of [
-    "/app-shell.css", "/avatar-guide.svg", "/memory-projects.js", "/innovation.js"
+    "/app-shell.css", "/avatar-guide.svg", "/memory-projects.js", "/innovation.js", "/overhaul.css"
   ]) {
     assert.ok(html.includes(required), "HTML nie ładuje " + required);
   }
@@ -113,4 +113,38 @@ test("ocena sieci neuronowej wymaga jawnej skali 1–5 i nie wywołuje modelu j�
   assert.equal(data.persisted, false);
   assert.equal(data.storage, "process_memory");
   assert.match(data.note, /zniknie po jego restarcie/);
+});
+
+test("endpoint mikrofonu odrzuca puste i zbyt krótkie nagrania bez wywołania dostawcy", async () => {
+  const response = await fetch(baseUrl + "/api/transcribe", {
+    method: "POST",
+    headers: { "content-type": "audio/webm" },
+    body: Buffer.from("short")
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.match(data.error, /puste lub zbyt krótkie/i);
+});
+
+test("awatar używa nagrywania audio, a nie tylko przeglądarkowego SpeechRecognition", () => {
+  const voice = readFileSync("public/avatar-voice.js", "utf8");
+  const server = readFileSync("server.js", "utf8");
+  const html = readFileSync("public/index.html", "utf8");
+  assert.ok(voice.includes("navigator.mediaDevices.getUserMedia"), "Brak natywnego dostępu do mikrofonu");
+  assert.ok(voice.includes("new MediaRecorder"), "Brak nagrywania audio");
+  assert.ok(voice.includes('fetch("/api/transcribe"'), "Nagranie nie jest przekazywane do transkrypcji");
+  assert.ok(server.includes('app.post("/api/transcribe"'), "Brak endpointu transkrypcji");
+  assert.ok(server.includes("whisper-large-v3-turbo"), "Brak modelu rozpoznawania mowy");
+  assert.ok(html.includes('class="avatar-portrait"'), "Nowy awatar nie jest podłączony do interfejsu");
+});
+
+test("wynalazki i przedsiębiorca uruchamiają autonomiczną analizę raz na 24 godziny", () => {
+  const innovation = readFileSync("public/innovation.js", "utf8");
+  const entrepreneur = readFileSync("public/entrepreneur.js", "utf8");
+  assert.ok(innovation.includes("defaultChallenge"), "Laboratorium nie ma autonomicznego tematu startowego");
+  assert.ok(innovation.includes("24*60*60*1000"), "Laboratorium nie ma ograniczenia częstotliwości");
+  assert.ok(innovation.includes('[data-tab="innovation"]'), "Laboratorium nie uruchamia się po wejściu do modułu");
+  assert.ok(entrepreneur.includes("autoBusinessKey"), "Przedsiębiorca nie zapisuje harmonogramu lokalnego");
+  assert.ok(entrepreneur.includes('[data-tab="business"]'), "Przedsiębiorca nie uruchamia analizy po wejściu do modułu");
+  assert.ok(entrepreneur.includes("autonomous-daily-opportunity"), "Brak trybu autonomicznej analizy biznesowej");
 });
