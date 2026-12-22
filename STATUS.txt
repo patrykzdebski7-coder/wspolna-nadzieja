@@ -1,20 +1,25 @@
 STATUS: rdzeń Agenta i testy integracyjne po scaleniu najnowszego etapu.
-Punkt odniesienia audytu: main @ eaddd8e45d2522fd05f71372dd42b379cddc381e (2026-12-22).
+Punkt odniesienia audytu: main @ 1b6bf948d32898842503a92abe254b59b8dcf5a7 (2026-12-22).
 
 POTWIERDZONE W REPOZYTORIUM:
-- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54 i #55.
+- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57 i #58.
 - #46: lease fencing zadań Agenta — token dzierżawy, heartbeat ograniczony tokenem oraz atomowe zakończenie/porażka.
 - #50 + #51: trwała pamięć z weryfikacją właściciela; do kontekstu modelu trafiają wyłącznie notatki ze statusem verified.
 - #52: integracyjny test zapisu i odtworzenia historii czatu na PostgreSQL.
 - #55: integracyjne testy finalizacji zadań Agenta na PostgreSQL; test poprawnego lease, spóźnionego wyniku, rollbacku i porażki.
 - #49: poprawka wyścigu przy odtwarzaniu historii czatu.
 - #47 + #48: prawidłowa tożsamość Doradcy i routing etapów debaty według roli.
-- #54: roadmapa wykonawcza i zasady weryfikacji.
-- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Odczytane check-runs PR-ów #46–#55 zakończyły się PASS; bieżący check-run najnowszego main wymaga ponownego potwierdzenia po zakończeniu.
-- PR #43 i #45 zamknięto jako zastąpione; PR #53 zamknięto, bo jego test przeniesiono na aktualną bazę w #55.
+- #54 + #56: roadmapa wykonawcza i aktualizacja statusu.
+- #57: mapa zweryfikowanych punktów wejścia aplikacji przekazana do wspólnego kontekstu Mózgu i Doradcy; wersja wiedzy v10, testy mapy i UI.
+- #58: wspólny fail-closed guard dla self-review, autonomicznej analizy i workstreamów; błędne/przyszłe timestampy blokują kolejne wywołanie, limit 24 h, testy regresyjne.
+- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Po scaleniu PR #58 check-runs najnowszego main: `test` PASS i `audit-and-propose` PASS.
+- Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53.
+- #36 pozostaje zablokowany: workflow odwołuje się do `/api/agent/scheduled-learning`, którego nie ma w aktualnym `main`; wskazano wymagane uwierzytelnienie i zabezpieczenia.
 
 OTWARTE KIERUNKI:
-- Przegląd dużych zmian interfejsu i mapy wiedzy (#39), autonomicznego uczenia (#36), Doradcy (#21) i APK (#20).
+- Ukończono przeniesienie mapy interfejsu i wiedzy z #39 do #57; stare PR #39 zamknięto.
+- #36: dokończyć bezpieczny, uwierzytelniony endpoint harmonogramu dopiero po osobnej decyzji o aktywacji; nie ustawiać sekretów automatycznie.
+- Pozostałe aktywne kierunki: #12 (adaptacyjne tryby i laboratorium innowacji), #23 (diagnostyka utrzymania), #24/#26/#30 (dokumentacja komunikacji i przekazania kontekstu).
 - Kolejne PR-y należy ponownie ocenić względem aktualnego main; nie zakładać, że starsze check-runs nadal wystarczają.
 
 NIEPOTWIERDZONE NA HOSTINGU:
