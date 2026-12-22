@@ -4,7 +4,7 @@ Status: specyfikacja robocza, nie jest wdrożeniem.
 
 ## Cel
 
-Zapewnić kontrolowany obieg analiz i zadań pomiędzy Mózgiem, Doradcą i Inżynierem Samorozwoju. Moduły mają przekazywać sobie kontekst i wyniki w sposób audytowalny, bez udawania, że są odrębnymi modelami lub mają uprawnienia, których faktycznie nie otrzymały.
+Zapewnić kontrolowany obieg analiz i zadań pomiędzy Mózgiem, Doradcą, Sceptykiem i Inżynierem Samorozwoju. Moduły mają przekazywać sobie kontekst i wyniki w sposób audytowalny, bez udawania, że są odrębnymi modelami lub mają uprawnienia, których faktycznie nie otrzymały.
 
 ## Stan obecny
 
@@ -21,6 +21,7 @@ Dozwoleni nadawcy i odbiorcy:
 - `brain`
 - `advisor`
 - `engineer`
+- `skeptic`
 - `system`
 
 Typy wiadomości:
@@ -37,10 +38,11 @@ Minimalne pola: identyfikator UUID, nadawca, odbiorca, typ, temat, treść, iden
 
 1. Mózg wykrywa problem i tworzy `analysis_request` do Doradcy.
 2. Doradca otrzymuje ograniczony kontekst, zwraca `review_result` z faktami, hipotezami, ryzykami i rekomendacją.
-3. Mózg może zaakceptować, odrzucić lub zakwestionować rekomendację; decyzja jest zapisywana.
-4. Jeśli potrzebna jest zmiana kodu, Mózg tworzy `improvement_proposal` dla Inżyniera.
-5. Inżynier przeprowadza audyt i testy, a wynik przedstawia jako raport i — jeśli mechanizm na to pozwala — roboczy draft PR.
-6. Człowiek zatwierdza każde działanie zewnętrzne i każdą zmianę produkcyjną.
+3. Sceptyk niezależnie szuka kontrargumentów, błędnych założeń i ryzyk; nie zatwierdza automatycznie wniosków Doradcy ani Mózgu.
+4. Mózg porównuje stanowiska, może zaakceptować, odrzucić lub zakwestionować rekomendacje; uzasadnienie decyzji jest zapisywane.
+5. Jeśli potrzebna jest zmiana kodu, Mózg tworzy `improvement_proposal` dla Inżyniera.
+6. Inżynier przeprowadza audyt i testy, a wynik przedstawia jako raport i — jeśli mechanizm na to pozwala — roboczy draft PR.
+7. Człowiek zatwierdza każde działanie zewnętrzne i każdą zmianę produkcyjną.
 
 ## Granice uprawnień
 
