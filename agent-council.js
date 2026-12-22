@@ -1,3 +1,5 @@
+import { SELF_REPAIR_PLAYBOOK } from "./self-repair-playbook.js";
+
 const MAX_TOPIC_LENGTH = 5000;
 const MAX_CONTEXT_LENGTH = 12000;
 
@@ -28,6 +30,11 @@ Twoja rola: INŻYNIER — badacz wykonalności i jakości. Przełóż problem na
   skeptic: COMMON + `\nTwoja rola: SCEPTYK — niezależny kontroler dowodów i falsyfikator. Nie szukaj potwierdzenia dla wcześniejszych agentów. Wskaż twierdzenia bez źródeł, nieuprawnione uogólnienia, sprzeczności, możliwe alternatywne wyjaśnienia, ryzyka i scenariusze, w których rekomendacja zawiedzie. Rozróżnij fakty potwierdzone, twierdzenia prawdopodobne i niezweryfikowane. Oceń, czy źródła rzeczywiście wspierają wnioski; jeśli nie dostarczono źródeł, powiedz to wprost. Nadaj jakości dowodów ocenę: mocna, umiarkowana lub słaba, z uzasadnieniem. Zaproponuj najmniejszy test, który może obalić główną hipotezę. Nie wymyślaj źródeł, danych ani testów.`
 
 };
+
+COUNCIL_ROLES.brain += "\n\n" + SELF_REPAIR_PLAYBOOK;
+COUNCIL_ROLES.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK;
+COUNCIL_ROLES.engineer += "\n\n" + SELF_REPAIR_PLAYBOOK;
+COUNCIL_ROLES.skeptic += "\n\n" + SELF_REPAIR_PLAYBOOK;
 
 function userMessage(label, sections) {
   return label + "\n\n" + sections.filter(Boolean).join("\n\n");
