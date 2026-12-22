@@ -26,6 +26,14 @@ Każda sesja:
 - zapisuje wymianę, syntezę, ograniczenia i audyt w PostgreSQL;
 - respektuje limit maksymalnie jednej analizy na 24 godziny.
 
+## Jakość i status wiedzy
+
+- Zapis sesji Rady jest raportem wygenerowanym przez model, a nie automatycznie potwierdzoną bazą faktów.
+- Źródła z Wikipedii i arXiv są materiałem wejściowym; pojedynczy wynik ani abstrakt nie potwierdza samodzielnie wniosku.
+- Rada ma przypisywać kluczowe twierdzenia do dokładnych adresów z dostarczonych wyników, nie tworzyć cytowań i oznaczać brak źródła.
+- Wnioski wymagające aktualności, decyzji prawnych, medycznych, finansowych lub wdrożeniowych muszą być niezależnie sprawdzone przed użyciem.
+- Dopóki system nie ma procesu niezależnej weryfikacji, wersjonowania twierdzeń i statusów akceptacji, pamięć należy traktować jako notatki robocze, nie jako źródło prawdy.
+
 ## Ograniczenia i bezpieczeństwo
 
 - Role Rady mają różne instrukcje, ale korzystają z jednego skonfigurowanego modelu bazowego. Nie są czterema niezależnymi modelami.
