@@ -65,5 +65,5 @@ test("council endpoint authenticates owner and persists the five module messages
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
-  assert.ok(queries.some(q => q.sql.includes("cognitive_council_completed")));
+  assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "cognitive_council_completed"));
 });
