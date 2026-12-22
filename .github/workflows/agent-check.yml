@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feat/agent-background-approvals]
+    branches: [feat/agent-background-approvals, feat/urgent-interface-repo-intelligence]
 
 jobs:
   syntax-and-tests:
