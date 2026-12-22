@@ -126,7 +126,21 @@ async function askGroq(messages) {
   }
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
-  return answer.trim();
+  return cleanPlainText(answer);
+}
+
+function cleanPlainText(value) {
+  return String(value)
+    .replace(/^\s*[-–—*•●○▪◦]+\s+/gm, "")
+    .replace(/^\s*#{1,6}\s*/gm, "")
+    .replace(/^\s*(?:\*{3,}|_{3,}|-{3,})\s*$/gm, "")
+    .replace(/\*\*(.*?)\*\*/gs, "$1")
+    .replace(/__(.*?)__/gs, "$1")
+    .replace(/(?<!\w)\*(.*?)\*(?!\w)/gs, "$1")
+    .replace(/\`{1,3}/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 async function saveConversation(id, role, history) {
