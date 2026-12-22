@@ -17,10 +17,10 @@ test("ranks project memory against the current user message and returns bounded 
     }
   };
   const notes = await loadProjectMemory(pool, true, "Jak działa PostgreSQL pamięć semantyczna?");
-  assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?"]);
+  assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?", 12]);
   assert.match(captured.sql, /ts_rank_cd\(to_tsvector\('simple', content\), plainto_tsquery\('simple', \$1\)\)/);
   assert.match(captured.sql, /ORDER BY relevance DESC, created_at DESC/);
-  assert.match(captured.sql, /LIMIT 12/);
+  assert.match(captured.sql, /LIMIT \\$2/);
   assert.equal(notes.length, 2);
   assert.match(notes[0], /PostgreSQL pamięć semantyczna/);
   assert.match(notes[1], /Ogólne wnioski o testach/);
@@ -51,4 +51,11 @@ test("does not query when database is unavailable and tolerates a missing memory
 test("chat endpoint supplies the current message to project memory retrieval", () => {
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
   assert.match(server, /loadProjectMemory\(pool, dbReady, message\)/);
+});
+
+test("Agent Council uses the same topic-aware memory retrieval", () => {
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(agent, /loadProjectMemoryRows\(/);
+  assert.match(agent, /validation\.value\.topic \+ " " \+ validation\.value\.context/);
+  assert.match(agent, /memory: memoryResult/);
 });
