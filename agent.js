@@ -140,7 +140,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const claimed = await pool.query(`
       WITH candidate AS (
         SELECT id FROM agent_tasks WHERE status='approved'
-        ORDER BY created_at ASC FOR UPDATE SKIP LOCKED LIMIT 1
+        ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       UPDATE agent_tasks t SET status='running',updated_at=NOW()
       FROM candidate c WHERE t.id=c.id
