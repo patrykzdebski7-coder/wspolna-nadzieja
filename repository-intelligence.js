@@ -1,7 +1,7 @@
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_TREE_ENTRIES = 1200;
 const MAX_FILE_BYTES = 48_000;
-const EXCLUDED = /(^|\/)(?:\.git|node_modules|vendor|dist|build|coverage|\.next|\.cache)(\/|$)|(^|\/)(?:\.env[^/]*|.*\.(?:png|jpe?g|gif|webp|ico|pdf|zip|apk|jar|woff2?|ttf|mp4|mp3))$/i;
+const EXCLUDED = /(^|\/)(?:\.git|node_modules|vendor|dist|build|coverage|\.next|\.cache)(\/|$)|(^|\/)(?:\.env[^/]*|.*(?:secret|credential|private.?key|\.pem$|\.key$)|.*\.(?:png|jpe?g|gif|webp|ico|pdf|zip|apk|jar|woff2?|ttf|mp4|mp3))$/i;
 const cache = new Map();
 
 function safeRepo(value) {
