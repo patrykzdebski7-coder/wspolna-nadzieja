@@ -110,4 +110,7 @@ test("ocena sieci neuronowej wymaga jawnej skali 1–5 i nie wywołuje modelu j�
   const data = await accepted.json();
   assert.equal(data.accepted, true);
   assert.equal(data.samples, 1);
+  assert.equal(data.persisted, false);
+  assert.equal(data.storage, "process_memory");
+  assert.match(data.note, /zniknie po jego restarcie/);
 });
