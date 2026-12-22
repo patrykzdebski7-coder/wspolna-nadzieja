@@ -154,7 +154,7 @@
   tabs.forEach(button => button.addEventListener("click", () => {
     if (sending || debating) return;
     role = button.dataset.tab;
-    tabs.forEach(tab => tab.classList.toggle("active", tab === button));
+    tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.tab === role));
     const isHome = role === "home", isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar", isAgent = role === "agent";
     const commandCenter = document.querySelector("#commandCenter");
     if (commandCenter) commandCenter.hidden = !isHome;
