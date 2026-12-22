@@ -116,3 +116,109 @@ body:before{opacity:.22;background-size:260px 220px}
 #innovationPanel .business-card input:not([type="range"]){width:100%;padding:12px;border:1px solid rgba(133,180,255,.28);border-radius:10px;background:#091321;color:#fff}
 #startInnovation{width:100%;background:linear-gradient(120deg,#55439a,#276b9a);border-color:#9c9bff}
 #innovationOutput{min-height:80px;white-space:pre-wrap;line-height:1.65}
+
+
+/* WN WORKSPACE 2.0 — bez ekranu-przeszkody, bez wielkiego banera, praca od razu. */
+:root{
+ --wn-bg:#050914;--wn-surface:rgba(10,19,38,.88);--wn-surface-2:rgba(14,28,51,.92);
+ --wn-border:rgba(107,224,255,.22);--wn-glow:rgba(55,207,239,.16);
+ --wn-cyan:#8beaff;--wn-violet:#b9a2ff;--wn-copy:#eaf7ff;--wn-dim:#9db5ca;
+}
+html,body{min-height:100%;background:var(--wn-bg);color:var(--wn-copy)}
+body{
+ padding:0 0 calc(100px + env(safe-area-inset-bottom));
+ background:
+  radial-gradient(ellipse at 50% -18%,rgba(24,128,169,.23),transparent 48%),
+  radial-gradient(ellipse at 100% 58%,rgba(105,67,177,.13),transparent 42%),
+  linear-gradient(180deg,#071326 0%,#050914 58%,#080d1b 100%);
+}
+body:before{opacity:.12;background-size:54px 54px;mask-image:linear-gradient(#000,transparent 72%)}
+.wrap{width:min(100%,1180px);padding:12px clamp(12px,2.4vw,28px) 28px}
+.launch-screen{display:none!important}
+.welcome-hero{display:none!important}
+.app-topbar{
+ position:sticky;top:0;z-index:3000;max-width:none;margin:0 auto 12px;
+ padding:12px clamp(12px,2.4vw,28px);border:0;border-bottom:1px solid var(--wn-border);
+ background:rgba(5,12,26,.84);backdrop-filter:blur(22px);
+}
+.brand-mark{width:38px;height:38px}
+.brand-lockup strong{font-size:15px;letter-spacing:.04em}
+.brand-lockup small{color:#8cb7ca}
+.connection-pill{border-color:#60dfc64a;background:#0d39344a;color:#c9fff0}
+.install-status{top:58px}
+.app-nav{
+ position:fixed;z-index:5000;left:50%;bottom:max(9px,env(safe-area-inset-bottom));
+ transform:translateX(-50%);width:min(calc(100% - 24px),980px);
+ display:flex;gap:4px;padding:7px;overflow-x:auto;scrollbar-width:none;
+ border:1px solid rgba(111,221,255,.27);border-radius:20px;
+ background:rgba(5,13,28,.94);backdrop-filter:blur(24px);
+ box-shadow:0 16px 55px #000c,0 0 32px rgba(61,205,238,.12);
+}
+.app-nav::-webkit-scrollbar{display:none}
+.app-nav button{flex:1 0 66px;min-width:0;min-height:54px;padding:6px 4px;gap:5px;border:1px solid transparent;border-radius:14px;background:transparent;box-shadow:none;color:#91a9c1}
+.app-nav button.active{border-color:#76e5ff55;background:linear-gradient(145deg,#15516a99,#39306d99);color:#fff;box-shadow:inset 0 1px #ffffff22,0 0 20px #37cfee1e}
+.app-nav .nav-icon{color:#8ceaff;font-size:19px}
+.app-nav .nav-label{font-size:9px}
+#chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel,#centerPanel,#innovationPanel{
+ max-width:none;margin:12px 0 18px;padding:clamp(15px,2.4vw,26px);
+ border:1px solid var(--wn-border);border-radius:22px;
+ background:linear-gradient(145deg,rgba(11,26,47,.96),rgba(8,15,32,.97));
+ box-shadow:0 18px 58px #0007,inset 0 1px #ffffff12;
+}
+#chatPanel.chat-workspace{height:min(78vh,900px);min-height:480px}
+.chat-heading{padding:18px 20px;border-color:#70dffb28}
+.chat-eyebrow{color:var(--wn-cyan);letter-spacing:.22em}
+.chat-heading h2{font-size:24px;letter-spacing:-.03em}
+.chat-heading p{color:var(--wn-dim)}
+.chat-status{border-color:#55d9b844;background:#0c392e66;color:#b8ffe6}
+#output.chat-messages{background:linear-gradient(180deg,#071326aa,#050b18cc);gap:18px}
+.chat-message{border-color:#76dffb30;background:linear-gradient(145deg,#102b45ed,#111d39ed);box-shadow:0 10px 28px #0003}
+.chat-message.from-user{border-color:#8f9bff66;background:linear-gradient(135deg,#18516a,#39336c)}
+.chat-message-author{color:#8beaff}
+.chat-message p{color:#eefaff;line-height:1.65}
+.chat-welcome-mark{border-color:#75e8ff66;background:#0c4055;color:#9befff;box-shadow:0 0 32px #42c8ee2c}
+.chat-composer{border-color:#71dffb33;background:#061326}
+.chat-composer textarea{border:1px solid #6bdcfb38;background:#0a1a30;color:#f2fbff}
+.chat-composer button{border:1px solid #9deaff;background:linear-gradient(135deg,#087e9a,#5145a1);box-shadow:0 0 24px #29b8dc30}
+.chat-hint{background:#061326;color:#8daec3}
+.chat-settings{border-color:#71dffb25}
+.chat-settings summary{color:#9ed7e9}
+button{transition:filter .18s,transform .18s,border-color .18s}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #8beaff;outline-offset:3px}
+input,textarea,select{border-color:#70dffb3d;background:#07172b;color:#effaff}
+.business-card,.tool-card,.drawing-area,.frame-panel,.answer{
+ border-color:#70dffb2b!important;
+ background:linear-gradient(145deg,#102740e8,#111b35ed)!important;
+}
+.business-output{border-color:#70dffb2b;background:#061326;color:#e8f7ff}
+h2,h3,h4{color:#eaf8ff}
+.muted,.foot{color:#9db8cb}
+.pupun-companion{right:18px;bottom:calc(92px + env(safe-area-inset-bottom));border-color:#79e6ff55;background:linear-gradient(135deg,#0b2840f5,#241b4df5)}
+@media(min-width:900px){
+ .wrap{padding-top:12px}
+ #chatPanel.chat-workspace{height:min(78vh,920px)}
+ .app-nav{bottom:16px}
+}
+@media(max-width:650px){
+ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ .app-topbar{position:relative;padding:10px 12px;margin-bottom:8px}
+ .brand-mark{width:34px;height:34px}
+ .brand-lockup strong{font-size:13px}
+ .connection-pill{display:none}
+ .install-status{top:50px;right:12px}
+ .app-nav{width:calc(100% - 14px);bottom:max(6px,env(safe-area-inset-bottom));gap:2px;padding:5px}
+ .app-nav button{flex-basis:58px;min-height:49px;border-radius:12px}
+ .app-nav .nav-icon{font-size:17px}
+ .app-nav .nav-label{font-size:8px}
+ #chatPanel.chat-workspace{height:calc(100dvh - 170px);min-height:390px;margin:6px 0 12px;border-radius:17px}
+ .chat-heading{padding:12px 13px}
+ .chat-heading h2{font-size:20px}
+ #output.chat-messages{padding:14px 10px}
+ .chat-message{max-width:96%;padding:11px 12px}
+ .chat-message p{font-size:13px}
+ .chat-composer{padding:8px 8px 4px}
+ .chat-composer textarea{font-size:16px}
+ .pupun-companion{right:9px;bottom:calc(68px + env(safe-area-inset-bottom));width:146px;min-height:61px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
