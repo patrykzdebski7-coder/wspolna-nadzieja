@@ -14,8 +14,8 @@ import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const WORKER_INTERVAL_MS = 60 * 1000;
-const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3");
+const WORKER_INTERVAL_MS = 15 * 1000;
+const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3", 3, 8);
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
@@ -741,7 +741,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const queue = Object.fromEntries(counts.rows.map(row => [row.status, row.count]));
     res.json({
       parallelTaskWorkers: AGENT_MAX_PARALLEL_TASKS,
-      maximumParallelTaskWorkers: 4,
+      maximumParallelTaskWorkers: 8,
       workerIntervalMs: WORKER_INTERVAL_MS,
       scheduling: "priority_desc_then_fifo",
       queue,
