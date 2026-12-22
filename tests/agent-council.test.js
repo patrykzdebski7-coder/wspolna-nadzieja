@@ -9,7 +9,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
     topic: "Sprawdzenie przekazania analizy",
     ask: async () => {
       call += 1;
-      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza", "Czego nauczył się Mózg", "Czego nauczył się Doradca"][call - 1];
+      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza", "Czego nauczył się Mózg", "Czego nauczył się Doradca", "Czego nauczył się Inżynier", "Czego nauczył się Sceptyk"][call - 1];
     },
     onTurn: async event => events.push(event)
   });
@@ -25,7 +25,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
-  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis"];
+  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit"];
   let calls = 0;
   const result = await runCognitiveCouncil({
     topic: "Uczenie wzajemne",
@@ -36,10 +36,32 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     },
     onTurn: async event => events.push(event)
   });
-  assert.equal(calls, 7, "the council must run two distinct learning reflections after synthesis");
-  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor"]);
+  assert.equal(calls, 9, "all four council agents must run distinct learning reflections after synthesis");
+  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
   assert.match(result.learningExchange[0].learned, /brain learned/);
   assert.match(result.learningExchange[1].learned, /advisor updated/);
-  assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 2);
-  assert.equal(events.filter(event => event.stage === "mutual_learning").length, 2);
+  assert.match(result.learningExchange[2].learned, /engineer learned/);
+  assert.match(result.learningExchange[3].learned, /skeptic improved/);
+  assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
+  assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
+});
+
+
+test("all four council roles receive the explicit GPT-6 handoff and shared work agreement", async () => {
+  const systemPrompts = [];
+  await runCognitiveCouncil({
+    topic: "Kontrola przekazania wiedzy",
+    ask: async messages => {
+      const system = messages.find(message => message.role === "system");
+      if (system) systemPrompts.push(String(system.content || ""));
+      return "Odpowiedź testowa";
+    }
+  });
+  const firstFour = systemPrompts.slice(0, 4);
+  assert.equal(firstFour.length, 4);
+  for (const prompt of firstFour) {
+    assert.match(prompt, /AKTUALNE PRZEKAZANIE PRACY OD GPT-6/);
+    assert.match(prompt, /PODZIAŁ OBOWIĄZKÓW/);
+    assert.match(prompt, /ZASADA UCZENIA SIĘ OD GPT-6 I OD SIEBIE/);
+  }
 });
