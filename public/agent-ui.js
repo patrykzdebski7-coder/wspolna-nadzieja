@@ -12,6 +12,7 @@
   const selfReview = document.querySelector("#agentSelfReview");
   const memoryList = document.querySelector("#agentMemory");
   const TOKEN_KEY = "wn_agent_owner_token";
+  try { localStorage.removeItem(TOKEN_KEY); } catch {}
   tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
   const token = () => tokenInput.value.trim();
   async function api(path, options={}) {
