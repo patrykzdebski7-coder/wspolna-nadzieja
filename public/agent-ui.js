@@ -12,10 +12,9 @@
   const selfReview = document.querySelector("#agentSelfReview");
   const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
-  const TOKEN_KEY = "wn_agent_owner_token";
-  try { localStorage.removeItem(TOKEN_KEY); } catch {}
-  tokenInput.value = sessionStorage.getItem(TOKEN_KEY) || "";
-  const token = () => tokenInput.value.trim();
+  let ownerToken = "";
+  // Klucz właściciela istnieje wyłącznie w pamięci tej karty; nie używamy localStorage ani sessionStorage.
+  const token = () => ownerToken;
   async function api(path, options={}) {
     const response = await fetch("/api/agent"+path, {
       ...options,
@@ -63,7 +62,7 @@
   }
   // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
   tab.addEventListener("click", refresh);
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{sessionStorage.setItem(TOKEN_KEY,token());refresh();});
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
