@@ -5,13 +5,21 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0c1424",
-  "theme_color": "#0c1424",
-  "description": "Współpraca człowieka i AI",
+  "background_color": "#080d25",
+  "theme_color": "#080d25",
+  "description": "Magiczna przestrzeń współpracy człowieka i AI.",
   "lang": "pl",
   "orientation": "portrait-primary",
-  "categories": ["productivity", "education"],
+  "categories": [
+    "productivity",
+    "education"
+  ],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
