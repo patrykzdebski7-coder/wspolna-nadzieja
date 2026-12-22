@@ -13,5 +13,5 @@ test("odrzuca puste i zbyt krótkie zapytania", () => {
 
 test("ogranicza długość i znaki sterujące", () => {
   assert.equal(validateResearchQuery("x".repeat(241)).ok, false);
-  assert.equal(validateResearchQuery("abc\\nxyz").ok, false);
+  assert.equal(validateResearchQuery("abc\nxyz").ok, false);
 });
