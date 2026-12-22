@@ -644,7 +644,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const last = await client.query(
         "SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
       );
-      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) {
+        return { status: "cooldown", lastRunAt: last.rows[0].created_at };
+      }
 
       const topics = [
         "JavaScript od podstaw do zaawansowania: typy, domknięcia, prototypy, event loop, Promise, async/await i obsługa błędów.",
@@ -675,7 +677,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       let previousTopic = "";
       try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
-      const topic = topics.find(item => item !== previousTopic) || topics[0];
+      const previousTopicIndex = topics.indexOf(previousTopic);
+      const topic = topics[(previousTopicIndex + 1 + topics.length) % topics.length];
 
       // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
