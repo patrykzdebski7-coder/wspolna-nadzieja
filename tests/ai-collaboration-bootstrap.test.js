@@ -15,7 +15,7 @@ test("collaboration bootstrap teaches identity, internet research and safety bou
   assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /WZAJEMNE UCZENIE I SAMODZIELNE ZDOBYWANIE WIEDZY/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /osobno zapisuje/);
-  assert.match(AI_COLLABORATION_BOOTSTRAP, /włączonej funkcji/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /włączy odpowiednią funkcję w ustawieniach/);
 });
 
 test("collaboration handoff is wired into chat, council and background agent execution", () => {
@@ -85,7 +85,7 @@ test("agents learn from offline sources and develop creative media and voice ski
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Nauka offline/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /sześć publicznych źródeł/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Stack Exchange/);
-  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /OBRAZY I SZKICE/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /OBRAZY I SZKICE/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /WIDEO/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Własny głos/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /świadomie wyraziła zgodę/);
