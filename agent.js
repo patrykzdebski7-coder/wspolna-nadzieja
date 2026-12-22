@@ -8,12 +8,14 @@ import { applyRepairOperations, selectRepairPaths, validateRepairOperations } fr
 import { resolveRepositoryRef } from "./repository-ref.js";
 import { buildRepositoryContext } from "./repository-intelligence.js";
 import { loadProjectMemoryRows } from "./project-memory.js";
+import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 60 * 1000;
+const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3");
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
@@ -723,6 +725,22 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     res.json({ tasks: result.rows });
   });
 
+  app.get("/api/agent/capacity", requireOwner, async (_req, res) => {
+    const result = await pool.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
+    const queue = Object.fromEntries(result.rows.map(row => [row.status, row.count]));
+    res.json({
+      parallelTaskWorkers: AGENT_MAX_PARALLEL_TASKS,
+      maximumParallelTaskWorkers: 4,
+      workerIntervalMs: WORKER_INTERVAL_MS,
+      queue,
+      safeguards: {
+        taskApprovalRequired: true,
+        externalActionsEnabled: false,
+        productionChangesEnabled: false
+      }
+    });
+  });
+
   app.post("/api/agent/tasks", requireOwner, async (req, res) => {
     const now = Date.now();
     if (now - lastTaskWindow.started > 60_000) lastTaskWindow = { started: now, count: 0 };
@@ -1129,7 +1147,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     try {
       await ensureSchema();
       await recoverStaleAgentTasks({ pool, audit, staleAfterMinutes: 15 });
-      for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
+      await runAgentTaskBatch(processOneTask, AGENT_MAX_PARALLEL_TASKS);
       await runSelfReview();
       await runAutonomousAnalysis();
       await runAutonomousPortfolio();
