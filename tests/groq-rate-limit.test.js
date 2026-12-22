@@ -40,4 +40,5 @@ test("starts a proactive cooldown when Groq reports low remaining TPM", () => {
 test("does not pause when token headroom is healthy or reset is missing", () => {
   assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-remaining-tokens": "7000", "x-ratelimit-reset-tokens": "8s" }), 0);
   assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-remaining-tokens": "1000" }), 0);
+  assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-reset-tokens": "8s" }), 0);
 });
