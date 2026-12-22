@@ -812,7 +812,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           [after.toISOString(), limit]
         )
       : await pool.query(
-          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
+          `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",reply_to AS "replyTo",
                   status,created_at,read_at
            FROM agent_messages ORDER BY created_at DESC,id DESC LIMIT $1`,
           [limit]
