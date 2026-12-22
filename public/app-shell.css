@@ -107,3 +107,12 @@ body:before{opacity:.22;background-size:260px 220px}
 .evolution-stat strong{display:block;color:#a8eaff;font-size:24px}
 .evolution-stat span{display:block;margin-top:5px;color:#a9aac8;font-size:11px}
 @media(max-width:600px){#centerPanel{padding:14px;border-radius:18px}.evolution-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Tryby pracy Mózgu i Laboratorium Wynalazków */
+.brain-controls{display:grid;grid-template-columns:1fr;gap:8px;margin:14px 0;padding:14px;border:1px solid rgba(133,180,255,.24);border-radius:16px;background:rgba(14,26,54,.68)}
+.brain-controls label,#innovationPanel .business-card label{color:#c7d9ed;font-size:13px}
+.brain-controls select,.brain-controls input,#innovationPanel input[type="range"]{width:100%;accent-color:#83caff}
+#innovationPanel .business-card input:not([type="range"]){width:100%;padding:12px;border:1px solid rgba(133,180,255,.28);border-radius:10px;background:#091321;color:#fff}
+#startInnovation{width:100%;background:linear-gradient(120deg,#55439a,#276b9a);border-color:#9c9bff}
+#innovationOutput{min-height:80px;white-space:pre-wrap;line-height:1.65}
