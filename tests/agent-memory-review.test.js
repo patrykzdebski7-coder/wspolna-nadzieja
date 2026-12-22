@@ -12,18 +12,28 @@ test("agent memory exposes verification state and owner can verify or reject pen
   });
 
   const queries = [];
-  let nextStatus = "pending_review";
+  const memoryStatuses = new Map([["7", "pending_review"], ["8", "pending_review"]]);
+  let transactionSnapshot = null;
+  let failAudit = false;
   const query = async (sql, params = []) => {
+      if (sql === "BEGIN") transactionSnapshot = new Map(memoryStatuses);
+      if (sql === "ROLLBACK" && transactionSnapshot) {
+        memoryStatuses.clear();
+        for (const [id, status] of transactionSnapshot) memoryStatuses.set(id, status);
+      }
+      if (sql.includes("INSERT INTO agent_audit") && failAudit) throw new Error("audit unavailable");
       const statement = String(sql);
       queries.push({ sql: statement, params });
       if (statement.includes("SELECT id,category,content,verification_status,created_at FROM agent_memory")) {
         return { rows: [{ id: "7", category: "learning", content: "Lesson", verification_status: "pending_review" }], rowCount: 1 };
       }
       if (statement.includes("UPDATE agent_memory SET verification_status=")) {
-        if (params[0] !== "7" || nextStatus !== "pending_review") return { rows: [], rowCount: 0 };
-        nextStatus = params[1];
-        return { rows: [{ id: params[0], verification_status: nextStatus }], rowCount: 1 };
+        const current = memoryStatuses.get(params[0]);
+        if (!current || !["pending_review", "unverified"].includes(current)) return { rows: [], rowCount: 0 };
+        memoryStatuses.set(params[0], params[1]);
+        return { rows: [{ id: params[0], verification_status: params[1] }], rowCount: 1 };
       }
+      if (sql === "COMMIT") transactionSnapshot = null;
       return { rows: [], rowCount: 1 };
   };
   const pool = {
@@ -79,4 +89,12 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.ok(queries.some(q => q.sql === "BEGIN"));
   assert.ok(updateIndex > 0 && auditIndex > updateIndex && commitIndex > auditIndex);
   assert.ok(queries.some(q => q.sql === "ROLLBACK"), "missing-row and duplicate decisions must roll back");
+
+  failAudit = true;
+  const auditFailure = await fetch(base + "/api/agent/memory/8/verification", {
+    method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "verified" })
+  });
+  assert.equal(auditFailure.status, 500);
+  assert.equal(memoryStatuses.get("8"), "pending_review", "audit failure must roll back the verification update");
+  assert.ok(queries.some(q => q.sql === "ROLLBACK"), "audit failure must roll back the transaction");
 });
