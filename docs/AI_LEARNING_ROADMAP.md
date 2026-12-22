@@ -137,3 +137,21 @@ Po każdej pełnej sesji Rady uruchamiane są dwa osobne przebiegi refleksji:
 - Raz na jakiś czas agent ma wrócić do wcześniejszego wniosku i sprawdzić, czy nie stał się nieaktualny.
 - Sukces mierzymy poprawą wyników na stałym zestawie zadań, liczbą wykrytych regresji i trafnością diagnoz — nie objętością pamięci.
 - Harmonogram, limity zapytań i TPM mają pierwszeństwo przed ambicją ciągłego researchu. Brak danych oznacza „nie wiadomo”.
+
+
+## Szerokie gromadzenie wiedzy i danych
+
+Celem jest budowa dużego, przeszukiwalnego zasobu wiedzy z wielu dziedzin, nie tylko dokumentacji potrzebnej do bieżącego kodu.
+
+Zakres rotacji obejmuje matematykę, logikę, fizykę, chemię, biologię, medycynę opartą na dowodach, psychologię, neurobiologię, ekonomię, historię, filozofię, językoznawstwo, nauki społeczne, inżynierię, informatykę, AI, cyberbezpieczeństwo, naukę o danych, astronomię, nauki o Ziemi, rolnictwo, sztukę, kulturę i metodologię naukową.
+
+### Źródła i kolekcjonowanie
+- Moduł badawczy korzysta z publicznych API Wikipedii, arXiv, Crossref, OpenAlex i Europe PMC.
+- Jedna sesja może zebrać do pięciu wyników z każdego źródła; limity i awarie dostawców mogą zmniejszyć liczbę.
+- Wyniki zbiorcze oraz osobne rekordy źródeł są zapisywane w pamięci research; rekordy są deduplikowane po URL.
+- Są to metadane i ograniczone abstrakty, nie automatycznie pełne teksty publikacji.
+- Przed dodaniem kolejnego źródła sprawdzajcie dokumentację API, limity, licencje i warunki ponownego użycia.
+- Nie pobierajcie danych osobowych bez podstawy ani treści płatnych/chronionych z pominięciem ograniczeń.
+
+### Jakość zasobu
+Każdy rekord powinien zachować źródło, URL/DOI, temat, datę pozyskania i status weryfikacji. Deduplikujcie, wykrywajcie sprzeczności, oznaczajcie nieaktualne dane i nie przedstawiajcie abstraktu jako przeczytanego pełnego artykułu. Mierzcie różnorodność dziedzin, duplikaty, aktualność i skuteczność wyszukiwania.
