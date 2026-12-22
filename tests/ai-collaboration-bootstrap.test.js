@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { AI_COLLABORATION_BOOTSTRAP } from "../ai-collaboration-bootstrap.js";
 
 test("collaboration bootstrap teaches identity, internet research and safety boundaries", () => {
@@ -8,4 +9,19 @@ test("collaboration bootstrap teaches identity, internet research and safety bou
   assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
+});
+
+test("collaboration handoff is wired into chat, council and background agent execution", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  const council = readFileSync(new URL("../agent-council.js", import.meta.url), "utf8");
+
+  assert.match(server, /PROMPTS\.brain \+= .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(server, /PROMPTS\.advisor \+= .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(server, /docs\/AI_COLLABORATION_HANDOFF_GPT6\.md/);
+  assert.match(agent, /import \{ AI_COLLABORATION_BOOTSTRAP \}/);
+  assert.match(agent, /kindPrompt \+ .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(agent, /work\.system \+ .*AI_COLLABORATION_BOOTSTRAP/);
+  assert.match(agent, /code repair|Inżynier Samonaprawy/);
+  assert.match(council, /AI_COLLABORATION_BOOTSTRAP/);
 });
