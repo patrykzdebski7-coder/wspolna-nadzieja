@@ -550,7 +550,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_council_runs(id,topic,status) VALUES($1,$2,'started')",
         [correlationId, validation.value.topic]
       );
-      const modelUsage = {};
+      // Zachowujemy każde wywołanie modelu: ta sama rola może być uruchamiana
+      // wielokrotnie w trakcie debaty i etapu wzajemnego uczenia.
+      const modelUsage = { calls: [] };
       const result = await runCognitiveCouncil({
         ask: async (messages, options = {}) => {
           const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
@@ -558,11 +560,17 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
           const available = councilModelRouter.listAvailable();
           if (!available.length) {
-            modelUsage[role] = { provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false };
+            const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
             return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
           }
           const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, temperature: 0.2 });
-          modelUsage[role] = { provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+          const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+          modelUsage[role] ||= [];
+          modelUsage[role].push(entry);
+          modelUsage.calls.push(entry);
           return response.content;
         },
         correlationId,
@@ -578,7 +586,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         memory: memoryResult
       });
       result.modelUsage = modelUsage;
-      const usedProviders = [...new Set(Object.values(modelUsage).map(item => item.provider + ":" + item.model))];
+      const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
       result.modelIndependence = usedProviders.length > 1
         ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
         : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
