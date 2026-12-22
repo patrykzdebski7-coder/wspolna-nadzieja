@@ -18,3 +18,13 @@ test("chat persistence warning does not discard the successful AI answer", () =>
   assert.ok(answerIndex >= 0 && warningIndex > answerIndex);
   assert.match(app.slice(answerIndex, warningIndex), /saveChats\(\)/);
 });
+
+test("server history restore does not overwrite local messages changed during the request", () => {
+  const start = app.indexOf("async function restoreServerHistory()");
+  const end = app.indexOf("renderHistory();\n  restoreServerHistory();", start);
+  assert.ok(start >= 0 && end > start);
+  const restore = app.slice(start, end);
+  assert.match(restore, /const localSnapshot = JSON\.stringify\(chat\.history\)/);
+  assert.match(restore, /const localHistoryUnchanged = JSON\.stringify\(chat\.history\) === localSnapshot/);
+  assert.match(restore, /if \(localHistoryUnchanged && data\.database/);
+});
