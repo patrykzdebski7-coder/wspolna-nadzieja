@@ -23,13 +23,14 @@ test("research pipeline aggregates results from five public APIs and records sou
     else if (url.includes("crossref.org")) body = JSON.stringify({ message: { items: [{ title: ["Crossref work"], URL: "https://doi.org/10.1000/example", abstract: "Abstract" }] } });
     else if (url.includes("openalex.org")) body = JSON.stringify({ results: [{ title: "OpenAlex work", doi: "https://doi.org/10.1000/openalex", publication_date: "2026-01-01" }] });
     else if (url.includes("europepmc")) body = JSON.stringify({ resultList: { result: [{ title: "Europe PMC work", doi: "10.1000/pmc", abstractText: "Abstract", firstPublicationDate: "2026-01-01" }] } });
+    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Stack Exchange work", body: "<p>Example</p>", creation_date: 1767225600, link: "https://stackoverflow.com/questions/123/example" }] });
     else throw new Error("Unexpected source");
     return { ok: true, headers: { get: () => null }, text: async () => body };
   };
   try {
     const report = await researchPublicSources("general knowledge");
-    assert.equal(report.sourceCount, 5);
-    assert.deepEqual(report.sourceCoverage.map(item => item.status), ["available", "available", "available", "available", "available"]);
+    assert.equal(report.sourceCount, 6);
+    assert.deepEqual(report.sourceCoverage.map(item => item.status), ["available", "available", "available", "available", "available", "available"]);
     assert.equal(report.failures.length, 0);
   } finally {
     globalThis.fetch = originalFetch;
