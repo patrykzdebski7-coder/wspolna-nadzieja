@@ -78,3 +78,14 @@ test("preserves the tail of oversized system context for appended repository int
   assert.ok(system.includes("[…]"));
   assert.ok(result.reduce((sum, item) => sum + item.content.length, 0) <= 6000);
 });
+
+test("bounds all four collaboration turns to a safer TPM budget", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+  const start = source.indexOf('app.post("/api/collaborate"');
+  const end = source.indexOf('app.post("/api/debate"', start);
+  assert.ok(start >= 0 && end > start);
+  const collaborate = source.slice(start, end);
+  assert.equal((collaborate.match(/maxTokens: 500, maxInputChars: 4000/g) || []).length, 4);
+  assert.equal((collaborate.match(/await askGroq\(/g) || []).length, 4);
+});
