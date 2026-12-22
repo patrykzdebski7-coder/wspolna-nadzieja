@@ -563,8 +563,11 @@ app.post("/api/collaborate", async (req, res) => {
 
 app.post("/api/debate", async (req, res) => {
   try {
+    const topic = typeof req.body?.topic === "string" ? req.body.topic : "";
+    const repositoryContext = await loadProjectCodeContext(topic);
     const result = await runStructuredDebate({
-      topic: req.body?.topic,
+      topic,
+      context: repositoryContext,
       ask: askGroq,
       prompts: {
         brain: AGENT_SYSTEM_PROMPTS.brain,
