@@ -68,5 +68,8 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
+  const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
+  assert.equal(learningWrites.length, 2);
+  assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "cognitive_council_completed"));
 });
