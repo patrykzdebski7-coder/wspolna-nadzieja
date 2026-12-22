@@ -45,7 +45,7 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   assert.match(calls[2][1].content, /KONTRARGUMENTY DORADCY/);
   assert.match(calls[3][1].content, /ODPOWIEDŹ MÓZGU/);
   assert.match(result.summary, /Odpowiedź etapu 5/);
-  assert.match(result.note, /bez osobnych ustawień role mogą korzystać z tego samego dostawcy/);
+  assert.match(result.note, /moderator również konfiguracji advisor/);\n  assert.match(result.note, /bez osobnych ustawień role mogą korzystać z tego samego dostawcy/);
 });
 
 test("rejects invalid topics before invoking the model", async () => {
