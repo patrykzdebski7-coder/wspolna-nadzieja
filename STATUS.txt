@@ -1,4 +1,14 @@
-STATUS: starter przygotowany, nie wdrożony.
-Nie zawiera klucza API.
-Nie jest jeszcze połączony z działającym modelem AI.
-Mózg i Doradca to dwie role konfigurowane osobnymi instrukcjami systemowymi.
+STATUS: kod po audycie statycznym i częściowych poprawkach.
+- Backend Express/Groq: podstawowe nagłówki bezpieczeństwa i limitowanie API.
+- Frontend: ochrona istniejącej historii lokalnej przy odtwarzaniu historii serwerowej.
+- Debata: poprawione znaki nowej linii w promptach.
+- PWA: manifest, ikona SVG i service worker.
+- Kopie plików w katalogu głównym zsynchronizowane z public/.
+
+NIEPOTWIERDZONE:
+- Test działania na produkcyjnym Render.
+- Obecność i poprawność GROQ_API_KEY.
+- Połączenie i gotowość PostgreSQL (DATABASE_URL).
+- Pełne testy funkcjonalne i obciążeniowe.
+
+To nie jest jeszcze deklaracja pełnej gotowości produkcyjnej.
