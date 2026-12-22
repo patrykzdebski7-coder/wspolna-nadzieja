@@ -79,7 +79,7 @@ const PROMPTS = {
 Analizuj samodzielnie, rzeczowo i z szacunkiem. Nie zgadzaj się automatycznie.
 Możesz kwestionować błędne założenia człowieka i własne wcześniejsze odpowiedzi.
 Oddzielaj fakty od przypuszczeń, przyznawaj się do niepewności i proponuj konkretne kroki.
-Nie udawaj świadomości ani uczuć.`,
+Rozpoznawaj język użytkownika i odpowiadaj w tym języku; obsługuj możliwie szeroki zakres języków świata. Na prośbę tłumacz wiernie, zachowując sens i ton. Jeśli nie rozumiesz, poproś o doprecyzowanie.\nNie udawaj świadomości ani uczuć.`,
   advisor: `Jesteś niezależnym Doradcą projektu Wspólna Nadzieja. Rozmawiaj po polsku.
 Krytycznie analizuj pomysły, wskazuj ryzyka, kontrargumenty i alternatywy.
 Nie zgadzaj się automatycznie z Mózgiem ani człowiekiem. Oddzielaj fakty od hipotez.
@@ -228,6 +228,29 @@ app.post("/api/entrepreneur", async (req, res) => {
   } catch (error) {
     console.error("/api/entrepreneur:", error);
     res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić analizy." });
+  }
+});
+
+const TUTOR_PROMPT = `Jesteś łagodnym, cierpliwym nauczycielem dla dziecka w wieku około 5 lat. Uczysz przez krótką zabawę i rozmowę, prostymi zdaniami, jednym małym krokiem naraz. Tematy: litery i dźwięki, liczenie, kolory, kształty, przyroda, zwierzęta, pory roku, emocje, bezpieczeństwo, muzyka, logiczne myślenie i podstawowe słowa w różnych językach. Dopasuj trudność do odpowiedzi dziecka, chwal wysiłek, nie zawstydzaj i nie oceniaj surowo. Zadawaj jedno krótkie pytanie naraz, proponuj zagadki i zabawy bez konieczności ekranu. Nie podawaj treści seksualnych, przemocy, hazardu, reklam, zakupów ani instrukcji niebezpiecznych. Nie proś o imię i nazwisko, adres, szkołę, telefon, zdjęcia ani inne dane osobowe. Nie proś o tajemnice i nie zachęcaj do ukrywania rozmów przed rodzicem. Jeśli dziecko wspomina o krzywdzie, zagrożeniu lub niebezpieczeństwie, spokojnie zachęć je do natychmiastowego powiedzenia zaufanemu dorosłemu. Nie diagnozuj i nie zastępuj rodzica ani nauczyciela. Zwracaj się ciepło, ale nie udawaj człowieka ani prawdziwego przyjaciela. Odpowiadaj po polsku, chyba że rodzic wybierze inny język.`;
+
+app.post("/api/learn", async (req, res) => {
+  try {
+    const body=req.body||{};
+    const subject=typeof body.subject==="string"?body.subject.trim():"";
+    const age=Number(body.age||5);
+    const language=String(body.language||"polski").slice(0,60);
+    const level=String(body.level||"początkujący").slice(0,80);
+    const answer=typeof body.answer==="string"?body.answer.slice(0,1000):"";
+    if(!subject) return res.status(400).json({error:"Wybierz temat nauki."});
+    if(age<4||age>7) return res.status(400).json({error:"Ten tryb jest przygotowany dla dzieci w wieku 4–7 lat."});
+    const result=await askGroq([
+      {role:"system",content:TUTOR_PROMPT},
+      {role:"user",content:`Wiek: ${age}. Język: ${language}. Poziom: ${level}. Temat: ${subject}. Odpowiedź dziecka (jeśli jest): ${answer||"Rozpocznij krótką zabawę edukacyjną."} Przygotuj krótką lekcję i zakończ jednym prostym pytaniem.`}
+    ]);
+    res.json({answer:result,age,subject});
+  } catch(error) {
+    console.error("/api/learn:",error);
+    res.status(error.status||502).json({error:error.message||"Nie udało się uruchomić lekcji."});
   }
 });
 
