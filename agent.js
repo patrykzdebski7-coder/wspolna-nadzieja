@@ -915,6 +915,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const task = claimed.rows[0];
     const startedAt = Date.now();
     let promptChars = 0;
+    // Keep the task lease alive while a long model/research call is still running.
+    // Recovery only marks tasks stale when this heartbeat has stopped.
+    const heartbeat = setInterval(() => {
+      pool.query(
+        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running'",
+        [task.id]
+      ).catch(error => console.error("Agent task heartbeat:", error.message));
+    }, 60_000);
+    heartbeat.unref?.();
     try {
       const kindPrompt = task.kind === "business"
         ? "Przygotuj analizę legalnej możliwości zarobku dla finansowania rozwoju aplikacji. Nie kontaktuj się z klientami, nie publikuj ofert, nie zakładaj kont, nie wydawaj pieniędzy. Podaj model przychodu, koszty, ryzyka, dowody popytu, niepewność i plan wymagający akceptacji właściciela. Nie obiecuj zarobku."
@@ -964,6 +973,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await pool.query("UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1", [task.id,String(error.message || "Błąd").slice(0,500)]);
       await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'failed',$2,$3,0,'not_run')", [task.id,Date.now()-startedAt,promptChars]).catch(() => {});
       await audit("task_failed", task.id, { message: String(error.message || "Błąd").slice(0,300) });
+    } finally {
+      clearInterval(heartbeat);
     }
     return true;
   }
