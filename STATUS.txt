@@ -14,7 +14,7 @@ POTWIERDZONE W REPOZYTORIUM:
 - #58: wspólny fail-closed guard dla self-review, autonomicznej analizy i workstreamów; błędne/przyszłe timestampy blokują kolejne wywołanie, limit 24 h, testy regresyjne.
 - #61: rejestr twierdzeń opartych na źródłach z historią ocen, statusami unverified/supported/disputed/rejected i transakcyjnym audytem; status supported nie oznacza verified.
 - #64: endpoint nauki harmonogramowej z osobnym tokenem Bearer, porównaniem stałoczasowym, limitem 1/min, advisory lock i istniejącym limitem 24 h; wykonuje wyłącznie analizę, nie zadania ani działania produkcyjne.
-- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Po scaleniu PR #58 check-runs najnowszego main: `test` PASS i `audit-and-propose` PASS.
+- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. Po scaleniu PR #64 check-runs najnowszego main: `test` PASS i `audit-and-propose` PASS.
 - Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45 i #53.
 - #36 pozostaje otwarty wyłącznie jako propozycja workflow GitHub Actions. Endpoint jest już w main (#64), ale workflow nie został scalony, nie skonfigurowano sekretów i nie uruchomiono codziennego harmonogramu.
 
