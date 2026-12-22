@@ -59,3 +59,16 @@ test("endpoint innowacji i pamięć lokalna są podłączone", () => {
   assert.ok(memory.includes('window.WNProjectContext='), "Moduł pamięci nie udostępnia kontekstu");
   assert.ok(innovation.includes('fetch("/api/innovation"'), "Moduł innowacji nie wywołuje backendu");
 });
+
+
+test("autonomiczna analiza korzysta wyłącznie z publicznego odczytu repozytorium", () => {
+  const agent = readFileSync("agent.js", "utf8");
+  const council = readFileSync("agent-council.js", "utf8");
+  assert.ok(agent.includes("loadRepositorySnapshot"), "Brak inspektora repozytorium");
+  assert.ok(agent.includes("https://api.github.com/repos/"), "Brak publicznego odczytu metadanych GitHub");
+  assert.ok(agent.includes("https://raw.githubusercontent.com/"), "Brak publicznego odczytu kodu");
+  assert.ok(agent.includes("repositorySnapshot"), "Migawka repozytorium nie trafia do analizy");
+  assert.ok(agent.includes("nie daje prawa zmiany kodu"), "Brak jawnego ograniczenia dostępu");
+  assert.ok(council.includes("migawkę repozytorium"), "Rada nie ma instrukcji bezpiecznego traktowania kodu");
+  assert.ok(!agent.includes('headers: { Authorization:'), "Inspektor repozytorium nie może wysyłać tokenu zapisu");
+});
