@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resolveAgentConcurrency, runAgentTaskBatch } from "../agent-concurrency.js";
+
+test("resolveAgentConcurrency stosuje bezpieczne granice 1–4", () => {
+  assert.equal(resolveAgentConcurrency("3"), 3);
+  assert.equal(resolveAgentConcurrency("99"), 4);
+  assert.equal(resolveAgentConcurrency("0"), 1);
+  assert.equal(resolveAgentConcurrency("-2"), 1);
+  assert.equal(resolveAgentConcurrency("niepoprawne"), 3);
+  assert.equal(resolveAgentConcurrency(undefined), 3);
+});
+
+test("runAgentTaskBatch uruchamia ograniczoną liczbę workerów równolegle", async () => {
+  let active = 0;
+  let peak = 0;
+  let calls = 0;
+  const result = await runAgentTaskBatch(async () => {
+    calls++;
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    active--;
+    return calls <= 2;
+  }, 3);
+  assert.equal(calls, 3);
+  assert.equal(peak, 3);
+  assert.deepEqual(result, { workers: 3, claimed: 2 });
+});
+
+test("runAgentTaskBatch nie przekracza twardego limitu równoległości", async () => {
+  let calls = 0;
+  const result = await runAgentTaskBatch(async () => {
+    calls++;
+    return true;
+  }, 100);
+  assert.equal(calls, 4);
+  assert.deepEqual(result, { workers: 4, claimed: 4 });
+});
+
+test("runAgentTaskBatch odrzuca nieprawidłowy worker", async () => {
+  await assert.rejects(() => runAgentTaskBatch(null, 2), TypeError);
+});
