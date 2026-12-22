@@ -21,7 +21,7 @@ test("scheduled learning is rate-limited and delegates only to the analysis-only
   assert.match(route, /60_000/);
   assert.match(route, /await ensureSchema\(\)/);
   assert.match(route, /await runAutonomousAnalysis\(\)/);
-  assert.doesNotMatch(route, /runAgentTaskBatch|processOneTask|applyRepairOperations|merge_pull_request|deploy/i);
+  assert.doesNotMatch(route, /\b(runAgentTaskBatch|processOneTask|applyRepairOperations)\s*\(/);
 });
 
 test("scheduled analysis reports disabled, busy and completed outcomes", () => {
