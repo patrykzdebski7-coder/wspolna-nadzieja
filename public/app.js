@@ -6,6 +6,7 @@
   const title = document.querySelector("#panelTitle");
   const chatPanel = document.querySelector("#chatPanel");
   const debatePanel = document.querySelector("#debatePanel");
+  const studioPanel = document.querySelector("#studioPanel");
   const topic = document.querySelector("#topic");
   const debateOutput = document.querySelector("#debateOutput");
   const sendButton = document.querySelector("#send");
@@ -99,10 +100,11 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate";
-    chatPanel.hidden = isDebate; debatePanel.hidden = !isDebate;
-    if (title && !isDebate) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate) renderHistory();
+    const isDebate = role === "debate", isStudio = role === "studio";
+    chatPanel.hidden = isDebate || isStudio; debatePanel.hidden = !isDebate;
+    if (studioPanel) studioPanel.hidden = !isStudio;
+    if (title && !isDebate && !isStudio) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isStudio) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
@@ -129,6 +131,82 @@
         debateOutput.append(note);
       } catch (error) { debateOutput.textContent = "Nie udało się przeprowadzić debaty: " + error.message; }
       finally { debating = false; debateButton.disabled = false; tabs.forEach(tab => { tab.disabled = false; }); }
+    });
+  }
+
+
+  // Studio: szkicownik, eksport obrazów i animacja z klatek.
+  const canvas = document.querySelector("#drawingCanvas");
+  if (canvas) {
+    const ctx = canvas.getContext("2d");
+    const color = document.querySelector("#drawColor");
+    const size = document.querySelector("#brushSize");
+    const status = document.querySelector("#studioStatus");
+    const frames = [];
+    let drawing = false, erase = false, playing = false;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function point(event) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * canvas.width / rect.width,
+        y: (event.clientY - rect.top) * canvas.height / rect.height };
+    }
+    canvas.addEventListener("pointerdown", event => {
+      drawing = true; canvas.setPointerCapture(event.pointerId);
+      const p = point(event); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (!drawing) return;
+      const p = point(event); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.lineWidth = Number(size.value); ctx.strokeStyle = erase ? "#ffffff" : color.value;
+      ctx.lineTo(p.x, p.y); ctx.stroke();
+    });
+    const stopDraw = () => { drawing = false; ctx.closePath(); };
+    canvas.addEventListener("pointerup", stopDraw); canvas.addEventListener("pointercancel", stopDraw);
+    document.querySelector("#eraser")?.addEventListener("click", () => { erase = !erase; status.textContent = erase ? "Gumka aktywna." : "Pędzel aktywny."; });
+    document.querySelector("#clearCanvas")?.addEventListener("click", () => { ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height); });
+    document.querySelector("#saveImage")?.addEventListener("click", () => {
+      const link=document.createElement("a");link.download="wspolna-nadzieja-obraz.png";link.href=canvas.toDataURL("image/png");link.click();
+      status.textContent="Obraz PNG zapisany.";
+    });
+    const frameList=document.querySelector("#frameList");
+    function renderFrames() {
+      frameList.replaceChildren();
+      if (!frames.length) { frameList.textContent="Nie dodano jeszcze klatek."; return; }
+      frames.forEach((frame,index)=>{const img=document.createElement("img");img.className="frame-thumb";img.src=frame;img.alt="Klatka "+(index+1);img.title="Klatka "+(index+1);frameList.append(img);});
+    }
+    document.querySelector("#addFrame")?.addEventListener("click",()=>{frames.push(canvas.toDataURL("image/png"));renderFrames();status.textContent="Dodano klatkę "+frames.length+".";});
+    function drawFrame(data) { return new Promise(resolve=>{const img=new Image();img.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve();};img.src=data;});}
+    document.querySelector("#playFrames")?.addEventListener("click",async()=>{
+      if(playing||!frames.length){status.textContent=frames.length?"Animacja już trwa.":"Najpierw dodaj klatki.";return;}
+      playing=true;status.textContent="Odtwarzanie animacji…";
+      for(let i=0;i<frames.length&&playing;i++){await drawFrame(frames[i]);await new Promise(r=>setTimeout(r,500));}
+      playing=false;status.textContent="Odtwarzanie zakończone.";
+    });
+    document.querySelector("#recordVideo")?.addEventListener("click",async()=>{
+      if(frames.length<2){status.textContent="Dodaj co najmniej dwie klatki, aby utworzyć film.";return;}
+      if(!canvas.captureStream||!window.MediaRecorder){status.textContent="Ta przeglądarka nie obsługuje nagrywania WebM.";return;}
+      const button=document.querySelector("#recordVideo");button.disabled=true;playing=true;
+      try{
+        const stream=canvas.captureStream(2);const chunks=[];
+        const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
+        const recorder=new MediaRecorder(stream,{mimeType:mime});
+        recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+        const finished=new Promise(resolve=>{recorder.onstop=resolve;});
+        recorder.start();
+        for(const frame of frames){await drawFrame(frame);await new Promise(r=>setTimeout(r,900));}
+        recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(chunks,{type:"video/webm"});const url=URL.createObjectURL(blob);
+        const link=document.createElement("a");link.href=url;link.download="wspolna-nadzieja-animacja.webm";link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="Film WebM został utworzony i pobrany.";
+      }catch(error){status.textContent="Nie udało się utworzyć filmu: "+error.message;}
+      finally{playing=false;button.disabled=false;}
+    });
+    document.querySelector("#makeStoryboard")?.addEventListener("click",async()=>{
+      const prompt=document.querySelector("#videoPrompt").value.trim(),out=document.querySelector("#storyboardOutput");
+      if(!prompt){out.textContent="Opisz pomysł na film.";return;}
+      out.textContent="Mózg przygotowuje scenariusz…";
+      try{const data=await requestJSON("/api/chat",{method:"POST",body:JSON.stringify({role:"brain",message:"Przygotuj krótki scenariusz filmu na podstawie pomysłu. Podziel na 4–6 ujęć. Dla każdego podaj obraz, ruch kamery i dźwięk. Na końcu dodaj gotowy prompt do generatora wideo. Pomysł: "+prompt,history:[]})});out.textContent=data.answer;}
+      catch(error){out.textContent="Nie udało się przygotować scenariusza: "+error.message;}
     });
   }
 
