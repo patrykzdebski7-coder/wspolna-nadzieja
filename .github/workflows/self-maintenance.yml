@@ -1,0 +1,60 @@
+name: Inżynier Samorozwoju
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "server.js"
+      - "agent.js"
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "public/**"
+      - "tests/**"
+      - "scripts/self-maintenance.js"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: self-maintenance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit-and-propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Zainstaluj zależności
+        run: npm install
+      - name: Sprawdź składnię
+        run: |
+          node --check server.js
+          node --check agent.js
+          node --check app.js
+          node --check public/app.js
+          node --check public/agent-ui.js
+          node --check public/entrepreneur.js
+      - name: Sprawdź składnię agenta
+        run: node --check scripts/self-maintenance.js
+      - name: Audyt, testy i bezpieczna propozycja poprawki
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: openai/gpt-oss-120b
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: main
+        run: node scripts/self-maintenance.js
