@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadProjectMemory } from "../project-memory.js";
+
+test("ranks project memory against the current user message and returns bounded notes", async () => {
+  let captured;
+  const pool = {
+    query: async (sql, params) => {
+      captured = { sql, params };
+      return {
+        rows: [
+          { category: "learning", content: "PostgreSQL pamięć semantyczna", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
+          { category: "self_review", content: "Ogólne wnioski o testach", created_at: new Date("2026-12-21T10:00:00Z"), relevance: 0.1 }
+        ]
+      };
+    }
+  };
+  const notes = await loadProjectMemory(pool, true, "Jak działa PostgreSQL pamięć semantyczna?");
+  assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?"]);
+  assert.match(captured.sql, /ts_rank_cd\(to_tsvector\('simple', content\), plainto_tsquery\('simple', \$1\)\)/);
+  assert.match(captured.sql, /ORDER BY relevance DESC, created_at DESC/);
+  assert.match(captured.sql, /LIMIT 20/);
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /PostgreSQL pamięć semantyczna/);
+  assert.match(notes[1], /Ogólne wnioski o testach/);
+});
+
+test("caps the search phrase and total memory context", async () => {
+  let params;
+  const pool = {
+    query: async (_sql, values) => {
+      params = values;
+      return { rows: [{ category: "learning", content: "W".repeat(9000), created_at: null }] };
+    }
+  };
+  const notes = await loadProjectMemory(pool, true, "x".repeat(9000));
+  assert.equal(params[0].length, 500);
+  assert.equal(notes.join("").length, 7000);
+});
+
+test("does not query when database is unavailable and tolerates a missing memory table", async () => {
+  let called = false;
+  const pool = { query: async () => { called = true; throw new Error('relation "agent_memory" does not exist'); } };
+  assert.deepEqual(await loadProjectMemory(pool, false, "test"), []);
+  assert.equal(called, false);
+  assert.deepEqual(await loadProjectMemory(pool, true, "test"), []);
+  assert.equal(called, true);
+});
