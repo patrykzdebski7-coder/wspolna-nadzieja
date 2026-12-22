@@ -273,7 +273,8 @@
       <div class="business-card">
         <h3>Samorozwój i przegląd pracy</h3>
         <label><input id="agentSelfReview" type="checkbox"> Włącz codzienny przegląd własnych zadań i wniosków</label>
-        <p class="foot">To doskonalenie procedur i pamięci na podstawie zadań Agenta, a nie trenowanie parametrów modelu. Działa tylko, gdy serwer jest uruchomiony i ma dostęp do bazy.</p>
+        <label><input id="agentAutonomousAnalysis" type="checkbox"> Włącz samodzielne analizy Rady Agentów (maksymalnie 1 na 24 godziny)</label>
+        <p class="foot">Autonomiczne analizy są domyślnie wyłączone. Po włączeniu Mózg wybierze temat z ustalonego cyklu, przeprowadzi tekstową analizę Mózg–Doradca–Inżynier i zapisze raport w pamięci oraz dzienniku. Nie zmienia kodu, nie wdraża, nie kontaktuje się z nikim i nie wydaje pieniędzy. Działa tylko, gdy serwer jest uruchomiony i ma dostęp do bazy. To nie jest trenowanie parametrów modelu.</p>
       </div>
       <div class="business-card"><h3>Zadania i zatwierdzenia</h3><button type="button" id="refreshAgent">Odśwież</button><div id="agentTaskList" aria-live="polite"></div></div>
       <div class="business-card"><h3>Pamięć Agenta</h3><div id="agentMemory"></div></div>
