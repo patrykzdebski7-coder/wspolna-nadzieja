@@ -105,3 +105,19 @@ test("autonomous research rotates across broad topics instead of alternating bet
     assert.ok(agent.includes(domain), "missing autonomous research domain: " + domain);
   }
 });
+
+
+test("never injects rejected project-memory notes into chat context", async () => {
+  const queries = [];
+  const pool = {
+    query: async (sql, params) => {
+      queries.push({ sql, params });
+      return { rows: [] };
+    }
+  };
+  await loadProjectMemory(pool, true, "temat");
+  assert.equal(queries.length, 2);
+  for (const query of queries) {
+    assert.match(query.sql, /verification_status <> 'rejected'/);
+  }
+});
