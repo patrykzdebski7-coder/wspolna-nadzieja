@@ -119,7 +119,7 @@ PROMPTS.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTS
 PROMPTS.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP;
 
 const PROJECT_CODE_FILES = [
-  "package.json", "docs/AI_ENGINEERING_KNOWLEDGE.md", "docs/AI_LEARNING_ROADMAP.md", "docs/PROJECT_HANDOFF_FOR_AI.md", "self-repair.js", "tests/self-repair.test.js", "server.js", "agent.js", "agent-council.js",
+  "package.json", "docs/AI_ENGINEERING_KNOWLEDGE.md", "docs/AI_LEARNING_ROADMAP.md", "docs/PROJECT_HANDOFF_FOR_AI.md", "docs/AI_COLLABORATION_HANDOFF_GPT6.md", "ai-collaboration-bootstrap.js", "self-repair.js", "tests/self-repair.test.js", "server.js", "agent.js", "agent-council.js",
   "project-memory.js", "public/index.html", "public/app.js",
   "public/agent-ui.js", "public/avatar-voice.js"
 ];
