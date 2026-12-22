@@ -4,10 +4,11 @@ const TIMEOUT_MS = 9000;
 const MAX_RESPONSE_BYTES = 1_000_000;
 
 export function validateResearchQuery(value) {
-  const query = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  const raw = typeof value === "string" ? value : "";
+  if (/[\u0000-\u001f]/.test(raw)) return { ok: false, error: "Temat zawiera niedozwolone znaki." };
+  const query = raw.trim().replace(/\s+/g, " ");
   if (query.length < 3) return { ok: false, error: "Temat musi mieć co najmniej 3 znaki." };
   if (query.length > MAX_QUERY_LENGTH) return { ok: false, error: "Temat może mieć maksymalnie 240 znaków." };
-  if (/[\u0000-\u001f]/.test(query)) return { ok: false, error: "Temat zawiera niedozwolone znaki." };
   return { ok: true, value: query };
 }
 
