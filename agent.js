@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
 import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
+import { researchPublicSources, validateResearchQuery } from "./research-engine.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -322,6 +323,46 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       console.error("Agent cognitive council:", error.message);
       await audit("cognitive_council_failed", null, { message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
       res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów." });
+    }
+  });
+
+  const researchWindow = { started: 0, count: 0 };
+  app.post("/api/agent/research", requireOwner, async (req, res) => {
+    const now = Date.now();
+    if (now - researchWindow.started >= 60_000) {
+      researchWindow.started = now;
+      researchWindow.count = 0;
+    }
+    if (++researchWindow.count > 2) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - researchWindow.started)) / 1000))));
+      return res.status(429).json({ error: "Limit badań: 2 zapytania na minutę." });
+    }
+    const validation = validateResearchQuery(req.body?.query);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    try {
+      const report = await researchPublicSources(validation.value);
+      const memory = {
+        query: report.query,
+        searchedAt: report.searchedAt,
+        sources: report.sources,
+        failures: report.failures,
+        limitations: report.limitations
+      };
+      await pool.query(
+        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
+        [JSON.stringify(memory).slice(0, 12000)]
+      );
+      await audit("public_research_completed", null, {
+        query: report.query,
+        sourceCount: report.sourceCount,
+        failures: report.failures.length
+      });
+      res.json({ ...report, savedToMemory: true });
+    } catch (error) {
+      await audit("public_research_failed", null, {
+        message: String(error.message || "Błąd").slice(0, 240)
+      }).catch(() => {});
+      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania." });
     }
   });
 
