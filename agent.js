@@ -159,7 +159,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS agent_knowledge_events_claim_created_idx ON agent_knowledge_events(claim_id, created_at DESC);
-            CREATE TABLE IF NOT EXISTS agent_settings (
+      CREATE TABLE IF NOT EXISTS agent_settings (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         self_review_enabled BOOLEAN NOT NULL DEFAULT FALSE,
         auto_approve_internal_tasks BOOLEAN NOT NULL DEFAULT FALSE,
