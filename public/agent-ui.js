@@ -62,7 +62,7 @@
   }
   // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
   tab.addEventListener("click", refresh);
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();tokenInput.value="";if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
