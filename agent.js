@@ -433,47 +433,119 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   }
 
   async function runAutonomousAnalysis() {
-    const settings = await pool.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
-    if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
-    // Trwały limit: najwyżej jedna analiza na 24 godziny, również po restarcie procesu.
-    const last = await pool.query("SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1");
-    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
-    const topics = [
-      "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
-      "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
-      "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
-      "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
-    ];
-    const previous = await pool.query("SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1");
-    let previousTopic = "";
-    try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
-    const topic = topics.find(item => item !== previousTopic) || topics[0];
-    const [tasks, memories, counts] = await Promise.all([
-      pool.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
-      pool.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
-      pool.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status")
-    ]);
-    const context = JSON.stringify({
-      purpose: "Współpraca człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją.",
-      recentTasks: tasks.rows, recentMemory: memories.rows, taskCounts: counts.rows,
-      constraints: ["Nie wykonuj zmian w kodzie ani wdrożeń.","Nie kontaktuj się z nikim i nie wydawaj pieniędzy.","Oddziel fakty, hipotezy, ryzyka i rekomendacje.","Wskaż jeden priorytet i mierzalny test."]
-    }).slice(0, 10000);
-    const correlationId = crypto.randomUUID();
-    // Zapis próby przed wywołaniem modelu zapobiega kosztownym pętlom ponowień po błędzie lub restarcie.
-    await pool.query("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)", [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]);
-    await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
-    const result = await runCognitiveCouncil({
-      ask: (messages) => askGroq(messages, { maxTokens: 450 }), correlationId, topic, context, memory: memories.rows,
-      onTurn: async (message) => {
-        await pool.query(
-          "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
-          [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
-        );
+    // Blokada sesyjna PostgreSQL chroni przed równoległym uruchomieniem na wielu instancjach Render.
+    const client = await pool.connect();
+    const lockKey = 731202612;
+    let locked = false;
+    try {
+      const lock = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [lockKey]);
+      locked = lock.rows[0]?.locked === true;
+      if (!locked) return;
+
+      const settings = await client.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
+      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+
+      // Limit obejmuje również nieudaną próbę, aby awaria modelu nie tworzyła kosztownej pętli ponowień.
+      const last = await client.query(
+        "SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+      );
+      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+
+      const topics = [
+        "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
+        "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
+        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
+        "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
+      ];
+      const previous = await client.query(
+        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+      );
+      let previousTopic = "";
+      try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
+      const topic = topics.find(item => item !== previousTopic) || topics[0];
+
+      const [tasks, memories, counts] = await Promise.all([
+        client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
+        client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
+        client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status")
+      ]);
+      const context = JSON.stringify({
+        purpose: "Współpraca człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją.",
+        recentTasks: tasks.rows,
+        recentMemory: memories.rows,
+        taskCounts: counts.rows,
+        constraints: [
+          "Nie wykonuj zmian w kodzie ani wdrożeń.",
+          "Nie kontaktuj się z nikim i nie wydawaj pieniędzy.",
+          "Oddziel fakty, hipotezy, ryzyka i rekomendacje.",
+          "Wskaż jeden priorytet i mierzalny test."
+        ]
+      }).slice(0, 10000);
+
+      const correlationId = crypto.randomUUID();
+      const attempt = await client.query(
+        "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
+        [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
+      );
+      const memoryId = attempt.rows[0].id;
+      await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
+
+      try {
+        const result = await runCognitiveCouncil({
+          ask: (messages) => askGroq(messages, { maxTokens: 450 }),
+          correlationId,
+          topic,
+          context,
+          memory: memories.rows,
+          onTurn: async (message) => {
+            await client.query(
+              "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+              [
+                crypto.randomUUID(),
+                message.sender,
+                message.recipient,
+                message.messageType,
+                message.topic,
+                String(message.content || "").slice(0, 5000),
+                message.correlationId
+              ]
+            );
+          }
+        });
+        const report = JSON.stringify({
+          topic,
+          status: "completed",
+          summary: result.summary,
+          roles: result.roles,
+          correlationId,
+          execution: "analysis_only",
+          createdAt: new Date().toISOString()
+        }).slice(0, 12000);
+        await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
+        await audit("autonomous_analysis_completed", null, {
+          topic, correlationId, turns: result.turns.length,
+          execution: "analysis_only", externalActions: false
+        });
+      } catch (error) {
+        const failed = JSON.stringify({
+          topic,
+          status: "failed",
+          correlationId,
+          error: String(error.message || "Błąd").slice(0, 300),
+          createdAt: new Date().toISOString()
+        });
+        await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, failed]);
+        await audit("autonomous_analysis_failed", null, {
+          topic, correlationId, message: String(error.message || "Błąd").slice(0, 300)
+        }).catch(() => {});
+        throw error;
       }
-    });
-    const report = JSON.stringify({ topic, summary: result.summary, roles: result.roles, correlationId, execution: "analysis_only", createdAt: new Date().toISOString() }).slice(0, 12000);
-    await pool.query("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)", [report]);
-    await audit("autonomous_analysis_completed", null, { topic, correlationId, turns: result.turns.length, execution: "analysis_only", externalActions: false });
+    } finally {
+      if (locked) {
+        await client.query("SELECT pg_advisory_unlock($1)", [lockKey]).catch(() => {});
+      }
+      client.release();
+    }
   }
 
   async function tick() {
