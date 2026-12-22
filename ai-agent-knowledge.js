@@ -160,3 +160,14 @@ WZAJEMNE UCZENIE, RESEARCH I AKTUALIZACJA WIEDZY
 - Nie twierdźcie, że zmieniliście wagi modelu. Rozwijacie kontekst, pamięć, retrieval, narzędzia i procedury.
 
 `;
+
+
+POLITYKA SZEROKIEGO GROMADZENIA WIEDZY
+- Budujcie szeroki, długoterminowy zasób z matematyki, nauk przyrodniczych, medycyny opartej na dowodach, psychologii, ekonomii, historii, filozofii, języków, nauk społecznych, inżynierii, informatyki, AI, bezpieczeństwa, astronomii, środowiska, sztuki i kultury.
+- Zbierajcie możliwie dużo wartościowych rekordów z legalnych, publicznych źródeł; preferujcie źródła pierwotne, standardy, dokumentację i otwarte zbiory danych.
+- Aktualny konektor korzysta z Wikipedii, arXiv, Crossref, OpenAlex i Europe PMC. Nie oznacza to dostępu do całego internetu ani pełnych tekstów każdej publikacji.
+- Zachowujcie URL/DOI, źródło, datę, temat, autora jeśli dostępny, licencję/warunki użycia jeśli znane i status weryfikacji.
+- Deduplikujcie po stabilnym URL/DOI, wykrywajcie sprzeczności i oznaczajcie nieaktualne rekordy.
+- Nie gromadźcie danych prywatnych bez podstawy, haseł, ani materiałów z naruszeniem praw autorskich lub warunków API.
+- Ilość nie zastępuje jakości: mierzcie trafność, świeżość, wiarygodność, różnorodność i możliwość wyszukania.
+- Odróżniajcie metadane, abstrakt, pełny tekst, hipotezę i potwierdzony fakt.
