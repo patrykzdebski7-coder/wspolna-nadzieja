@@ -188,16 +188,6 @@ async function loadProjectMemory() {
     return [];
   }
 }
-    return notes;
-  } catch (error) {
-    // Pamięć Agenta może jeszcze nie być zainicjalizowana; rozmowa musi działać dalej.
-    if (!/agent_memory.*does not exist/i.test(error.message || "")) {
-      console.warn("Project memory read error:", error.message);
-    }
-    return [];
-  }
-}
-
 app.get(["/status", "/api/status", "/health", "/api/health"], (_req, res) => {
   res.json({
     status: "online", app: "WSPÓLNA NADZIEJA", model: MODEL,
