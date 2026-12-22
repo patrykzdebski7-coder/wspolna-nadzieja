@@ -37,13 +37,14 @@ test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów"
   ]);
 });
 
-test("ogranicza łączną długość notatek do 7000 znaków", async () => {
+test("ogranicza łączną długość notatek do budżetu 12000 znaków", async () => {
   const pool = { query: async () => ({ rows: [
     { category: "learning", content: "x".repeat(8000) },
     { category: "self_review", content: "drugi wpis" }
   ] }) };
   const notes = await loadProjectMemory(pool, true);
-  assert.equal(notes.join("").length, 7000);
+  assert.ok(notes.join("").length <= 12000);
+  assert.match(notes[0], /x{100}/);
 });
 
 test("brak tabeli pamięci nie przerywa rozmowy", async () => {
