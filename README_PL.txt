@@ -1,31 +1,35 @@
-WSPÓLNA NADZIEJA 1.2 — STARTER
-================================
+WSPÓLNA NADZIEJA — instrukcja projektu
+=====================================
 
-To jest szkielet aplikacji PWA z dwiema rolami:
-- Mózg: główna perspektywa AI
-- Doradca: niezależna rola konsultacyjna
-- Debata: naprzemienna rozmowa obu ról
+Aplikacja Node.js + Express z interfejsem PWA.
+Moduły dostępne w obecnym wydaniu:
+- Mózg — główna rola AI
+- Doradca — niezależna rola konsultacyjna
+- Debata — dwie role AI analizujące temat
 
-WAŻNE
-------
-To nie jest wdrożona aplikacja ani działające połączenie z modelem.
-Do uruchomienia backendu potrzebne będą konto hostingowe i klucz API Groq.
-Nie wpisuj klucza API do plików publicznych ani nie wysyłaj go w czacie.
+Wymagania:
+- Node.js 20 lub nowszy
+- Zmienne środowiskowe GROQ_API_KEY oraz opcjonalnie GROQ_MODEL
+- PostgreSQL przez DATABASE_URL (zalecane dla trwałej historii)
 
-Pliki:
-- server.js — backend Node.js, klucz API pobierany ze zmiennej środowiskowej GROQ_API_KEY
-- public/ — interfejs PWA
-- package.json — zależności i skrypt startowy
-
-Uruchomienie lokalne (dla osoby z komputerem):
+Uruchomienie:
 1. npm install
-2. Ustaw zmienną GROQ_API_KEY po stronie serwera.
-3. npm start
-4. Otwórz http://localhost:3000
+2. Ustaw GROQ_API_KEY po stronie serwera.
+3. Opcjonalnie ustaw DATABASE_URL.
+4. npm start
 
-Hosting:
-Projekt można wdrożyć na hostingu obsługującym Node.js, np. Render.
-W panelu hostingu dodaj GROQ_API_KEY jako sekret/zmienną środowiskową.
-Darmowe plany i limity usług mogą się zmieniać. Sprawdź aktualne warunki przed rejestracją.
+Endpointy diagnostyczne: /status, /api/status, /health.
+API: POST /api/chat, POST /api/debate, GET /api/conversations/:id.
 
-PWA można dodać do ekranu głównego Androida po wdrożeniu pod adresem HTTPS.
+Bezpieczeństwo:
+- Klucz Groq musi pozostać wyłącznie w zmiennych środowiskowych hostingu.
+- API ma podstawowe limitowanie zapytań per adres IP i nagłówki bezpieczeństwa.
+- Limitowanie jest pamięciowe i działa osobno na każdej instancji; nie zastępuje WAF ani limitów po stronie dostawcy modelu.
+- Nie udostępniaj publicznie identyfikatorów rozmów.
+- Historia lokalna jest przechowywana w przeglądarce; trwała historia serwerowa wymaga poprawnie skonfigurowanego PostgreSQL.
+
+PWA:
+- manifest i ikona SVG znajdują się w public/.
+- Service worker buforuje zasoby aplikacji, ale nigdy odpowiedzi /api/.
+
+Uwaga: kod został poddany przeglądowi statycznemu. Przed uznaniem wdrożenia za produkcyjnie sprawne trzeba wykonać testy na Render z prawidłowymi sekretami i bazą danych.
