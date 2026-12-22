@@ -13,6 +13,7 @@ import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 import { finalizeAgentTask, failAgentTask } from "./agent-task-finalization.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
 import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
+import { shouldRunAutonomousAnalysis } from "./agent-scheduler.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -1024,7 +1025,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const settings = await client.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
       if (settings.rows[0]?.self_review_enabled !== true) return;
       const last = await client.query("SELECT created_at FROM agent_memory WHERE category='self_review' ORDER BY created_at DESC LIMIT 1");
-      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+      if (!shouldRunAutonomousAnalysis({ enabled: true, lastAttemptAt: last.rows[0]?.created_at ?? null, now: Date.now(), intervalMs: REVIEW_INTERVAL_MS })) return;
       const tasks = await client.query("SELECT kind,title,result FROM agent_tasks WHERE status='completed' ORDER BY updated_at DESC LIMIT 10");
       if (!tasks.rowCount) return;
       const reflection = await askGroq([
@@ -1053,7 +1054,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const last = await client.query(
         "SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
       );
-      if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+      if (!shouldRunAutonomousAnalysis({ enabled: true, lastAttemptAt: last.rows[0]?.created_at ?? null, now: Date.now(), intervalMs: REVIEW_INTERVAL_MS })) return;
 
       const topics = [
         "Matematyka: logika, algebra, analiza, statystyka, prawdopodobieństwo i teoria informacji.",
@@ -1261,7 +1262,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           "SELECT created_at FROM agent_memory WHERE category=$1 ORDER BY created_at DESC LIMIT 1",
           [work.category]
         );
-        if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) continue;
+        if (!shouldRunAutonomousAnalysis({ enabled: true, lastAttemptAt: last.rows[0]?.created_at ?? null, now: Date.now(), intervalMs: REVIEW_INTERVAL_MS })) continue;
 
         const research = await researchPublicSources(work.query).catch(error => ({
           query: work.query, searchedAt: new Date().toISOString(), sources: [], sourceCount: 0,
