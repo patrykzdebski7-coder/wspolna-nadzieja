@@ -60,3 +60,9 @@ test("server applies the same 6000-character input budget explicitly", async () 
   assert.match(source, /limitGroqMessages\([\s\S]*?\],\s*6000\s*\)/);
   assert.doesNotMatch(source, /limitGroqMessages\([\s\S]*?\],\s*15000\s*\)/);
 });
+
+test("server preserves a readable 413 response for oversized Groq payloads", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+  assert.match(source, /response\.status === 413[\s\S]*?error\.status = response\.status === 429 \? 429 : response\.status === 413 \? 413 : 502/);
+});
