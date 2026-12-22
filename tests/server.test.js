@@ -41,9 +41,9 @@ test("panel Agenta nie przejmuje nawigacji głównej i bezpiecznie obsługuje to
   const agent = readFileSync("public/agent-ui.js", "utf8");
   assert.ok(app.includes("agentPanel.hidden = !isAgent"), "Główny kontroler nie przełącza panelu Agenta");
   assert.ok(agent.includes('tab.addEventListener("click", refresh)'), "Agent powinien tylko odświeżać dane po wejściu do panelu");
-  assert.ok(agent.includes("sessionStorage.getItem(TOKEN_KEY)"), "Token musi być odczytywany z sessionStorage");
-  assert.ok(agent.includes("sessionStorage.setItem(TOKEN_KEY,token())"), "Token musi być zapisywany w sessionStorage");
-  assert.ok(agent.includes("localStorage.removeItem(TOKEN_KEY)"), "Należy usunąć starszy zapis tokenu z localStorage");
+  assert.ok(agent.includes("let ownerToken = \"\""), "Token powinien być przechowywany tylko w pamięci modułu");
+  assert.ok(agent.includes("const token = () => ownerToken"), "Żądania powinny korzystać z tokenu z pamięci");
+  assert.ok(!agent.includes("sessionStorage") && !agent.includes("localStorage"), "Token właściciela nie może trafiać do Web Storage");
   assert.ok(agent.includes("autonomousAnalysisEnabled"), "Panel musi obsługiwać autonomiczną analizę Rady");
   assert.ok(agent.includes('api("/council"'), "Panel musi udostępniać ręczne uruchomienie Rady");
 });
