@@ -148,3 +148,11 @@ test("wynalazki i przedsiębiorca uruchamiają autonomiczną analizę raz na 24 
   assert.ok(entrepreneur.includes('[data-tab="business"]'), "Przedsiębiorca nie uruchamia analizy po wejściu do modułu");
   assert.ok(entrepreneur.includes("autonomous-daily-opportunity"), "Brak trybu autonomicznej analizy biznesowej");
 });
+
+test("Android APK build declares microphone and audio permissions", () => {
+  const script = readFileSync("scripts/configure-android-permissions.js", "utf8");
+  const workflow = readFileSync(".github/workflows/android-apk.yml", "utf8");
+  assert.ok(script.includes("android.permission.RECORD_AUDIO"));
+  assert.ok(script.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
+  assert.ok(workflow.includes("node scripts/configure-android-permissions.js"));
+});
