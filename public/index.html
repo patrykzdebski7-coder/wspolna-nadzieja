@@ -18,6 +18,7 @@
     </header>
     <nav aria-label="Główne moduły">
       <button type="button" data-tab="brain" class="active">Mózg</button>
+      <button type="button" data-tab="innovation">Wynalazki</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
       <button type="button" data-tab="collab">Rozmowa AI</button>
@@ -27,9 +28,30 @@
       <button type="button" data-tab="agent">Agent</button>
       <button type="button" data-tab="avatar">Awatar</button>
     </nav>
+    <section id="innovationPanel" hidden>
+      <h2>Laboratorium pomysłów i wynalazków</h2>
+      <p class="muted">Mózg wygeneruje kilka różnych koncepcji, a następnie drugi przebieg modelu sprawdzi je krytycznie i wybierze kandydatów do prototypowania.</p>
+      <div class="business-card">
+        <label for="innovationChallenge">Jaki problem rozwiązać lub co wynaleźć?</label>
+        <textarea id="innovationChallenge" rows="4" placeholder="Opisz problem, potrzebę lub obszar, w którym szukamy przełomu..."></textarea>
+        <label for="innovationConstraints">Ograniczenia (opcjonalnie)</label>
+        <input id="innovationConstraints" placeholder="Np. budżet 0 zł, dostępne materiały, rozmiar, bezpieczeństwo">
+        <label for="innovationCreativity">Kreatywność: <output id="innovationCreativityValue">85</output>/100</label>
+        <input id="innovationCreativity" type="range" min="0" max="100" value="85">
+        <button type="button" id="startInnovation">Uruchom laboratorium wynalazków</button>
+        <p id="innovationStatus" class="foot" aria-live="polite">Analiza składa się z dwóch przebiegów modelu i może trwać dłużej niż zwykły czat.</p>
+      </div>
+      <div id="innovationOutput" class="business-output" aria-live="polite"></div>
+    </section>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
       <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
+      <div class="brain-controls">
+        <label for="brainMode">Tryb pracy Mózgu</label>
+        <select id="brainMode"><option value="quick">Szybki</option><option value="balanced" selected>Zrównoważony</option><option value="deep">Analityczny — głębsza analiza</option><option value="creative">Kreatywny — nowe rozwiązania</option></select>
+        <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
+        <input id="brainCreativity" type="range" min="0" max="100" value="55">
+      </div>
       <textarea id="message" rows="4" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea>
       <button type="button" id="send">Wyślij</button>
     </section>
@@ -263,6 +285,7 @@
   </main>
   <script src="/app.js" defer></script>
   <script src="/ai-hub.js" defer></script>
+  <script src="/innovation.js" defer></script>
   <script src="/entrepreneur.js" defer></script>
   <script src="/agent-ui.js" defer></script>
   <script src="/avatar-voice.js" defer></script>
