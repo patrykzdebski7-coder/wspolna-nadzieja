@@ -396,8 +396,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ], { maxTokens: 120, temperature: 0.8 });
       let parsed;
       try { parsed = JSON.parse(proposal); } catch { throw new Error("Model nie zwrócił prawidłowego JSON z imieniem."); }
-      const name = String(parsed.name || "").trim().replace(/[<>\\r\\n]/g, "").slice(0, 32);
-      const meaning = String(parsed.meaning || "").trim().replace(/[<>\\r\\n]/g, " ").slice(0, 240);
+      const name = String(parsed.name || "").trim().replace(/[<>\r\n]/g, "").slice(0, 32);
+      const meaning = String(parsed.meaning || "").trim().replace(/[<>\r\n]/g, " ").slice(0, 240);
       if (!name || !meaning) throw new Error("Model nie podał poprawnego imienia i uzasadnienia.");
       const saved = await pool.query(
         "INSERT INTO agent_identity(id,name,meaning) VALUES(1,$1,$2) ON CONFLICT(id) DO UPDATE SET name=agent_identity.name RETURNING name,meaning,chosen_at",
