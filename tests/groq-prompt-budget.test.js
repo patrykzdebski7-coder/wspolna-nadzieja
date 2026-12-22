@@ -57,7 +57,8 @@ test("keeps the most recent request suffix when the request itself is oversized"
 test("server applies the same 6000-character input budget explicitly", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
-  assert.match(source, /limitGroqMessages\([\s\S]*?\],\s*6000\s*\)/);
+  assert.match(source, /async function askGroqNow\([\s\S]*?maxInputChars = 6000/);
+  assert.match(source, /limitGroqMessages\([\s\S]*?\],\s*maxInputChars\s*\)/);
   assert.doesNotMatch(source, /limitGroqMessages\([\s\S]*?\],\s*15000\s*\)/);
 });
 
