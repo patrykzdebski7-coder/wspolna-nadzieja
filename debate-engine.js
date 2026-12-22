@@ -10,7 +10,7 @@ export function validateDebateTopic(value) {
   return { ok: true, topic };
 }
 
-export async function runStructuredDebate({ ask, topic }) {
+export async function runStructuredDebate({ ask, topic, prompts = {} }) {
   if (typeof ask !== "function") throw new TypeError("Brak funkcji modelu AI.");
   const validated = validateDebateTopic(topic);
   if (!validated.ok) {
@@ -25,7 +25,7 @@ export async function runStructuredDebate({ ask, topic }) {
     const content = await ask([
       {
         role: "system",
-        content: "Prowadzisz rzeczową, wymagającą debatę w projekcie WSPÓLNA NADZIEJA. Nie zgadzaj się automatycznie. Oddzielaj fakty, założenia, hipotezy i opinie. Nie wymyślaj źródeł ani danych. Jeśli brakuje dowodów, powiedz to. Odpowiadaj po polsku, konkretnie i z argumentami.\n" + instruction
+        content: (prompts[role] ? prompts[role] + "\n\n" : "") + "Prowadzisz rzeczową, wymagającą debatę w projekcie WSPÓLNA NADZIEJA. Nie zgadzaj się automatycznie. Oddzielaj fakty, założenia, hipotezy i opinie. Nie wymyślaj źródeł ani danych. Jeśli brakuje dowodów, powiedz to. Odpowiadaj po polsku, konkretnie i z argumentami.\n" + instruction
       },
       {
         role: "user",
