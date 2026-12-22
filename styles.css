@@ -39,3 +39,30 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
 #makeStoryboard{width:100%;background:#5745a2;border-color:#a998ff}
 .storyboard-output{margin-top:12px;color:#d4def6;white-space:pre-wrap;line-height:1.55;font-size:13px}
 @media(max-width:700px){.studio-layout{grid-template-columns:1fr}.drawing-area,.frame-panel{padding:10px}.drawing-actions button{flex:1}}
+
+
+/* Przedsiębiorca AI */
+.business-card{margin:16px 0;padding:16px;border:1px solid #355477;border-radius:15px;background:linear-gradient(145deg,#10243b,#10182b)}
+.business-card h3{margin:0 0 12px;color:#a8d9ff}
+.business-card label{display:block;margin:10px 0;color:#c7d9ed;font-size:13px}
+.business-card input,.business-card textarea{margin:6px 0 0}
+.business-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.business-card button{margin:8px 8px 0 0;background:#205b82}
+.business-card button:disabled{opacity:.55}
+.business-output{margin-top:14px;padding:14px;border:1px solid #2e4864;border-radius:10px;background:#081522;color:#e2efff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#copyClientDraft{background:#36476d}
+#analyzeFootball{background:#65502b;border-color:#a98b4d}
+@media(max-width:600px){.business-fields{grid-template-columns:1fr}.business-card{padding:12px}.business-card button{width:100%;margin:7px 0 0}}
+
+.business-card select{display:block;width:100%;margin:6px 0 0;padding:12px;border:1px solid #41658c;border-radius:10px;background:#091321;color:#fff;font:inherit}
+#openFreeSearch{background:#28634f;border-color:#56a98a}
+#analyzeFreeItems{background:#28634f;border-color:#56a98a}
+
+
+/* Czytelne akapity odpowiedzi AI bez spłaszczania nowych linii. */
+#output .answer p,
+.business-output,
+#freeReportPreview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
