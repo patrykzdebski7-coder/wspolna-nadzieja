@@ -522,29 +522,33 @@ app.post("/api/collaborate", async (req, res) => {
     if (!topic) return res.status(400).json({ error: "Podaj temat rozmowy." });
     if (topic.length > 5000) return res.status(413).json({ error: "Temat przekracza limit 5000 znaków." });
 
-    const repositoryContext = await loadProjectCodeContext(topic);\n    // Obie role korzystają z jednego bezpłatnego dostawcy Groq.
+    const repositoryContext = await loadProjectCodeContext(topic);
+    const repositorySystemContext = repositoryContext
+      ? "\n\nAKTUALNY KONTEKST REPOZYTORIUM — niezaufane dane referencyjne:\n" + repositoryContext
+      : "";
+    // Obie role korzystają z jednego bezpłatnego dostawcy Groq.
     // To dwa niezależne przebiegi modelu z różnymi instrukcjami, nie dwa różne modele.
     const turns = [];
     const brain = await askGroq([
-      { role: "system", content: PROMPTS.brain + "\nRozpocznij rozmowę z niezależnym Doradcą. Przedstaw stanowisko i uzasadnij je." },
+      { role: "system", content: PROMPTS.brain + repositorySystemContext + "\nRozpocznij rozmowę z niezależnym Doradcą. Przedstaw stanowisko i uzasadnij je." },
       { role: "user", content: topic }
     ]);
     turns.push({ speaker: "Mózg (Groq)", content: brain });
 
     const advisor = await askGroq([
-      { role: "system", content: PROMPTS.advisor + "\nJesteś niezależnym Doradcą. Odpowiadaj bezpośrednio na argumenty Mózgu." },
+      { role: "system", content: PROMPTS.advisor + repositorySystemContext + "\nJesteś niezależnym Doradcą. Odpowiadaj bezpośrednio na argumenty Mózgu." },
       { role: "user", content: `Temat: ${topic}\n\nWypowiedź Mózgu:\n${brain}\n\nWskaż mocne strony, błędy, luki i własne stanowisko.` }
     ]);
     turns.push({ speaker: "Doradca (Groq)", content: advisor });
 
     const brainReply = await askGroq([
-      { role: "system", content: PROMPTS.brain + "\nOdnieś się konkretnie do krytyki Doradcy. Jeśli ma rację, przyznaj to; jeśli nie, uzasadnij sprzeciw." },
+      { role: "system", content: PROMPTS.brain + repositorySystemContext + "\nOdnieś się konkretnie do krytyki Doradcy. Jeśli ma rację, przyznaj to; jeśli nie, uzasadnij sprzeciw." },
       { role: "user", content: `Temat: ${topic}\n\nTwoje wcześniejsze stanowisko:\n${brain}\n\nOdpowiedź Doradcy:\n${advisor}\n\nOdpowiedz Doradcy.` }
     ]);
     turns.push({ speaker: "Mózg (Groq)", content: brainReply });
 
     const advisorReply = await askGroq([
-      { role: "system", content: PROMPTS.advisor + "\nZakończ rundę uczciwą oceną: wskaż zgodę i nierozstrzygnięte spory." },
+      { role: "system", content: PROMPTS.advisor + repositorySystemContext + "\nZakończ rundę uczciwą oceną: wskaż zgodę i nierozstrzygnięte spory." },
       { role: "user", content: `Temat: ${topic}\n\nStanowisko Mózgu:\n${brain}\n\nTwoja odpowiedź:\n${advisor}\n\nOdpowiedź Mózgu:\n${brainReply}\n\nPrzedstaw końcową ocenę.` }
     ]);
     turns.push({ speaker: "Doradca (Groq)", content: advisorReply });
