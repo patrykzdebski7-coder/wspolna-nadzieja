@@ -131,8 +131,8 @@ PROMPTS.brain += "\n\n" + AI_COLLABORATION_BOOTSTRAP.slice(0, 1800) + "\n\n" + A
 PROMPTS.advisor += "\n\n" + AI_COLLABORATION_BOOTSTRAP.slice(0, 1800) + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE + "\n\nWersja wiedzy: " + AGENT_KNOWLEDGE_VERSION;
 
 const AGENT_SYSTEM_PROMPTS = Object.freeze({
-  brain: [PROMPTS.brain, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n"),
-  advisor: [PROMPTS.advisor, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n")
+  brain: [PROMPTS.brain, AGENT_OPERATIONAL_CONTEXT].join("\n\n"),
+  advisor: [PROMPTS.advisor, AGENT_OPERATIONAL_CONTEXT].join("\n\n")
 });
 
 const PROJECT_CODE_FILES = [
