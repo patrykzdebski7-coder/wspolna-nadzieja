@@ -1,0 +1,37 @@
+name: Scheduled autonomous learning
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wspolna-nadzieja-scheduled-learning
+  cancel-in-progress: false
+
+jobs:
+  learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check schedule secret
+        if: ${{ secrets.AGENT_SCHEDULE_TOKEN == '' }}
+        run: echo "AGENT_SCHEDULE_TOKEN is not configured; scheduled learning was safely skipped."
+
+      - name: Wake the app and request one learning session
+        if: ${{ secrets.AGENT_SCHEDULE_TOKEN != '' }}
+        env:
+          AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
+        run: |
+          set -eu
+          curl --fail-with-body --silent --show-error \
+            --connect-timeout 30 --max-time 600 \
+            --retry 2 --retry-delay 15 --retry-connrefused \
+            -X POST \
+            -H "Authorization: Bearer ${AGENT_SCHEDULE_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{}' \
+            "https://wspolna-nadzieja.onrender.com/api/agent/scheduled-learning"
