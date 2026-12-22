@@ -273,7 +273,11 @@ app.post("/api/neural/feedback", async (req, res) => {
       accepted: true,
       samples: prediction.samples,
       trained: prediction.trained,
-      note: "Zapisano wyłącznie cechy liczbowe i ocenę. Treść wiadomości nie jest zapisywana przez moduł sieci neuronowej."
+      persisted: prediction.persisted,
+      storage: prediction.storage,
+      note: prediction.persisted
+        ? "Potwierdzono trwały zapis cech liczbowych i oceny w PostgreSQL. Treść wiadomości nie jest zapisywana przez moduł sieci neuronowej."
+        : "Ocena działa wyłącznie w pamięci bieżącego procesu i zniknie po jego restarcie. Trwały zapis wymaga dostępnego PostgreSQL."
     });
   } catch (error) {
     console.error("Neural feedback:", error);
