@@ -136,7 +136,7 @@
       const history = chat.history.slice(0, -1).slice(-12);
       const data = await requestJSON("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId })
+        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId, mode: document.querySelector("#brainMode")?.value || "balanced", creativity: Number(document.querySelector("#brainCreativity")?.value || 55) })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer });
@@ -154,15 +154,19 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isBusiness = role === "business", isAvatar = role === "avatar";
-    chatPanel.hidden = isDebate || isCollab || isStudio || isBusiness || isAvatar; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
+    const innovationPanel = document.querySelector("#innovationPanel");
+    if (innovationPanel) innovationPanel.hidden = !isInnovation;
     if (studioPanel) studioPanel.hidden = !isStudio;
+    const aiHubPanel = document.querySelector("#aiHubPanel");
+    if (aiHubPanel) aiHubPanel.hidden = !isAiHub;
     if (avatarPanel) avatarPanel.hidden = !isAvatar;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isCollab && !isStudio && !isBusiness && !isAvatar) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCollab && !isStudio && !isBusiness && !isAvatar) renderHistory();
+    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {

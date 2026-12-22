@@ -18,17 +18,40 @@
     </header>
     <nav aria-label="Główne moduły">
       <button type="button" data-tab="brain" class="active">Mózg</button>
+      <button type="button" data-tab="innovation">Wynalazki</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
       <button type="button" data-tab="collab">Rozmowa AI</button>
       <button type="button" data-tab="studio">Studio</button>
+      <button type="button" data-tab="aihub">Centrum AI</button>
       <button type="button" data-tab="business">Zarobek AI</button>
       <button type="button" data-tab="agent">Agent</button>
       <button type="button" data-tab="avatar">Awatar</button>
     </nav>
+    <section id="innovationPanel" hidden>
+      <h2>Laboratorium pomysłów i wynalazków</h2>
+      <p class="muted">Mózg wygeneruje kilka różnych koncepcji, a następnie drugi przebieg modelu sprawdzi je krytycznie i wybierze kandydatów do prototypowania.</p>
+      <div class="business-card">
+        <label for="innovationChallenge">Jaki problem rozwiązać lub co wynaleźć?</label>
+        <textarea id="innovationChallenge" rows="4" placeholder="Opisz problem, potrzebę lub obszar, w którym szukamy przełomu..."></textarea>
+        <label for="innovationConstraints">Ograniczenia (opcjonalnie)</label>
+        <input id="innovationConstraints" placeholder="Np. budżet 0 zł, dostępne materiały, rozmiar, bezpieczeństwo">
+        <label for="innovationCreativity">Kreatywność: <output id="innovationCreativityValue">85</output>/100</label>
+        <input id="innovationCreativity" type="range" min="0" max="100" value="85">
+        <button type="button" id="startInnovation">Uruchom laboratorium wynalazków</button>
+        <p id="innovationStatus" class="foot" aria-live="polite">Analiza składa się z dwóch przebiegów modelu i może trwać dłużej niż zwykły czat.</p>
+      </div>
+      <div id="innovationOutput" class="business-output" aria-live="polite"></div>
+    </section>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
       <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
+      <div class="brain-controls">
+        <label for="brainMode">Tryb pracy Mózgu</label>
+        <select id="brainMode"><option value="quick">Szybki</option><option value="balanced" selected>Zrównoważony</option><option value="deep">Analityczny — głębsza analiza</option><option value="creative">Kreatywny — nowe rozwiązania</option></select>
+        <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
+        <input id="brainCreativity" type="range" min="0" max="100" value="55">
+      </div>
       <textarea id="message" rows="4" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea>
       <button type="button" id="send">Wyślij</button>
     </section>
@@ -46,9 +69,42 @@
       <div id="collabOutput" aria-live="polite"></div>
       <p class="foot">Obie role korzystają z bezpłatnego planu Groq. Nie dodawaj klucza OpenAI ani płatnej metody rozliczeń.</p>
     </section>
+    <section id="aiHubPanel" hidden>
+      <h2>Centrum narzędzi AI</h2>
+      <p class="muted">Jedno miejsce do uruchamiania wybranych narzędzi. Darmowe plany mają limity; narzędzia zewnętrzne otwierają się osobno i nie są jeszcze połączone z kontem Wspólnej Nadziei.</p>
+      <div class="business-card">
+        <h3>Asystent promptów</h3>
+        <label for="aiPromptGoal">Co chcesz stworzyć?</label>
+        <textarea id="aiPromptGoal" rows="3" placeholder="Np. realistyczny portret fantasy, szkic domu, krótki film anime..."></textarea>
+        <label for="aiPromptStyle">Styl i szczegóły</label>
+        <input id="aiPromptStyle" placeholder="Np. anime, realistyczny, filmowy, noc, miękkie światło">
+        <div class="button-row"><button type="button" id="buildImagePrompt">Przygotuj prompt do obrazu</button><button type="button" id="buildVideoPrompt">Przygotuj prompt do filmu</button></div>
+        <textarea id="aiPromptResult" rows="6" placeholder="Tutaj powstanie gotowy prompt do skopiowania..."></textarea>
+        <button type="button" id="copyAiPrompt">Kopiuj prompt</button>
+        <p id="aiPromptStatus" class="foot" aria-live="polite">Prompt przygotuje obecny model Groq. Samo generowanie obrazu lub filmu wymaga osobnego silnika.</p>
+      </div>
+      <div class="tool-grid">
+        <article class="tool-card"><h3>Obrazy i szkice</h3><p>ComfyUI — otwarty system generowania i edycji obrazów oraz przepływów pracy.</p><a href="https://github.com/Comfy-Org/ComfyUI" target="_blank" rel="noopener noreferrer">ComfyUI – projekt</a><a href="https://huggingface.co/spaces" target="_blank" rel="noopener noreferrer">Darmowe demonstracje Hugging Face</a></article>
+        <article class="tool-card"><h3>Edycja zdjęć</h3><p>Photopea — edytor w przeglądarce. GIMP — bezpłatny program open source.</p><a href="https://www.photopea.com/" target="_blank" rel="noopener noreferrer">Photopea</a><a href="https://www.gimp.org/" target="_blank" rel="noopener noreferrer">GIMP</a></article>
+        <article class="tool-card"><h3>Wideo i animacja</h3><p>ComfyUI i otwarte modele wideo. LTX udostępnia modele i narzędzia do generowania klipów.</p><a href="https://github.com/Lightricks/LTX-Video" target="_blank" rel="noopener noreferrer">LTX Video – kod</a><a href="https://ltx.io/" target="_blank" rel="noopener noreferrer">LTX – strona</a></article>
+        <article class="tool-card"><h3>Głos i muzyka</h3><p>Audacity do edycji dźwięku oraz projekty open source do syntezy mowy.</p><a href="https://www.audacityteam.org/" target="_blank" rel="noopener noreferrer">Audacity</a><a href="https://github.com/coqui-ai/TTS" target="_blank" rel="noopener noreferrer">Coqui TTS – projekt</a></article>
+        <article class="tool-card"><h3>Modele i eksperymenty</h3><p>Hugging Face — katalog modeli i demonstracji. Google AI Studio — prototypowanie modeli.</p><a href="https://huggingface.co/models" target="_blank" rel="noopener noreferrer">Hugging Face Models</a><a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a></article>
+        <article class="tool-card"><h3>Agenci i automatyzacja</h3><p>n8n, LangGraph i MCP do łączenia modeli z narzędziami oraz procesami.</p><a href="https://n8n.io/" target="_blank" rel="noopener noreferrer">n8n</a><a href="https://www.langchain.com/langgraph" target="_blank" rel="noopener noreferrer">LangGraph</a><a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP</a></article>
+        <article class="tool-card"><h3>Wiedza i dokumenty</h3><p>NotebookLM i Elicit pomagają analizować źródła, dokumenty i publikacje.</p><a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">NotebookLM</a><a href="https://elicit.com/" target="_blank" rel="noopener noreferrer">Elicit</a></article>
+        <article class="tool-card"><h3>Programowanie</h3><p>GitHub, VS Code i Google AI Studio do rozwijania i testowania aplikacji.</p><a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://code.visualstudio.com/" target="_blank" rel="noopener noreferrer">VS Code</a></article>
+      </div>
+      <p class="foot">Uwaga: linki prowadzą do zewnętrznych usług. Nie oznaczają, że ich API jest już zintegrowane, że wszystkie funkcje są darmowe ani że działają bez limitów.</p>
+    </section>
+
     <section id="studioPanel" hidden>
       <h2>Studio kreatywne</h2>
       <p class="muted">Rysuj własne obrazy, zapisuj je jako PNG i twórz krótkie animacje z klatek.</p>
+      <div class="business-card">
+        <h3>Edytor zdjęć</h3>
+        <p class="muted">Wczytaj własne zdjęcie na płótno, a następnie popraw je lokalnymi filtrami. Plik pozostaje w przeglądarce.</p>
+        <input id="studioImageFile" type="file" accept="image/*">
+        <div class="button-row"><button type="button" id="filterOriginal">Oryginał</button><button type="button" id="filterBright">Rozjaśnij</button><button type="button" id="filterContrast">Kontrast</button><button type="button" id="filterMono">Czarno-białe</button><button type="button" id="filterWarm">Ciepły ton</button></div>
+      </div>
       <div class="studio-layout">
         <div class="drawing-area">
           <div class="drawing-toolbar">
@@ -228,6 +284,8 @@
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
+  <script src="/ai-hub.js" defer></script>
+  <script src="/innovation.js" defer></script>
   <script src="/entrepreneur.js" defer></script>
   <script src="/agent-ui.js" defer></script>
   <script src="/avatar-voice.js" defer></script>
