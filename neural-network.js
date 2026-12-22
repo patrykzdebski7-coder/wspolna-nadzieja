@@ -159,20 +159,36 @@ export async function getNeuralGuidance(pool, features) {
 
 export async function recordNeuralFeedback(pool, features, rating) {
   const run = writeQueue.then(async () => {
-    const state = await loadState(pool);
-    const next = trainNeuralQuality(state, features, rating);
-    memoryState = next;
-    if (pool && await ensureSchema(pool)) {
-      try {
-        await pool.query(
-          "UPDATE neural_model_state SET state=$1::jsonb, updated_at=NOW() WHERE id=1",
-          [JSON.stringify(next)]
-        );
-      } catch (error) {
-        console.warn("Neural model save error:", error.message);
+    let state;
+    if (pool) {
+      if (!(await ensureSchema(pool))) {
+        throw new Error("Nie można przygotować trwałego zapisu sieci neuronowej.");
       }
+      // Odczyt i zapis muszą się udać. Nie uczymy na awaryjnym, potencjalnie
+      // nieaktualnym stanie procesu, bo mogłoby to nadpisać trwale zapisane wagi.
+      const stored = await pool.query("SELECT state FROM neural_model_state WHERE id=1");
+      if (!stored.rowCount) throw new Error("Brak trwałego stanu sieci neuronowej.");
+      state = normalizeState(stored.rows[0].state);
+    } else {
+      state = memoryState;
     }
-    return predictNeuralQuality(next, features);
+
+    const next = trainNeuralQuality(state, features, rating);
+    if (pool) {
+      const saved = await pool.query(
+        "UPDATE neural_model_state SET state=$1::jsonb, updated_at=NOW() WHERE id=1",
+        [JSON.stringify(next)]
+      );
+      if (saved.rowCount !== 1) throw new Error("Nie potwierdzono trwałego zapisu sieci neuronowej.");
+    }
+    // Zmieniamy stan awaryjny dopiero po potwierdzonym zapisie (lub w trybie
+    // jawnie nietrwałym, gdy aplikacja nie ma skonfigurowanej bazy).
+    memoryState = next;
+    return {
+      ...predictNeuralQuality(next, features),
+      persisted: Boolean(pool),
+      storage: pool ? "postgresql" : "process_memory"
+    };
   });
   writeQueue = run.then(() => undefined, () => undefined);
   return run;
