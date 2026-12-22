@@ -6,12 +6,14 @@ import { registerAgent } from "./agent.js";
 function createPool() {
   const calls = [];
   const inbox = new Map([["inbox-1", "queued"]]);
-  return {
+  const pool = {
     calls,
+    failStatusQuery: false,
     async query(sql, params = []) {
       const statement = String(sql);
       calls.push({ statement, params });
       if (statement.includes("SELECT COUNT(*)::int AS pending")) {
+        if (pool.failStatusQuery) throw new Error("simulated database outage");
         return { rows: [{ pending: 2 }], rowCount: 1 };
       }
       if (statement.includes("FROM agent_messages") && statement.includes("recipient='advisor'") && statement.includes("status='queued'")) {
@@ -41,6 +43,7 @@ function createPool() {
       return { rows: [], rowCount: 1 };
     }
   };
+  return pool;
 }
 
 async function startBridgeServer(t, token) {
@@ -200,4 +203,39 @@ test("restricted bridge rejects oversized and malformed advisor messages before 
     0,
     "nieprawidłowe wiadomości nie mogą trafić do bazy"
   );
+});
+
+
+test("restricted bridge rate-limits authenticated clients and reports database outages safely", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+
+  let last;
+  for (let i = 0; i < 30; i++) {
+    last = await fetch(bridge.url + "/api/integration/status", { headers: bridge.headers });
+    assert.equal(last.status, 200);
+  }
+  const limited = await fetch(bridge.url + "/api/integration/status", { headers: bridge.headers });
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) >= 1);
+
+  const outageBridge = await startBridgeServer(t, "test-bridge-token");
+  outageBridge.pool.failStatusQuery = true;
+  const unavailable = await fetch(outageBridge.url + "/api/integration/status", { headers: outageBridge.headers });
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { error: "Nie można odczytać statusu integracji." });
+});
+
+test("restricted bridge rejects malformed JSON before any message is written", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const before = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages")).length;
+
+  const response = await fetch(bridge.url + "/api/integration/messages", {
+    method: "POST",
+    headers: bridge.headers,
+    body: '{"recipient":"brain","type":'
+  });
+  assert.equal(response.status, 400);
+
+  const after = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages")).length;
+  assert.equal(after, before);
 });
