@@ -11,6 +11,7 @@ import { researchPublicSources } from "./research-engine.js";
 import { extractPublicResearchQuery } from "./research-intent.js";
 import { runStructuredDebate } from "./debate-engine.js";
 import { buildRepositoryContext } from "./repository-intelligence.js";
+import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 
 const { Pool } = pg;
 const app = express();
@@ -59,6 +60,10 @@ const CONFIGURED_MODEL = String(process.env.GROQ_MODEL || "").trim();
 const MODEL = CONFIGURED_MODEL && CONFIGURED_MODEL !== "llama-3.3-70b-versatile"
   ? CONFIGURED_MODEL
   : "openai/gpt-oss-20b";
+
+// Router dla jawnie skonfigurowanych, niezależnych providerów czatu.
+// Domyślny Groq nadal przechodzi przez askGroq (kolejka, cooldown i retry 429). 
+const chatModelRouter = createModelRouter();
 const DATABASE_URL = process.env.DATABASE_URL;
 const pool = DATABASE_URL ? new Pool({
   connectionString: DATABASE_URL,
@@ -480,7 +485,7 @@ app.post("/api/chat", async (req, res) => {
       : [];
     const neuralFeatures = extractNeuralFeatures({ message, role, context: localMemoryContext, historyCount: cleanHistory.length });
     const neuralGuidance = await getNeuralGuidance(pool, neuralFeatures);
-    const answer = await askGroq([
+    const chatMessages = [
       { role: "system", content: AGENT_SYSTEM_PROMPTS[role] },
       { role: "system", content: modeInstructions[mode] + " Poziom kreatywności: " + creativity + "/100." },
       ...(neuralGuidance ? [{ role: "system", content: neuralGuidance }] : []),
@@ -490,12 +495,25 @@ app.post("/api/chat", async (req, res) => {
       ...userMemoryContext,
       ...cleanHistory,
       { role: "user", content: message }
-    ], { maxTokens, temperature });
+    ];
+    // Niezależny provider jest używany tylko po jego jawnej konfiguracji dla roli.
+    // Brak klucza lub ustawienie Groq nie omija dotychczasowej ochrony limitów Groq.
+    const preferredProvider = String(process.env[`AI_MODEL_${role.toUpperCase()}_PROVIDER`] || "").trim().toLowerCase();
+    const selectedProvider = preferredProvider ? resolveRoleProvider(role) : null;
+    let answer;
+    let modelInfo = { provider: "groq", model: MODEL };
+    if (selectedProvider && !selectedProvider.fallback && selectedProvider.name !== "groq") {
+      const routed = await chatModelRouter.ask({ role, messages: chatMessages, maxTokens, temperature, maxInputChars: 6000 });
+      answer = cleanPlainText(routed.content);
+      modelInfo = { provider: routed.provider, model: routed.model, fallback: routed.fallback };
+    } else {
+      answer = await askGroq(chatMessages, { maxTokens, temperature });
+    }
     const updatedHistory = [...baseHistory, { role: "user", content: message }, { role: "assistant", content: answer }].slice(-60);
     let database = false;
     try { database = await saveConversation(conversationId, role, updatedHistory); }
     catch (error) { console.error("Conversation save error:", error.message); }
-    res.json({ answer, reply: answer, output: answer, text: answer, conversationId: conversationId || null, database, historyCount: updatedHistory.length, mode, creativity });
+    res.json({ answer, reply: answer, output: answer, text: answer, conversationId: conversationId || null, database, historyCount: updatedHistory.length, mode, creativity, model: modelInfo });
   } catch (error) {
     console.error("/api/chat:", error);
     res.status(error.status || 502).json({ error: error.message || "Nie udało się połączyć z modelem AI." });
