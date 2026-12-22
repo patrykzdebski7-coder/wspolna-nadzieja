@@ -843,17 +843,26 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
 
       const topics = [
-        "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
-        "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
-        "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
-        "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
+        "Jak architektura modularnego monolitu i granice modułów wpływają na rozwój Wspólnej Nadziei?",
+        "Jak poprawić trwałą pamięć projektu, pochodzenie wiedzy, aktualność i rozwiązywanie sprzeczności?",
+        "Jak mierzyć niezależność Mózgu i Doradcy oraz wykrywać zgodność pozorną wynikającą ze wspólnego modelu?",
+        "Jakie zagrożenia OWASP, prompt injection i SSRF są istotne dla obecnego przepływu aplikacji?",
+        "Jak poprawić niezawodność Node.js, Express, PostgreSQL, retry, timeouty i obsługę awarii?",
+        "Jak zwiększyć dostępność i użyteczność interfejsu PWA/Android na małym ekranie i słabej sieci?",
+        "Jak mierzyć jakość RAG, retrieval, cytowania źródeł i trafność pamięci agentów?",
+        "Jak testować aplikację end-to-end, Android APK, regresje i kontrakty API?",
+        "Jak ograniczać zużycie tokenów, TPM, opóźnienia i koszty bez pogorszenia jakości odpowiedzi?",
+        "Jak projektować bezpieczne narzędzia agentów, minimalne uprawnienia, audyt i zatwierdzanie działań?"
       ];
+      // Rotacja po ostatnich tematach zapobiega utknięciu w dwóch pierwszych pytaniach.
       const previous = await client.query(
-        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
+        "SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT $1",
+        [topics.length]
       );
-      let previousTopic = "";
-      try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
-      const topic = topics.find(item => item !== previousTopic) || topics[0];
+      const recentTopics = new Set((previous.rows || []).map(row => {
+        try { return JSON.parse(row.content || "{}").topic || ""; } catch { return ""; }
+      }));
+      const topic = topics.find(item => !recentTopics.has(item)) || topics[0];
 
       // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
