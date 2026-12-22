@@ -1,0 +1,22 @@
+name: Agent implementation checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/agent-background-approvals]
+
+jobs:
+  syntax-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: node --check server.js
+      - run: node --check agent.js
+      - run: node --check public/agent-ui.js
+      - run: npm test
