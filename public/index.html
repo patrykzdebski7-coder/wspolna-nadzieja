@@ -88,9 +88,9 @@
     </section>
     <section id="collabPanel" hidden>
       <h2>Wspólna analiza: Mózg i niezależny Doradca</h2>
-      <p class="muted">Dwa oddzielne modele wymieniają argumenty. Ty wybierasz temat i obserwujesz całą rozmowę.</p>
+      <p class="muted">Dwie niezależne role AI wymieniają argumenty. Korzystają z tego samego modelu Groq, ale mają różne instrukcje i oceniają temat z innych perspektyw.</p>
       <textarea id="collabTopic" rows="4" placeholder="Wpisz temat lub problem, który Mózg i Doradca mają wspólnie przeanalizować…"></textarea>
-      <button type="button" id="startCollab">Rozpocznij rozmowę dwóch modeli</button>
+      <button type="button" id="startCollab">Rozpocznij rozmowę Mózgu i Doradcy</button>
       <div id="collabOutput" aria-live="polite"></div>
       <p class="foot">Obie role korzystają z bezpłatnego planu Groq. Nie dodawaj klucza OpenAI ani płatnej metody rozliczeń.</p>
     </section>
@@ -239,7 +239,7 @@
     </section>
     <section id="centerPanel" hidden>
       <h2>Centrum pamięci i projektów</h2>
-      <p class="muted">Twoja prywatna przestrzeń na tym urządzeniu. Zapisuj tylko informacje, które chcesz zachować. Wybrane notatki mogą być dołączane do wiadomości Mózgu jako kontekst.</p>
+      <p class="muted">Twoja prywatna przestrzeń na tym urządzeniu. Zapisuj tylko informacje, które chcesz zachować. Ostatnie notatki i aktywne projekty mogą być dołączane do rozmowy z Mózgiem lub Doradcą, jeśli włączysz tę opcję.</p>
       <div class="business-card">
         <h3>Pamięć Wspólnej Nadziei</h3>
         <label for="memoryTitle">Tytuł notatki</label>
@@ -247,8 +247,8 @@
         <label for="memoryContent">Treść</label>
         <textarea id="memoryContent" rows="4" maxlength="3000" placeholder="Zapisz ustalenie, pomysł, preferencję lub ważny wniosek..."></textarea>
         <button type="button" id="saveMemory">Zapisz do pamięci</button>
-        <label class="memory-context-toggle"><input id="memoryContextEnabled" type="checkbox"> Dołączaj zapisane notatki do rozmów z Mózgiem i Doradcą</label>
-        <p class="foot">Pamięć jest obecnie przechowywana lokalnie w tej przeglądarce. Nie synchronizuje się między urządzeniami. Gdy włączysz kontekst, wybrane treści są wysyłane do dostawcy modelu razem z wiadomością.</p>
+        <label class="memory-context-toggle"><input id="memoryContextEnabled" type="checkbox"> Dołączaj zapisaną pamięć i aktywne projekty do rozmów z Mózgiem i Doradcą</label>
+        <p class="foot">Pamięć jest obecnie przechowywana lokalnie w tej przeglądarce. Nie synchronizuje się między urządzeniami. Gdy włączysz kontekst, ostatnie zapisane notatki i aktywne projekty są wysyłane do dostawcy modelu razem z wiadomością. Domyślnie opcja jest wyłączona.</p>
         <div id="memoryList" aria-live="polite"></div>
       </div>
       <div class="business-card">
