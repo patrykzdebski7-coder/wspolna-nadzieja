@@ -13,8 +13,11 @@ const allowedRootFiles = new Set(["app.js", "index.html", "styles.css", "project
 const forbidden = /(^|\/)(\.env[^/]*|secrets?[^/]*|.*lock.*|package\.json|render\.yaml|Dockerfile|.*\.pem|.*\.key)$/i;
 
 function run(command, args, options = {}) {
+  const safeEnv = { ...process.env };
+  delete safeEnv.GROQ_API_KEY;
+  delete safeEnv.GITHUB_TOKEN;
   const result = spawnSync(command, args, {
-    cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, ...options
+    cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, env: safeEnv, ...options
   });
   return { status: result.status ?? 1, stdout: result.stdout || "", stderr: result.stderr || "" };
 }
