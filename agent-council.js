@@ -58,8 +58,16 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     memoryText
   ]);
   const turns = [];
-  const emit = async (message) => {
-    if (typeof onTurn === "function") await onTurn({ ...message, correlationId });
+  let messageSequence = 0;
+  const emit = async (message, replyTo = null) => {
+    const envelope = {
+      ...message,
+      messageId: (correlationId || "council") + ":" + (++messageSequence),
+      replyTo,
+      correlationId
+    };
+    if (typeof onTurn === "function") await onTurn(envelope);
+    return envelope;
   };
 
   const brain = await ask([
@@ -67,7 +75,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { role: "user", content: shared }
   ]);
   turns.push({ role: "brain", stage: "initial_analysis", content: brain });
-  await emit({ sender: "brain", recipient: "advisor", messageType: "analysis_result", topic, content: brain, stage: "initial_analysis" });
+  const brainMessage = await emit({ sender: "brain", recipient: "advisor", messageType: "analysis_result", topic, content: brain, stage: "initial_analysis" });
 
   const advisor = await ask([
     { role: "system", content: COUNCIL_ROLES.advisor + "\nPrzeprowadź niezależną recenzję, nie ograniczaj się do zgody." },
@@ -78,7 +86,34 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     ]) }
   ]);
   turns.push({ role: "advisor", stage: "independent_review", content: advisor });
-  await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" });
+  const advisorMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" }, brainMessage.messageId);
+
+  // Rzeczywista wymiana argumentów: Mózg odpowiada Doradcy, a Doradca odnosi się
+  // do odpowiedzi Mózgu. Każda kolejna wypowiedź otrzymuje pełny istotny kontekst.
+  const brainReply = await ask([
+    { role: "system", content: COUNCIL_ROLES.brain + "\nOdpowiedz bezpośrednio na krytykę Doradcy. Przyznaj rację tam, gdzie argument jest trafny; w pozostałych punktach uzasadnij sprzeciw. Nie powtarzaj pierwszej analizy." },
+    { role: "user", content: userMessage("DIALOG MÓZG ↔ DORADCA:", [
+      shared,
+      "TWOJA PIERWSZA ANALIZA:\n" + brain,
+      "WIADOMOŚĆ DORADCY (odpowiedz na konkretne punkty):\n" + advisor,
+      "Wskaż, co korygujesz, co nadal kwestionujesz i dlaczego."
+    ]) }
+  ]);
+  turns.push({ role: "brain", stage: "reply_to_advisor", content: brainReply });
+  const brainReplyMessage = await emit({ sender: "brain", recipient: "advisor", messageType: "review_result", topic, content: brainReply, stage: "reply_to_advisor" }, advisorMessage.messageId);
+
+  const advisorReply = await ask([
+    { role: "system", content: COUNCIL_ROLES.advisor + "\nOdpowiedz na odpowiedź Mózgu. Nie powtarzaj wcześniejszej recenzji. Jeśli Mózg trafnie skorygował argument, przyznaj to; jeśli nie, wyjaśnij dlaczego. Zakończ nierozstrzygniętymi punktami." },
+    { role: "user", content: userMessage("DALSZA WYMIANA MÓZG ↔ DORADCA:", [
+      shared,
+      "PIERWSZA ANALIZA MÓZGU:\n" + brain,
+      "TWOJA RECENZJA:\n" + advisor,
+      "ODPOWIEDŹ MÓZGU:\n" + brainReply,
+      "Odpowiedz na konkretne argumenty Mózgu i wskaż, czy zmieniasz ocenę."
+    ]) }
+  ]);
+  turns.push({ role: "advisor", stage: "reply_to_brain", content: advisorReply });
+  const advisorReplyMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisorReply, stage: "reply_to_brain" }, brainReplyMessage.messageId);
 
   await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor]), stage: "feasibility_request" });
 
@@ -203,6 +238,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     summary: synthesis,
     learningExchange,
     roles: ["brain", "advisor", "engineer", "skeptic"],
+    dialogueRounds: 2,
     modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; obecnie korzystają z tego samego modelu bazowego, więc nie są niezależnymi modelami.",
     execution: "Analiza tekstowa. Nie uruchomiono kodu, testów ani działań zewnętrznych."
   };
