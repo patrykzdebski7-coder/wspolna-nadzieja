@@ -429,7 +429,7 @@ app.post("/api/chat", async (req, res) => {
       : [];
     const projectCodeContext = await loadProjectCodeContext(message);
     // Badanie sieci uruchamiamy tylko na wyraźną prośbę użytkownika, nie dla każdej wiadomości.
-    const wantsPublicResearch = /\\b(sprawd[zź]|wyszukaj|poszukaj|zbadaj|znajd[zź])\\b.{0,100}\\b(internet|sieci|źr[oó]de[lł]|publikacj|bada[nń]|dokumentacj|aktualn)|\\b(internet|źr[oó]d[lł]a|dokumentacj)\\b.{0,100}\\b(sprawd[zź]|wyszukaj|poszukaj|zbadaj|aktualn)\\b/i.test(message);
+    const wantsPublicResearch = /\b(sprawd[zź]|wyszukaj|poszukaj|zbadaj|znajd[zź])\b.{0,100}\b(internet|sieci|źr[oó]de[lł]|publikacj|bada[nń]|dokumentacj|aktualn)|\b(internet|źr[oó]d[lł]a|dokumentacj)\b.{0,100}\b(sprawd[zź]|wyszukaj|poszukaj|zbadaj|aktualn)\b/i.test(message);
     let publicResearchContext = [];
     if (wantsPublicResearch) {
       try {
