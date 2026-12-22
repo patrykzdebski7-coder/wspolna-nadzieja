@@ -18,6 +18,7 @@ const forbidden = /(^|\/)(\.env[^/]*|secrets?[^/]*|.*lock.*|package\.json|render
 function run(command, args, options = {}) {
   const safeEnv = { ...process.env };
   delete safeEnv.GROQ_API_KEY;
+  delete safeEnv.RENDER_API_KEY;
   delete safeEnv.GITHUB_TOKEN;
   const result = spawnSync(command, args, {
     cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, env: safeEnv, ...options
