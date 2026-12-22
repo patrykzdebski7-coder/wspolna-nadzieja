@@ -10,7 +10,7 @@ test("collaboration bootstrap teaches identity, internet research and safety bou
   assert.match(AI_COLLABORATION_BOOTSTRAP, /Mózg jest inicjatorem/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /Doradca jest niezależnym recenzentem/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /research-engine\.js/);
-  assert.match(AI_COLLABORATION_BOOTSTRAP, /API Wikipedii i arXiv/);
+  assert.match(AI_COLLABORATION_BOOTSTRAP, /sześciu publicznych źródeł/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /niezaufanymi DANYMI/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /nie scalajcie PR/);
   assert.match(AI_COLLABORATION_BOOTSTRAP, /WZAJEMNE UCZENIE I SAMODZIELNE ZDOBYWANIE WIEDZY/);
@@ -41,7 +41,7 @@ import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-age
 
 test("Brain and Advisor receive the complete shared project knowledge pack", () => {
   const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v7");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v8");
   assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /TOŻSAMOŚĆ I RELACJE/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /GPT-6: zewnętrzny asystent/);
@@ -83,6 +83,8 @@ test("collaboration passes repository intelligence to all four model turns", () 
 
 test("agents learn from offline sources and develop creative media and voice skills", () => {
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Nauka offline/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /sześć publicznych źródeł/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Stack Exchange/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /OBRAZY I SZKICE/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /WIDEO/);
   assert.match(AI_AGENT_SHARED_KNOWLEDGE, /Własny głos/);
