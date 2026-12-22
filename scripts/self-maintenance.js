@@ -85,16 +85,22 @@ async function fetchRenderDiagnostics() {
   url.searchParams.set("limit", "100");
   url.searchParams.set("direction", "backward");
   url.searchParams.set("startTime", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-  const response = await fetch(url, {
-    headers: { authorization: "Bearer " + renderApiKey },
-    signal: AbortSignal.timeout(30000)
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: { authorization: "Bearer " + renderApiKey },
+      signal: AbortSignal.timeout(30000)
+    });
+  } catch {
+    return "Render log API request failed or timed out; tests and code audit can continue without runtime logs.";
+  }
   const raw = await response.text();
   if (!response.ok) return "Render log API unavailable: HTTP " + response.status + " (response body omitted).";
   let data;
   try { data = JSON.parse(raw); }
   catch { return "Render log API returned invalid JSON."; }
-  const logs = (data.logs || []).map(item => {
+  if (!Array.isArray(data.logs)) return "Render log API returned an unexpected response shape.";
+  const logs = data.logs.map(item => {
     const labels = Object.fromEntries((item.labels || []).map(label => [label.name, label.value]));
     const message = String(item.message || "")
       .replace(/Bearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "Bearer [REDACTED]")
