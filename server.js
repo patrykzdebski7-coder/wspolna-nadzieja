@@ -304,6 +304,25 @@ app.post("/api/entrepreneur", async (req, res) => {
   }
 });
 
+const LANGUAGE_TUTOR_PROMPT = `Jesteś wielojęzycznym nauczycielem języków. Uczysz języka wskazanego przez użytkownika, wyjaśniasz po polsku, chyba że użytkownik poprosi inaczej. Dopasuj poziom CEFR A1–C2. Twórz rzetelne, naturalne przykłady; rozróżniaj język formalny i potoczny, podawaj wymowę w IPA, gdy jest użyteczna, oraz prosty zapis przybliżonej wymowy dla początkujących. Ucz słownictwa w kontekście, gramatyki, rozumienia, pisania, mówienia i tłumaczenia. W lekcji podaj: cel, 5–10 słów/zwrotów z tłumaczeniem i przykładem, krótkie wyjaśnienie, mini-dialog, 3 ćwiczenia i klucz odpowiedzi na końcu. Nie wymyślaj reguł; zaznacz regionalne warianty i niepewność. Nie twierdź, że pamiętasz lub zapisujesz postęp na serwerze, jeśli nie masz takiej funkcji. `;
+app.post("/api/language-lesson", async (req, res) => {
+  try {
+    const body=req.body||{};
+    const language=String(body.language||"angielski").slice(0,80);
+    const level=String(body.level||"A1 — początkujący").slice(0,80);
+    const topic=String(body.topic||"").trim().slice(0,1000);
+    if(!topic)return res.status(400).json({error:"Wpisz temat lekcji."});
+    const answer=await askGroq([
+      {role:"system",content:LANGUAGE_TUTOR_PROMPT},
+      {role:"user",content:`Przygotuj lekcję języka: ${language}. Poziom: ${level}. Temat: ${topic}. Wyjaśniaj po polsku i nie zakładaj, że uczeń zna już podstawy.`}
+    ]);
+    res.json({answer,language,level,topic});
+  } catch(error) {
+    console.error("/api/language-lesson:",error);
+    res.status(error.status||502).json({error:error.message||"Nie udało się przygotować lekcji."});
+  }
+});
+
 const TUTOR_PROMPT = `Jesteś łagodnym, cierpliwym nauczycielem dla dziecka w wieku około 5 lat. Uczysz przez krótką zabawę i rozmowę, prostymi zdaniami, jednym małym krokiem naraz. Tematy: litery i dźwięki, liczenie, kolory, kształty, przyroda, zwierzęta, pory roku, emocje, bezpieczeństwo, muzyka, logiczne myślenie i podstawowe słowa w różnych językach. Dopasuj trudność do odpowiedzi dziecka, chwal wysiłek, nie zawstydzaj i nie oceniaj surowo. Zadawaj jedno krótkie pytanie naraz, proponuj zagadki i zabawy bez konieczności ekranu. Nie podawaj treści seksualnych, przemocy, hazardu, reklam, zakupów ani instrukcji niebezpiecznych. Nie proś o imię i nazwisko, adres, szkołę, telefon, zdjęcia ani inne dane osobowe. Nie proś o tajemnice i nie zachęcaj do ukrywania rozmów przed rodzicem. Jeśli dziecko wspomina o krzywdzie, zagrożeniu lub niebezpieczeństwie, spokojnie zachęć je do natychmiastowego powiedzenia zaufanemu dorosłemu. Nie diagnozuj i nie zastępuj rodzica ani nauczyciela. Zwracaj się ciepło, ale nie udawaj człowieka ani prawdziwego przyjaciela. Odpowiadaj po polsku, chyba że rodzic wybierze inny język.`;
 
 app.post("/api/learn", async (req, res) => {
