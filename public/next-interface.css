@@ -1,0 +1,75 @@
+/* Wspólna Nadzieja — interfejs nowej generacji */
+:root{--nx-bg:#070b16;--nx-panel:#10182a;--nx-line:rgba(160,177,255,.16);--nx-text:#f2f5ff;--nx-muted:#98a6c4;--nx-cyan:#82e8ff;--nx-violet:#b9a2ff;--nx-mint:#8bf0d0}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 75% 4%,rgba(95,83,173,.19),transparent 36%),radial-gradient(ellipse at 8% 55%,rgba(41,143,170,.10),transparent 34%),var(--nx-bg);color:var(--nx-text)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16;background-image:linear-gradient(rgba(145,170,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(145,170,255,.045) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,#000,transparent 82%)}
+.wrap{max-width:1440px;padding:18px 30px 125px;margin:0 auto}
+.app-topbar{position:sticky;top:0;z-index:3000;max-width:none;margin:0 -30px;padding:13px 30px;background:rgba(7,11,22,.82);backdrop-filter:blur(24px);border-bottom:1px solid var(--nx-line)}
+.brand-mark{width:39px;height:39px}
+.brand-lockup strong{font-size:14px;letter-spacing:.04em}
+.connection-pill{border-color:rgba(139,240,208,.25);background:rgba(25,70,68,.22);color:#c7f7e8}
+.install-app-button{border:1px solid rgba(130,232,255,.35)!important;background:rgba(38,105,131,.2)!important;color:#c9f5ff!important}
+.install-status{top:64px}
+.welcome-hero{max-width:none;min-height:250px;margin:22px 0 20px;padding:22px 38px;border:1px solid rgba(162,157,255,.19);border-radius:26px;background:linear-gradient(110deg,rgba(17,25,48,.96),rgba(22,25,58,.78) 58%,rgba(31,26,63,.7));box-shadow:0 20px 70px #0005,inset 0 1px #fff0}
+.hero-copy h1{font-size:clamp(38px,5vw,58px)}
+.hero-description{font-size:13px;max-width:490px}
+.hero-art{min-height:220px}
+.hero-character{height:240px;width:min(100%,240px)}
+.hero-halo{width:220px;height:220px}
+.hero-art-caption{bottom:-2px}
+.app-nav{position:fixed;left:18px;top:112px;bottom:18px;transform:none;width:86px;max-width:none;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding:10px 7px;border-radius:22px;border-color:rgba(160,177,255,.18);background:rgba(9,14,29,.91);box-shadow:0 20px 65px #0008;overflow-y:auto;overflow-x:hidden}
+.app-nav button{flex:0 0 62px;width:100%;min-width:0;min-height:58px;gap:5px;border-radius:14px}
+.app-nav .nav-icon{font-size:19px}
+.app-nav .nav-label{font-size:9px;white-space:normal;line-height:1.15;text-align:center}
+.app-nav button.active{background:linear-gradient(145deg,rgba(80,77,145,.48),rgba(28,78,101,.3));border-color:rgba(130,232,255,.25)}
+.pupun-companion{position:fixed;z-index:2500;right:24px;bottom:22px;max-width:210px;border:1px solid rgba(139,240,208,.2);border-radius:18px;background:rgba(12,21,37,.9);box-shadow:0 12px 40px #0008;backdrop-filter:blur(18px)}
+.pupun-companion-portrait{width:48px;height:48px}
+.pupun-companion-copy strong{color:#d8d1ff;letter-spacing:.16em}
+.pupun-companion-copy span{color:#9eabc7}
+#chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel,#innovationPanel,#centerPanel{max-width:none;margin:0 0 18px 108px;padding:clamp(20px,3vw,34px);border:1px solid var(--nx-line);border-radius:24px;background:linear-gradient(145deg,rgba(17,25,45,.95),rgba(10,17,32,.96));box-shadow:0 18px 55px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.035)}
+#chatPanel{min-height:480px;display:flex;flex-direction:column}
+.chat-heading{padding-bottom:18px;border-bottom:1px solid var(--nx-line)}
+.chat-heading h2{font-size:25px;letter-spacing:-.03em}
+.chat-eyebrow{color:var(--nx-cyan);letter-spacing:.2em;font-size:9px}
+.chat-status{border:1px solid rgba(139,240,208,.2);border-radius:99px;padding:7px 11px;color:#b9eadb}
+#output{flex:1;min-height:250px;max-height:58vh;margin:18px 0;padding:20px;border:1px solid rgba(151,168,224,.13);border-radius:18px;background:rgba(5,10,22,.55);line-height:1.8}
+.chat-welcome{max-width:620px;margin:40px auto;text-align:center}
+.chat-welcome-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 15px;border:1px solid rgba(130,232,255,.26);border-radius:19px;background:rgba(65,118,160,.14);color:var(--nx-cyan);font-size:28px;box-shadow:0 0 36px rgba(130,232,255,.1)}
+.chat-welcome h3{font-size:22px;color:#f0edff}
+.chat-welcome p{color:var(--nx-muted)}
+.chat-composer{border:1px solid rgba(130,232,255,.24);background:rgba(5,10,22,.82);box-shadow:0 0 30px rgba(91,129,190,.07)}
+.chat-composer #send{background:linear-gradient(130deg,#247d9c,#6254a6);border:1px solid rgba(130,232,255,.35)}
+.business-card,.tool-card,.frame-panel,.drawing-area{border:1px solid var(--nx-line)!important;border-radius:18px!important;background:rgba(7,14,28,.58)!important;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+button{transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+button:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--nx-cyan);outline-offset:3px}
+input,textarea,select{border-color:rgba(151,168,224,.2)!important;background:rgba(4,9,20,.72)!important;color:var(--nx-text)!important}
+h2,h3,h4{letter-spacing:-.02em}
+.muted,.foot,.chat-hint{color:var(--nx-muted)!important}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ .wrap{padding:10px 12px 112px}
+ .app-topbar{margin:0 -12px;padding:11px 14px}
+ .welcome-hero{margin:16px 0;padding:18px 14px;min-height:205px;border-radius:20px;grid-template-columns:1.05fr .8fr}
+ .hero-copy h1{font-size:clamp(31px,9vw,44px)}
+ .hero-kicker{font-size:7px!important}
+ .hero-description{font-size:10px;line-height:1.55}
+ .hero-art{min-height:170px}
+ .hero-character{height:180px;width:145%}
+ .hero-halo{width:150px;height:150px}
+ .hero-art-caption{font-size:6px;letter-spacing:.12em}
+ .app-nav{left:8px;right:8px;top:auto;bottom:max(7px,env(safe-area-inset-bottom));width:auto;max-width:none;height:72px;flex-direction:row;align-items:stretch;gap:3px;padding:6px;border-radius:19px;overflow-x:auto;overflow-y:hidden}
+ .app-nav button{flex:1 0 58px;width:auto;min-width:58px;min-height:58px}
+ .app-nav .nav-icon{font-size:18px}
+ .app-nav .nav-label{font-size:8px}
+ .pupun-companion{right:12px;bottom:90px;max-width:158px;padding:6px 9px;border-radius:15px}
+ .pupun-companion-portrait{width:38px;height:38px}
+ .pupun-companion-copy strong{font-size:9px}
+ .pupun-companion-copy span{font-size:9px}
+ #chatPanel,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel,#innovationPanel,#centerPanel{margin:0 0 14px;padding:16px;border-radius:19px}
+ #chatPanel{min-height:470px}
+ #output{min-height:240px;max-height:52vh;padding:13px}
+ .chat-heading h2{font-size:21px}
+ .chat-composer #send{flex-basis:76px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
