@@ -115,6 +115,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   let schemaReady = false;
   let working = false;
   let lastTaskWindow = { started: 0, count: 0 };
+  let scheduledLearningLastRequestAt = 0;
 
   async function ensureSchema() {
     if (!pool || !isDbReady() || schemaReady) return;
@@ -1183,16 +1184,16 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     try {
       const lock = await client.query("SELECT pg_try_advisory_lock($1) AS locked", [lockKey]);
       locked = lock.rows[0]?.locked === true;
-      if (!locked) return;
+      if (!locked) return { status: "busy" };
 
       const settings = await client.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
-      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+      if (settings.rows[0]?.autonomous_analysis_enabled !== true) return { status: "disabled" };
 
       // Limit obejmuje również nieudaną próbę, aby awaria modelu nie tworzyła kosztownej pętli ponowień.
       const last = await client.query(
         "SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1"
       );
-      if (!shouldRunAutonomousAnalysis({ enabled: true, lastAttemptAt: last.rows[0]?.created_at ?? null, now: Date.now(), intervalMs: REVIEW_INTERVAL_MS })) return;
+      if (!shouldRunAutonomousAnalysis({ enabled: true, lastAttemptAt: last.rows[0]?.created_at ?? null, now: Date.now(), intervalMs: REVIEW_INTERVAL_MS })) return { status: "cooldown", lastRunAt: last.rows[0]?.created_at ?? null };
 
       const topics = [
         "Matematyka: logika, algebra, analiza, statystyka, prawdopodobieństwo i teoria informacji.",
@@ -1346,6 +1347,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           topic, correlationId, turns: result.turns.length,
           execution: "analysis_only", externalActions: false
         });
+        return { status: "completed", topic, correlationId, roles: result.roles, turns: result.turns.length };
       } catch (error) {
         const failed = JSON.stringify({
           topic,
@@ -1455,6 +1457,43 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       client.release();
     }
   }
+
+  // Separate schedule token; this endpoint can trigger only the existing analysis-only flow.
+  // It never approves tasks, edits code, publishes, merges or deploys.
+  app.post("/api/agent/scheduled-learning", async (req, res) => {
+    const scheduleToken = String(process.env.AGENT_SCHEDULE_TOKEN || "").trim();
+    const authorization = String(req.get("authorization") || "");
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    const supplied = match ? match[1].trim() : "";
+    if (!scheduleToken) return res.status(503).json({ error: "Brak konfiguracji AGENT_SCHEDULE_TOKEN." });
+    if (!safeEqual(supplied, scheduleToken)) return res.status(401).json({ error: "Nieprawidłowy token harmonogramu." });
+    if (!pool || !isDbReady()) return res.status(503).json({ error: "Trwała pamięć PostgreSQL jest niedostępna." });
+
+    const now = Date.now();
+    if (now - scheduledLearningLastRequestAt < 60_000) {
+      const retryAfter = Math.max(1, Math.ceil((60_000 - (now - scheduledLearningLastRequestAt)) / 1000));
+      res.setHeader("Retry-After", String(retryAfter));
+      return res.status(429).json({ error: "Limit harmonogramu: jedno żądanie na minutę." });
+    }
+    scheduledLearningLastRequestAt = now;
+
+    try {
+      await ensureSchema();
+      const result = await runAutonomousAnalysis();
+      if (result?.status === "disabled") {
+        return res.status(409).json({ status: "disabled", message: "Autonomiczna nauka jest wyłączona w ustawieniach Agenta." });
+      }
+      if (result?.status === "busy") {
+        res.setHeader("Retry-After", "30");
+        return res.status(409).json({ status: "busy", message: "Inna sesja Rady już trwa." });
+      }
+      res.json({ ok: true, ...result });
+    } catch (error) {
+      console.error("Scheduled agent learning:", error.message);
+      await audit("scheduled_learning_failed", null, { message: String(error.message || "Błąd").slice(0, 240) }).catch(() => {});
+      res.status(error.status || 502).json({ error: "Nie udało się wykonać zaplanowanej sesji nauki." });
+    }
+  });
 
   async function tick() {
     if (working || !pool || !isDbReady()) return;
