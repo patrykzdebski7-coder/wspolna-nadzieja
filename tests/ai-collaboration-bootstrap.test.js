@@ -26,3 +26,18 @@ test("collaboration handoff is wired into chat, council and background agent exe
   assert.match(agent, /collaborationHandoff: collaborationHandoffText/);
   assert.match(council, /AI_COLLABORATION_BOOTSTRAP/);
 });
+
+import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "../ai-agent-knowledge.js";
+
+test("Brain and Advisor receive the complete shared project knowledge pack", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  assert.equal(AI_AGENT_KNOWLEDGE_VERSION, "wn-brain-advisor-2026-12-22-v1");
+  assert.ok(AI_AGENT_SHARED_KNOWLEDGE.length > 3000, "shared knowledge pack must be substantive");
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /MÓZG — ROLA/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /DORADCA — ROLA/);
+  assert.match(AI_AGENT_SHARED_KNOWLEDGE, /PRIORYTET/);
+  assert.match(server, /PROMPTS\.brain \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(server, /PROMPTS\.advisor \+= .*AI_AGENT_SHARED_KNOWLEDGE/);
+  assert.match(server, /AI_AGENT_KNOWLEDGE_VERSION/);
+  assert.match(server, /ai-agent-knowledge\.js/);
+});
