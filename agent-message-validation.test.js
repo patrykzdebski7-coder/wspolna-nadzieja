@@ -32,3 +32,10 @@ test("rejects missing fields and invalid correlation identifiers", () => {
   assert.equal(validateAgentMessage({ ...valid, correlationId: 7 }).ok, false);
   assert.equal(validateAgentMessage({ ...valid, correlationId: "x".repeat(101) }).ok, false);
 });
+
+test("accepts the skeptic as a sender and recipient", () => {
+  const fromSkeptic = validateAgentMessage({ ...valid, sender: "skeptic", recipient: "brain" });
+  const toSkeptic = validateAgentMessage({ ...valid, sender: "brain", recipient: "skeptic" });
+  assert.equal(fromSkeptic.ok, true);
+  assert.equal(toSkeptic.ok, true);
+});

@@ -1,4 +1,4 @@
-const MODULES = new Set(["brain", "advisor", "engineer", "system"]);
+const MODULES = new Set(["brain", "advisor", "engineer", "skeptic", "system"]);
 const MESSAGE_TYPES = new Set([
   "analysis_request",
   "analysis_result",
