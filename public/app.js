@@ -30,7 +30,7 @@
     catch { return {}; }
   }
   function saveChats() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); window.dispatchEvent(new Event("wn:chat-updated")); }
     catch (error) { console.warn("Historia lokalna nie została zapisana:", error); }
   }
   function getChat(name) {
