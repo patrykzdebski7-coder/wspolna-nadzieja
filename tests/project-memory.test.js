@@ -19,6 +19,7 @@ test("ranks project memory against the current user message and returns bounded 
   const notes = await loadProjectMemory(pool, true, "Jak działa PostgreSQL pamięć semantyczna?");
   assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?", 12]);
   assert.match(captured.sql, /ts_rank_cd\(to_tsvector\('simple', content\), plainto_tsquery\('simple', \$1\)\)/);
+  assert.match(captured.sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
   assert.match(captured.sql, /ORDER BY relevance DESC, created_at DESC/);
   assert.match(captured.sql, /LIMIT \$2/);
   assert.equal(notes.length, 2);
@@ -63,4 +64,22 @@ test("Agent Council uses the same topic-aware memory retrieval", () => {
 test("agent schema creates the matching GIN index for full-text memory search", () => {
   const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
   assert.match(agent, /CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx\s+ON agent_memory USING GIN \(to_tsvector\('simple', content\)\)/);
+});
+
+test("falls back to recent project memory when the topic has no full-text match", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      if (calls.length === 1) return { rows: [] };
+      return { rows: [{ category: "learning", content: "Ostatni zapis", created_at: null }] };
+    }
+  };
+  const notes = await loadProjectMemory(pool, true, "temat bez dopasowania");
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
+  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+  assert.match(calls[1].sql, /LIMIT \$1/);
+  assert.deepEqual(calls[1].params, [12]);
+  assert.match(notes[0], /Ostatni zapis/);
 });
