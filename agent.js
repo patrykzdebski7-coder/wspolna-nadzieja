@@ -11,11 +11,13 @@ import { loadProjectMemoryRows } from "./project-memory.js";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
+import { createModelRouter } from "./ai-model-router.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 15 * 1000;
 const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3", 3, 8);
+const councilModelRouter = createModelRouter();
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
@@ -242,6 +244,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS agent_council_runs_created_idx ON agent_council_runs(created_at DESC);
+      ALTER TABLE agent_council_runs ADD COLUMN IF NOT EXISTS model_usage JSONB NOT NULL DEFAULT '{}'::jsonb;
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
@@ -547,11 +550,21 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_council_runs(id,topic,status) VALUES($1,$2,'started')",
         [correlationId, validation.value.topic]
       );
+      const modelUsage = {};
       const result = await runCognitiveCouncil({
-        ask: (messages, options = {}) => askGroq(messages, {
-            maxTokens: options.maxTokens || 450,
-            maxInputChars: options.maxInputChars || 4000
-          }),
+        ask: async (messages, options = {}) => {
+          const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
+          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
+          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+          const available = councilModelRouter.listAvailable();
+          if (!available.length) {
+            modelUsage[role] = { provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false };
+            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+          }
+          const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, temperature: 0.2 });
+          modelUsage[role] = { provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+          return response.content;
+        },
         correlationId,
         onTurn: async (message) => {
           await pool.query(
@@ -564,6 +577,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         context: [validation.value.context, repositoryKnowledge.context].filter(Boolean).join("\n\n"),
         memory: memoryResult
       });
+      result.modelUsage = modelUsage;
+      const usedProviders = [...new Set(Object.values(modelUsage).map(item => item.provider + ":" + item.model))];
+      result.modelIndependence = usedProviders.length > 1
+        ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
+        : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
       await pool.query(
         "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
         [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
@@ -583,8 +601,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         );
       }
       await pool.query(
-        "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,updated_at=NOW() WHERE id=$1",
-        [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000)]
+        "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,model_usage=$6::jsonb,updated_at=NOW() WHERE id=$1",
+        [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000), JSON.stringify(modelUsage)]
       );
       await audit("cognitive_council_completed", null, {
         correlationId, roles: result.roles, turns: result.turns.length, execution: "analysis_only"
