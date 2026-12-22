@@ -229,6 +229,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_recipient_check
         CHECK (recipient IN ('brain','advisor','engineer','skeptic','system'));
       CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
+      CREATE TABLE IF NOT EXISTS agent_council_runs (
+        id TEXT PRIMARY KEY,
+        topic TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('started','completed','failed')),
+        roles JSONB NOT NULL DEFAULT '[]'::jsonb,
+        turn_count INTEGER NOT NULL DEFAULT 0 CHECK (turn_count >= 0),
+        model_independence TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        error TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS agent_council_runs_created_idx ON agent_council_runs(created_at DESC);
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
@@ -521,6 +534,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
     const validation = validateCouncilInput(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
+    let correlationId = null;
     try {
       const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
       const memoryResult = await loadProjectMemoryRows(
@@ -528,7 +542,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         validation.value.topic + " " + validation.value.context,
         12
       );
-      const correlationId = crypto.randomUUID();
+      correlationId = crypto.randomUUID();
+      await pool.query(
+        "INSERT INTO agent_council_runs(id,topic,status) VALUES($1,$2,'started')",
+        [correlationId, validation.value.topic]
+      );
       const result = await runCognitiveCouncil({
         ask: (messages, options = {}) => askGroq(messages, {
             maxTokens: options.maxTokens || 450,
@@ -564,15 +582,35 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           }).slice(0, 5000)]
         );
       }
+      await pool.query(
+        "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,updated_at=NOW() WHERE id=$1",
+        [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000)]
+      );
       await audit("cognitive_council_completed", null, {
-        roles: result.roles, turns: result.turns.length, execution: "analysis_only"
+        correlationId, roles: result.roles, turns: result.turns.length, execution: "analysis_only"
       });
       res.json(result);
     } catch (error) {
       console.error("Agent cognitive council:", error.message);
-      await audit("cognitive_council_failed", null, { message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
-      res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów." });
+      if (correlationId) {
+        await pool.query(
+          "UPDATE agent_council_runs SET status='failed',error=$2,updated_at=NOW() WHERE id=$1 AND status='started'",
+          [correlationId, String(error.message || "Błąd").slice(0, 500)]
+        ).catch(() => {});
+      }
+      await audit("cognitive_council_failed", null, { correlationId, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+      res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów.", correlationId });
     }
+  });
+
+  app.get("/api/agent/council/runs", requireOwner, async (req, res) => {
+    const rawLimit = Number(req.query.limit ?? 20);
+    const limit = Number.isInteger(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 20;
+    const result = await pool.query(
+      "SELECT id,topic,status,roles,turn_count AS \"turnCount\",model_independence AS \"modelIndependence\",summary,error,created_at,updated_at FROM agent_council_runs ORDER BY created_at DESC LIMIT $1",
+      [limit]
+    );
+    res.json({ runs: result.rows, limit });
   });
 
   const researchWindow = { started: 0, count: 0 };
