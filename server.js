@@ -186,12 +186,12 @@ app.post("/api/debate", async (req, res) => {
     if (!topic) return res.status(400).json({ error: "Podaj temat debaty." });
     if (topic.length > 5000) return res.status(413).json({ error: "Temat debaty jest za długi." });
     const brain = await askGroq([
-      { role: "system", content: PROMPTS.brain + "\\nPrzedstaw swoje stanowisko i argumenty." },
+      { role: "system", content: PROMPTS.brain + "\nPrzedstaw swoje stanowisko i argumenty." },
       { role: "user", content: topic }
     ]);
     const advisor = await askGroq([
-      { role: "system", content: PROMPTS.advisor + "\\nOceń krytycznie stanowisko Mózgu." },
-      { role: "user", content: `Temat: ${topic}\\n\\nStanowisko Mózgu:\\n${brain}\\n\\nPrzedstaw własną analizę, kontrargumenty i alternatywy.` }
+      { role: "system", content: PROMPTS.advisor + "\nOceń krytycznie stanowisko Mózgu." },
+      { role: "user", content: `Temat: ${topic}\n\nStanowisko Mózgu:\n${brain}\n\nPrzedstaw własną analizę, kontrargumenty i alternatywy.` }
     ]);
     res.json({ brain, advisor, note: "Dwie role AI analizują temat; korzystają z tego samego modelu." });
   } catch (error) {
