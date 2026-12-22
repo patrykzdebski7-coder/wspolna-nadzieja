@@ -129,6 +129,13 @@
         <textarea id="bizData" rows="3" placeholder="Wklej ofertę pracy, link, cennik lub opis pomysłu…"></textarea>
         <button type="button" id="runBusiness">Przeanalizuj rynek i przygotuj plan</button>
         <div id="businessOutput" class="business-output" aria-live="polite"></div>
+        <section class="business-report">
+          <h4>Sprawozdania Przedsiębiorcy AI</h4>
+          <p class="muted">Po każdej analizie powstaje raport z ustaleniami, danymi wejściowymi, szacunkami, ryzykami, niewykonanymi działaniami i tym, co wymaga Twojej zgody. Raporty są zapisywane lokalnie w tej przeglądarce.</p>
+          <div class="button-row"><button type="button" id="downloadBusinessReport" disabled>Pobierz raport TXT</button><button type="button" id="copyBusinessReport" disabled>Kopiuj raport</button></div>
+          <label for="businessReportHistory">Historia raportów <select id="businessReportHistory"><option value="">Brak raportów</option></select></label>
+          <pre id="businessReportPreview" class="business-output" aria-live="polite">Raport pojawi się po pierwszej analizie.</pre>
+        </section>
       </div>
       <div class="business-card" id="freeFinder">
         <h3>Łowca okazji — rzeczy za 0 zł do odsprzedaży</h3>
@@ -205,8 +212,7 @@
       </div>
       <div class="business-card">
         <h3>Szybkie zatwierdzanie</h3>
-        <label><input id="agentAutoApprove" type="checkbox"> Automatycznie zatwierdzaj wewnętrzne analizy, szkice i notatki AI</label>
-        <p class="foot">To ustawienie nie zezwala na działania poza aplikacją. Wysyłka, publikacja, zakupy, płatności, usuwanie danych i zmiany kont nadal wymagają osobnej zgody.</p>
+        <p class="foot">Automatyczne zatwierdzanie jest wyłączone. Każde zadanie Agenta, również analiza, szkic i notatka, czeka na Twoją zgodę. Działania zewnętrzne zawsze wymagają osobnego zatwierdzenia z opisem zakresu, kosztów i ryzyka.</p>
       </div>
       <div class="business-card">
         <h3>Samorozwój i przegląd pracy</h3>
