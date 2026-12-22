@@ -84,6 +84,121 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     next();
   }
 
+  const integrationToken = String(process.env.CHATGPT_BRIDGE_TOKEN || "");
+  const integrationRate = new Map();
+
+  function requireIntegration(req, res, next) {
+    if (!integrationToken) return res.status(503).json({ error: "Integracja jest wyłączona. Brakuje CHATGPT_BRIDGE_TOKEN." });
+    const authorization = req.get("authorization") || "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!safeEqual(supplied, integrationToken)) return res.status(401).json({ error: "Brak prawidłowego tokenu integracji." });
+
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    let bucket = integrationRate.get(key);
+    if (!bucket || now - bucket.startedAt >= 60_000) {
+      bucket = { startedAt: now, count: 0 };
+      integrationRate.set(key, bucket);
+    }
+    if (++bucket.count > 30) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - bucket.startedAt)) / 1000))));
+      return res.status(429).json({ error: "Limit integracji: 30 zapytań na minutę." });
+    }
+    if (!pool || !isDbReady() || !schemaReady) return res.status(503).json({ error: "Baza Agenta nie jest gotowa." });
+    next();
+  }
+
+  app.use("/api/integration", async (_req, res, next) => {
+    try { await ensureSchema(); next(); }
+    catch (error) {
+      console.error("Integration schema:", error.message);
+      res.status(503).json({ error: "Nie udało się przygotować bazy integracji." });
+    }
+  });
+
+  app.get("/api/integration/status", requireIntegration, async (_req, res) => {
+    try {
+      const result = await pool.query("SELECT COUNT(*)::int AS pending FROM agent_messages WHERE recipient='advisor' AND status='queued'");
+      res.json({
+        status: "ready",
+        integration: "restricted-rest-bridge",
+        inboxPending: result.rows[0]?.pending ?? 0,
+        capabilities: ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply"],
+        restrictions: ["no_owner_access", "no_task_approval", "no_code_execution", "no_merge", "no_deploy", "no_secret_access"]
+      });
+    } catch (error) {
+      console.error("Integration status:", error.message);
+      res.status(503).json({ error: "Nie można odczytać statusu integracji." });
+    }
+  });
+
+  app.get("/api/integration/inbox", requireIntegration, async (req, res) => {
+    try {
+      const rawLimit = Number(req.query.limit ?? 10);
+      const limit = Number.isInteger(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 10;
+      const result = await pool.query(
+        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",created_at AS "createdAt"
+         FROM agent_messages
+         WHERE recipient='advisor' AND status='queued'
+         ORDER BY created_at ASC,id ASC LIMIT $1`,
+        [limit]
+      );
+      res.json({ messages: result.rows, limit });
+    } catch (error) {
+      console.error("Integration inbox:", error.message);
+      res.status(503).json({ error: "Nie można odczytać skrzynki integracji." });
+    }
+  });
+
+  app.post("/api/integration/inbox/:id/ack", requireIntegration, async (req, res) => {
+    try {
+      const result = await pool.query(
+        "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND recipient='advisor' AND status='queued' RETURNING id",
+        [req.params.id]
+      );
+      if (!result.rowCount) {
+        const existing = await pool.query(
+          "SELECT status FROM agent_messages WHERE id=$1 AND recipient='advisor'",
+          [req.params.id]
+        );
+        if (!existing.rowCount) return res.status(404).json({ error: "Nie znaleziono wiadomości w skrzynce Doradcy." });
+        return res.json({ id: req.params.id, status: existing.rows[0].status });
+      }
+      await audit("integration_inbox_acknowledged", req.params.id, { integration: "chatgpt-bridge" });
+      res.json({ id: req.params.id, status: "read" });
+    } catch (error) {
+      console.error("Integration ack:", error.message);
+      res.status(503).json({ error: "Nie udało się potwierdzić odbioru wiadomości." });
+    }
+  });
+
+  app.post("/api/integration/messages", requireIntegration, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const recipient = typeof body.recipient === "string" ? body.recipient.trim() : "";
+      const type = typeof body.type === "string" ? body.type.trim() : "";
+      const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+      const messageContent = typeof body.content === "string" ? body.content.trim() : "";
+      const correlationId = body.correlationId == null ? null : String(body.correlationId).trim();
+      if (!["brain", "engineer"].includes(recipient)) return res.status(400).json({ error: "Integracja może wysyłać wiadomości wyłącznie do Mózgu lub Inżyniera." });
+      if (!["analysis_result", "review_result", "improvement_proposal", "status_update"].includes(type)) return res.status(400).json({ error: "Niedozwolony typ odpowiedzi integracji." });
+      if (!topic || topic.length > 160 || !messageContent || messageContent.length > 5000) return res.status(400).json({ error: "Temat (do 160 znaków) i treść (do 5000 znaków) są wymagane." });
+      if (correlationId !== null && correlationId.length > 100) return res.status(400).json({ error: "Identyfikator korelacji jest za długi." });
+
+      const id = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+         VALUES($1,'advisor',$2,$3,$4,$5,$6)`,
+        [id, recipient, type, topic, messageContent, correlationId || null]
+      );
+      await audit("integration_message_created", id, { integration: "chatgpt-bridge", recipient, type });
+      res.status(201).json({ id, sender: "advisor", recipient, status: "queued" });
+    } catch (error) {
+      console.error("Integration message:", error.message);
+      res.status(503).json({ error: "Nie udało się zapisać odpowiedzi integracji." });
+    }
+  });
+
   app.use("/api/agent", async (_req, _res, next) => {
     try { await ensureSchema(); next(); }
     catch (error) { console.error("Agent schema:", error.message); _res.status(503).json({ error: "Nie udało się przygotować bazy Agenta." }); }
