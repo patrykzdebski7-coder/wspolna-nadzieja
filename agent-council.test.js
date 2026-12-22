@@ -18,6 +18,14 @@ test("defines genuinely distinct cognitive responsibilities", () => {
   assert.notEqual(COUNCIL_ROLES.advisor, COUNCIL_ROLES.engineer);
 });
 
+test("requires source traceability and forbids invented citations", () => {
+  for (const role of Object.values(COUNCIL_ROLES)) {
+    assert.match(role, /dokładne tytuły i adresy URL/i);
+    assert.match(role, /Nigdy nie twórz cytowań ani adresów/i);
+    assert.match(role, /brak źródła/i);
+  }
+});
+
 test("runs analysis, critique, feasibility review, evidence audit and synthesis", async () => {
   const calls = [];
   const messages = [];
@@ -46,6 +54,8 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(calls[3][0].content, /falsyfikator/i);
   assert.match(calls[3][1].content, /OCENA INŻYNIERA/);
   assert.match(calls[4][1].content, /AUDYT SCEPTYKA/);
+  assert.match(calls[4][1].content, /dokładne źródło z dostarczonej listy/i);
+  assert.match(calls[4][1].content, /Do niezależnej weryfikacji/i);
   assert.match(result.execution, /Nie uruchomiono kodu/);
 });
 
