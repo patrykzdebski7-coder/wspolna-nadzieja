@@ -38,6 +38,11 @@ function parseStackExchange(data) {
     title: cleanText(x.title, 240),
     summary: cleanText(x.body, 1200),
     publishedAt: x.creation_date ? new Date(x.creation_date * 1000).toISOString() : null,
+    lastActivityAt: x.last_activity_date ? new Date(x.last_activity_date * 1000).toISOString() : null,
+    license: x.content_license || null,
+    score: Number.isFinite(x.score) ? x.score : null,
+    answerCount: Number.isFinite(x.answer_count) ? x.answer_count : null,
+    isAnswered: typeof x.is_answered === "boolean" ? x.is_answered : null,
     url: x.link || ""
   })).filter(x => x.title && /^https:\/\/stackoverflow\.com\/questions\//.test(x.url));
 }
