@@ -205,6 +205,9 @@ test("czat zachowuje trwałą historię i awatar korzysta z tego samego mechaniz
   assert.ok(server.includes(".filter(m => m.content.trim()).slice(-60)"), "Backend nie zachowuje 60 ostatnich wiadomości");
   assert.ok(server.includes("storedHistory.length > clientHistory.length"), "Backend nie odzyskuje pełniejszej historii z bazy");
   assert.ok(server.includes("historyCount: updatedHistory.length"), "Brak informacji o zapisanej długości historii");
+  const app = readFileSync("public/app.js", "utf8");
+  assert.ok(app.includes("data.history.length > chat.history.length"), "Frontend nie przywraca pełniejszej historii z serwera");
+  assert.ok(server.includes("modeInstructions[mode]") && server.includes("{ maxTokens, temperature }"), "Tryby Mózgu nie wpływają na generowanie odpowiedzi");
   assert.ok(avatar.includes("wn_avatar_conversation_id_v1"), "Awatar nie ma trwałego identyfikatora rozmowy");
   assert.ok(avatar.includes("wn_avatar_history_v1"), "Awatar nie ma lokalnej kopii historii");
   assert.ok(avatar.includes("conversationId:avatarConversationId"), "Awatar nie zapisuje rozmowy na serwerze");
