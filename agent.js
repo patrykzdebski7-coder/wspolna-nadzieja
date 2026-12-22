@@ -15,7 +15,7 @@ function safeEqual(a, b) {
 const REPOSITORY = String(process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja").trim();
 const REPOSITORY_REF = String(process.env.GITHUB_REPO_REF || "main").trim();
 
-function codeExcerpt(source, needles, maxChars = 2600) {
+function codeExcerpt(source, needles, maxChars = 1800) {
   const lines = String(source || "").split("\n");
   const starts = needles.map(needle => lines.findIndex(line => line.includes(needle))).filter(index => index >= 0);
   if (!starts.length) return lines.slice(0, 50).join("\n").slice(0, maxChars);
@@ -536,23 +536,25 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
       const topic = topics.find(item => item !== previousTopic) || topics[0];
 
-      const [tasks, memories, counts] = await Promise.all([
+      const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
         client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
         client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
-        client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status")
+        client.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status"),
+        loadRepositorySnapshot()
       ]);
       const context = JSON.stringify({
         purpose: "Współpraca człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją.",
         recentTasks: tasks.rows,
         recentMemory: memories.rows,
         taskCounts: counts.rows,
+        repositorySnapshot,
         constraints: [
           "Nie wykonuj zmian w kodzie ani wdrożeń.",
           "Nie kontaktuj się z nikim i nie wydawaj pieniędzy.",
           "Oddziel fakty, hipotezy, ryzyka i rekomendacje.",
           "Wskaż jeden priorytet i mierzalny test."
         ]
-      }).slice(0, 10000);
+      }).slice(0, 12000);
 
       const correlationId = crypto.randomUUID();
       const attempt = await client.query(
