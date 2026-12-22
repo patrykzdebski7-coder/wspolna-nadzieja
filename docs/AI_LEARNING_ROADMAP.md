@@ -147,7 +147,7 @@ Zakres rotacji obejmuje matematykę, logikę, fizykę, chemię, biologię, medyc
 
 ### Źródła i kolekcjonowanie
 - Moduł badawczy korzysta z publicznych API Wikipedii, arXiv, Crossref, OpenAlex i Europe PMC.
-- Jedna sesja może zebrać do pięciu wyników z każdego źródła; limity i awarie dostawców mogą zmniejszyć liczbę.
+- Jedna sesja może zebrać do dziesięciu wyników z każdego źródła; limity i awarie dostawców mogą zmniejszyć liczbę.
 - Wyniki zbiorcze oraz osobne rekordy źródeł są zapisywane w pamięci research; rekordy są deduplikowane po URL.
 - Są to metadane i ograniczone abstrakty, nie automatycznie pełne teksty publikacji.
 - Przed dodaniem kolejnego źródła sprawdzajcie dokumentację API, limity, licencje i warunki ponownego użycia.
