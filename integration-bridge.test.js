@@ -5,6 +5,7 @@ import { registerAgent } from "./agent.js";
 
 function createPool() {
   const calls = [];
+  const inbox = new Map([["inbox-1", "queued"]]);
   return {
     calls,
     async query(sql, params = []) {
@@ -15,20 +16,27 @@ function createPool() {
       }
       if (statement.includes("FROM agent_messages") && statement.includes("recipient='advisor'") && statement.includes("status='queued'")) {
         return {
-          rows: [{
-            id: "inbox-1",
+          rows: [...inbox.entries()].filter(([, status]) => status === "queued").map(([id]) => ({
+            id,
             sender: "brain",
             type: "analysis_request",
             topic: "Ocena mostu",
             content: "Sprawdź ograniczenia integracji.",
             correlationId: "corr-1",
             createdAt: "2026-12-22T12:00:00.000Z"
-          }],
+          })),
           rowCount: 1
         };
       }
       if (statement.startsWith("UPDATE agent_messages SET status='read'")) {
-        return { rows: [{ id: params[0] }], rowCount: 1 };
+        const id = params[0];
+        if (inbox.get(id) !== "queued") return { rows: [], rowCount: 0 };
+        inbox.set(id, "read");
+        return { rows: [{ id }], rowCount: 1 };
+      }
+      if (statement.startsWith("SELECT status FROM agent_messages")) {
+        const status = inbox.get(params[0]);
+        return status ? { rows: [{ status }], rowCount: 1 } : { rows: [], rowCount: 0 };
       }
       return { rows: [], rowCount: 1 };
     }
@@ -94,6 +102,21 @@ test("restricted bridge authenticates, limits inbox scope, acknowledges and acce
   });
   assert.equal(ack.status, 200);
   assert.deepEqual(await ack.json(), { id: "inbox-1", status: "read" });
+
+  const repeatedAck = await fetch(bridge.url + "/api/integration/inbox/inbox-1/ack", {
+    method: "POST",
+    headers: bridge.headers,
+    body: "{}"
+  });
+  assert.equal(repeatedAck.status, 200);
+  assert.deepEqual(await repeatedAck.json(), { id: "inbox-1", status: "read" });
+
+  const missingAck = await fetch(bridge.url + "/api/integration/inbox/does-not-exist/ack", {
+    method: "POST",
+    headers: bridge.headers,
+    body: "{}"
+  });
+  assert.equal(missingAck.status, 404);
 
   const invalid = await fetch(bridge.url + "/api/integration/messages", {
     method: "POST",
