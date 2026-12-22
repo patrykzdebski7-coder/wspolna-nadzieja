@@ -221,8 +221,17 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const memoryResult = await pool.query(
         "SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 12"
       );
+      const correlationId = crypto.randomUUID();
       const result = await runCognitiveCouncil({
         ask: askGroq,
+        correlationId,
+        onTurn: async (message) => {
+          await pool.query(
+            `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
+             VALUES($1,$2,$3,$4,$5,$6,$7)`,
+            [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
+          );
+        },
         topic: validation.value.topic,
         context: validation.value.context,
         memory: memoryResult.rows
