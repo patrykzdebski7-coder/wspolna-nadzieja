@@ -1,4 +1,4 @@
-export const AI_AGENT_KNOWLEDGE_VERSION = "wn-brain-advisor-2026-12-22-v1";
+export const AI_AGENT_KNOWLEDGE_VERSION = "wn-brain-advisor-2026-12-22-v2";
 
 export const AI_AGENT_SHARED_KNOWLEDGE = String.raw`
 WSPÓLNA NADZIEJA — OBOWIĄZKOWA WIEDZA MÓZGU I DORADCY
