@@ -79,3 +79,8 @@ Rada może prowadzić zaplanowane, ograniczone sesje wewnętrzne: przedstawienie
 - Pierwsze zadanie nauki programowania jest automatycznie dodawane do kolejki jako oczekujące na zatwierdzenie właściciela.
 - Program nauki wielu dziedzin, kryteria lekcji i zasady weryfikacji opisuje `docs/LEARNING_CURRICULUM.md`.
 - Nauka programowania rozpoczyna się od JavaScriptu i stosu technologicznego aplikacji; ćwiczenia i raporty nie dają agentowi prawa do samodzielnego modyfikowania repozytorium ani produkcji.
+
+
+## Dostęp do narzędzi programistycznych
+
+Mózg może uczyć się obsługi GitHub i Render przez backendowy moduł odczytu opisany w `docs/DEVELOPER_ACCESS_AND_TOOLING.md`. Sekrety pozostają w środowisku Render; endpoint `GET /api/agent/platform-status` jest chroniony tokenem właściciela. Pierwszy etap nie udostępnia operacji zapisu ani deployu.
