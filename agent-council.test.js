@@ -38,7 +38,7 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.equal(result.summary, "Odpowiedź etapu 5");
   assert.equal(result.correlationId, "test-correlation");
   assert.equal(messages.length, 7);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "skeptic", "brain", "brain"]);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain", "skeptic", "brain"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
