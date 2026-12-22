@@ -7,6 +7,7 @@
   const chatPanel = document.querySelector("#chatPanel");
   const debatePanel = document.querySelector("#debatePanel");
   const studioPanel = document.querySelector("#studioPanel");
+  const avatarPanel = document.querySelector("#avatarPanel");
   const collabPanel = document.querySelector("#collabPanel");
   const collabTopic = document.querySelector("#collabTopic");
   const collabOutput = document.querySelector("#collabOutput");
@@ -153,14 +154,15 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isBusiness = role === "business";
-    chatPanel.hidden = isDebate || isCollab || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isBusiness = role === "business", isAvatar = role === "avatar";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isBusiness || isAvatar; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     if (studioPanel) studioPanel.hidden = !isStudio;
+    if (avatarPanel) avatarPanel.hidden = !isAvatar;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isCollab && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCollab && !isStudio && !isBusiness) renderHistory();
+    if (title && !isDebate && !isCollab && !isStudio && !isBusiness && !isAvatar) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isBusiness && !isAvatar) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
