@@ -10,7 +10,6 @@
   const taskList = document.querySelector("#agentTaskList");
   const statusBox = document.querySelector("#agentStatus");
   const selfReview = document.querySelector("#agentSelfReview");
-  const autoApprove = document.querySelector("#agentAutoApprove");
   const memoryList = document.querySelector("#agentMemory");
   const TOKEN_KEY = "wn_agent_owner_token";
   tokenInput.value = localStorage.getItem(TOKEN_KEY) || "";
@@ -27,9 +26,8 @@
   async function refresh() {
     try {
       const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
-      statusBox.textContent = "Agent aktywny. Baza gotowa. Autozatwierdzanie zadań wewnętrznych: "+(status.autoApproveInternalTasks?"włączone":"wyłączone")+". Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent rusza od razu po dodaniu zadania, jeśli serwer działa.";
+      statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
-      if (autoApprove) autoApprove.checked = status.autoApproveInternalTasks === true;
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
         const card=document.createElement("article");card.className="answer";
@@ -69,11 +67,10 @@
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
       taskTitle.value="";taskDescription.value="";
-      statusBox.textContent=created.message || (created.status==="approved" ? "Zadanie zatwierdzone automatycznie." : "Zadanie czeka na zgodę.");
+      statusBox.textContent=created.message || (created.status==="approved" ? "Zadanie zatwierdzone." : "Zadanie czeka na Twoją zgodę.");
       await refresh();
     }catch(error){statusBox.textContent=error.message;}
   });
-  selfReview.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked})});await refresh();}catch(error){statusBox.textContent=error.message;selfReview.checked=!selfReview.checked;}});
-  autoApprove?.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autoApproveInternalTasks:autoApprove.checked})});await refresh();}catch(error){statusBox.textContent=error.message;autoApprove.checked=!autoApprove.checked;}});
+  selfReview.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autoApproveInternalTasks:false})});await refresh();}catch(error){statusBox.textContent=error.message;selfReview.checked=!selfReview.checked;}});
   document.querySelector("#refreshAgent").addEventListener("click",refresh);
 })();
