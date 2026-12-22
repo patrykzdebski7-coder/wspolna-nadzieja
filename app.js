@@ -137,7 +137,7 @@
       const chat = getChat(name);
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
-        if (data.database && Array.isArray(data.history) && data.history.length) {
+        if (data.database && Array.isArray(data.history) && data.history.length && chat.history.length === 0) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
@@ -146,5 +146,10 @@
   }
   renderHistory();
   restoreServerHistory();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(error => console.warn("PWA: service worker nie został uruchomiony:", error));
+    });
+  }
   console.log("Wspólna Nadzieja: frontend uruchomiony.");
 })();
