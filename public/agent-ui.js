@@ -9,6 +9,10 @@
   const taskDescription = document.querySelector("#agentTaskDescription");
   const taskList = document.querySelector("#agentTaskList");
   const statusBox = document.querySelector("#agentStatus");
+  const repairProblem = document.querySelector("#repairProblem");
+  const repairStatus = document.querySelector("#repairStatus");
+  const repairProposalList = document.querySelector("#repairProposalList");
+  const proposeRepairButton = document.querySelector("#proposeRepair");
   const selfReview = document.querySelector("#agentSelfReview");
   const autonomousAnalysis = document.querySelector("#agentAutonomousAnalysis");
   const memoryList = document.querySelector("#agentMemory");
@@ -32,6 +36,7 @@
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
       statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
       if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
+      await refreshRepairProposals();
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
         const card=document.createElement("article");card.className="answer";
@@ -60,6 +65,54 @@
       }
     } catch(error) { statusBox.textContent=error.message; }
   }
+  async function refreshRepairProposals() {
+    if (!repairProposalList) return;
+    try {
+      const data = await api("/repair/proposals");
+      repairProposalList.replaceChildren();
+      if (!data.writable) repairStatus.textContent = "Propozycje można analizować, ale tworzenie PR wymaga GITHUB_TOKEN z uprawnieniami Contents i Pull requests po stronie serwera.";
+      for (const proposal of data.proposals || []) {
+        const card = document.createElement("article"); card.className = "answer";
+        const title = document.createElement("h3"); title.textContent = proposal.title + " — " + proposal.status;
+        const summary = document.createElement("p"); summary.textContent = proposal.summary;
+        const review = document.createElement("p"); review.textContent = "Recenzja Doradcy: " + proposal.review;
+        card.append(title, summary, review);
+        for (const patch of proposal.patches || []) {
+          const details = document.createElement("details");
+          const caption = document.createElement("summary"); caption.textContent = "Podgląd zmiany: " + patch.path;
+          const before = document.createElement("pre"); before.className = "business-output"; before.textContent = "PRZED:\n" + patch.oldText;
+          const after = document.createElement("pre"); after.className = "business-output"; after.textContent = "PO:\n" + patch.newText;
+          details.append(caption, before, after); card.append(details);
+        }
+        if (proposal.error) { const error = document.createElement("p"); error.className = "error"; error.textContent = proposal.error; card.append(error); }
+        if (proposal.pull_request_url) { const link = document.createElement("a"); link.href = proposal.pull_request_url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Otwórz Pull Request"; card.append(link); }
+        if (proposal.status === "pending_approval") {
+          const publish = document.createElement("button"); publish.type = "button"; publish.textContent = "Zatwierdź i utwórz PR";
+          publish.addEventListener("click", async () => {
+            publish.disabled = true; repairStatus.textContent = "Tworzę gałąź i Pull Request…";
+            try { const result = await api("/repair/" + encodeURIComponent(proposal.id) + "/publish", { method: "POST" }); repairStatus.textContent = result.message || "Utworzono PR."; await refreshRepairProposals(); }
+            catch (error) { repairStatus.textContent = error.message; publish.disabled = false; }
+          });
+          const reject = document.createElement("button"); reject.type = "button"; reject.textContent = "Odrzuć poprawkę";
+          reject.addEventListener("click", async () => { reject.disabled = true; try { await api("/repair/" + encodeURIComponent(proposal.id) + "/reject", { method: "POST" }); await refreshRepairProposals(); } catch (error) { repairStatus.textContent = error.message; reject.disabled = false; } });
+          card.append(publish, reject);
+        }
+        repairProposalList.append(card);
+      }
+    } catch (error) { repairStatus.textContent = error.message; }
+  }
+  proposeRepairButton?.addEventListener("click", async () => {
+    const problem = repairProblem.value.trim();
+    if (problem.length < 12) { repairStatus.textContent = "Opisz problem dokładniej."; return; }
+    proposeRepairButton.disabled = true; repairStatus.textContent = "Mózg analizuje kod, Doradca sprawdza poprawkę…";
+    try {
+      const result = await api("/repair/propose", { method: "POST", body: JSON.stringify({ problem }) });
+      repairProblem.value = "";
+      repairStatus.textContent = result.message || "Przygotowano propozycję.";
+      await refreshRepairProposals();
+    } catch (error) { repairStatus.textContent = error.message; }
+    finally { proposeRepairButton.disabled = false; }
+  });
   // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
   tab.addEventListener("click", refresh);
   document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();tokenInput.value="";if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
