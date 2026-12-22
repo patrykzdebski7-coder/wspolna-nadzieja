@@ -209,6 +209,16 @@
         <div id="avatarOutput" class="business-output" aria-live="polite">Cześć. Jestem awatarem Wspólnej Nadziei. Możesz do mnie napisać albo użyć mikrofonu.</div>
       </div>
       <div class="business-card">
+        <h3>Szkoła języków — ucz się z Mózgiem</h3>
+        <p class="muted">Krótkie lekcje, dialogi, wymowa, gramatyka i słownictwo. Możesz ćwiczyć wiele języków.</p>
+        <label for="learnLanguage">Język<select id="learnLanguage"><option>angielski</option><option>niemiecki</option><option>hiszpański</option><option>francuski</option><option>włoski</option><option>ukraiński</option><option>rosyjski</option><option>japoński</option><option>chiński mandaryński</option><option>arabski</option><option>portugalski</option><option>polski jako obcy</option><option>inny — wpisz w temacie</option></select></label>
+        <label for="learnLevel">Poziom<select id="learnLevel"><option>A1 — początkujący</option><option>A2 — podstawowy</option><option>B1 — średnio zaawansowany</option><option>B2 — wyższy średnio zaawansowany</option><option>C1 — zaawansowany</option><option>C2 — biegły</option></select></label>
+        <label for="learnTopic">Czego chcesz się nauczyć?<input id="learnTopic" placeholder="Np. rozmowa w pracy, czasy, 20 przydatnych słów"></label>
+        <div class="button-row"><button type="button" id="startLanguageLesson">Rozpocznij lekcję</button><button type="button" id="saveLanguageLesson">Zapisz słówka i notatki</button></div>
+        <div id="languageLessonOutput" class="business-output" aria-live="polite">Wybierz język, poziom i temat lekcji.</div>
+        <p class="foot">Postęp i zapisane notatki przechowują się lokalnie w tej przeglądarce. To nauka z wiedzy modelu i zapisanych ćwiczeń, nie automatyczne trenowanie parametrów modelu.</p>
+      </div>
+      <div class="business-card">
         <h3>Ustawienia głosu</h3>
         <label for="avatarVoice">Głos <select id="avatarVoice"><option value="">Automatyczny polski głos</option></select></label>
         <label for="avatarRate">Tempo mówienia <input id="avatarRate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></label>
