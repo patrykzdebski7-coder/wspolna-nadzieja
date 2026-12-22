@@ -26,6 +26,7 @@ function validateSources(value) {
 }
 
 export function isValidKnowledgeClaimId(value) {
+  if (typeof value === "number" && !Number.isSafeInteger(value)) return false;
   const raw = String(value ?? "");
   if (!/^[1-9][0-9]{0,18}$/.test(raw)) return false;
   try { return BigInt(raw) <= MAX_POSTGRES_BIGINT; } catch { return false; }
