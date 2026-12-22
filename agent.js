@@ -77,7 +77,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
-    const settings = await pool.query("SELECT self_review_enabled, auto_approve_internal_tasks FROM agent_settings WHERE id=1");
+    const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
     res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt"], limitations: ["brak samodzielnego wysyłania wiadomości","brak zakupów i płatności","brak kasowania danych","brak zewnętrznych integracji"] });
   });
@@ -121,7 +121,6 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
   app.post("/api/agent/settings", requireOwner, async (req, res) => {
     const enabled = req.body?.selfReviewEnabled === true;
-    const autoApprove = false;
     await pool.query(
       "UPDATE agent_settings SET self_review_enabled=$1, auto_approve_internal_tasks=FALSE, updated_at=NOW() WHERE id=1",
       [enabled]
