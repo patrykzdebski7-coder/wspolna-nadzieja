@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { loadProjectMemory } from "../project-memory.js";
 
 test("ranks project memory against the current user message and returns bounded notes", async () => {
@@ -45,4 +46,9 @@ test("does not query when database is unavailable and tolerates a missing memory
   assert.equal(called, false);
   assert.deepEqual(await loadProjectMemory(pool, true, "test"), []);
   assert.equal(called, true);
+});
+
+test("chat endpoint supplies the current message to project memory retrieval", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  assert.match(server, /loadProjectMemory\(pool, dbReady, message\)/);
 });
