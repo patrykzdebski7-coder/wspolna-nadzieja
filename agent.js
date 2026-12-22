@@ -87,7 +87,7 @@ async function loadRepositorySnapshot() {
       pullRequests: failure(pulls), workflows: failure(runs), commits: failure(commits),
       server: failure(server), agent: failure(agent), council: failure(council), handbook: failure(handbook), selfRepair: failure(repair)
     },
-    access: process.env.GITHUB_TOKEN ? "Odczyt repozytorium przez token serwerowy; agent nie otrzymuje wartości tokenu i nie ma w tym module operacji zapisu." : "Odczyt publicznego repozytorium; skonfiguruj GITHUB_TOKEN dla prywatnego repozytorium."
+    access: process.env.GITHUB_TOKEN ? "Migawka repozytorium nie daje prawa zmiany kodu. Agent nie otrzymuje wartości tokenu; zapisy są ograniczone do osobnego, jawnie zatwierdzonego PR." : "Odczyt publicznego repozytorium; migawka nie daje prawa zmiany kodu. Skonfiguruj GITHUB_TOKEN dla prywatnego repozytorium i zatwierdzanych PR."
   };
 }
 
