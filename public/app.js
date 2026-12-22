@@ -8,6 +8,7 @@
   const debatePanel = document.querySelector("#debatePanel");
   const studioPanel = document.querySelector("#studioPanel");
   const avatarPanel = document.querySelector("#avatarPanel");
+  const centerPanel = document.querySelector("#centerPanel");
   const collabPanel = document.querySelector("#collabPanel");
   const collabTopic = document.querySelector("#collabTopic");
   const collabOutput = document.querySelector("#collabOutput");
@@ -136,7 +137,7 @@
       const history = chat.history.slice(0, -1).slice(-12);
       const data = await requestJSON("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId })
+        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId, context: window.WNProjectContext?.() || "" })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer });
@@ -154,8 +155,8 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar";
-    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isBusiness || isAvatar; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center";
+    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isBusiness || isAvatar || isCenter; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     if (studioPanel) studioPanel.hidden = !isStudio;
     const aiHubPanel = document.querySelector("#aiHubPanel");
@@ -163,8 +164,9 @@
     if (avatarPanel) avatarPanel.hidden = !isAvatar;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar) renderHistory();
+    if (centerPanel) centerPanel.hidden = !isCenter;
+    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isBusiness && !isAvatar && !isCenter) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
