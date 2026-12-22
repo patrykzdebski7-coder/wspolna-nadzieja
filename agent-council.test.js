@@ -13,11 +13,12 @@ test("defines genuinely distinct cognitive responsibilities", () => {
   assert.match(COUNCIL_ROLES.brain, /inicjator/i);
   assert.match(COUNCIL_ROLES.advisor, /niezależny recenzent/i);
   assert.match(COUNCIL_ROLES.engineer, /wykonalności/i);
+  assert.match(COUNCIL_ROLES.skeptic, /falsyfikator/i);
   assert.notEqual(COUNCIL_ROLES.brain, COUNCIL_ROLES.advisor);
   assert.notEqual(COUNCIL_ROLES.advisor, COUNCIL_ROLES.engineer);
 });
 
-test("runs independent analysis, critique, feasibility review and synthesis", async () => {
+test("runs analysis, critique, feasibility review, evidence audit and synthesis", async () => {
   const calls = [];
   const messages = [];
   const result = await runCognitiveCouncil({
@@ -31,17 +32,19 @@ test("runs independent analysis, critique, feasibility review and synthesis", as
       return "Odpowiedź etapu " + calls.length;
     }
   });
-  assert.equal(calls.length, 4);
-  assert.deepEqual(result.roles, ["brain", "advisor", "engineer"]);
-  assert.equal(result.turns.length, 4);
-  assert.equal(result.summary, "Odpowiedź etapu 4");
+  assert.equal(calls.length, 5);
+  assert.deepEqual(result.roles, ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(result.turns.length, 5);
+  assert.equal(result.summary, "Odpowiedź etapu 5");
   assert.equal(result.correlationId, "test-correlation");
-  assert.equal(messages.length, 5);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain"]);
+  assert.equal(messages.length, 7);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "skeptic", "brain", "brain"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
   assert.match(calls[3][1].content, /RECENZJA DORADCY/);
+  assert.match(calls[4][0].content, /falsyfikator/i);
+  assert.match(calls[4][1].content, /OCENA INŻYNIERA/);
   assert.match(result.execution, /Nie uruchomiono kodu/);
 });
 
