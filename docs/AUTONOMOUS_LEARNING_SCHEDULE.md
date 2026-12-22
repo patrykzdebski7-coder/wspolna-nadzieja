@@ -49,3 +49,17 @@ Każda sesja:
 - GitHub: repozytorium → Actions → Scheduled autonomous learning.
 - Render: usługa → Logs. Szukaj wpisów „Scheduled agent learning” oraz „Agent worker”.
 - W bazie: tabele `agent_memory`, `agent_messages` i `agent_audit`.
+
+
+## Rejestr twierdzeń i historii oceny
+
+Panel API właściciela udostępnia rejestr wiedzy pod `/api/agent/knowledge`:
+
+- `POST /api/agent/knowledge` zapisuje twierdzenie, kategorię, opcjonalne źródła (tytuł + URL HTTP(S)) i opcjonalną subiektywną ocenę pewności. Każde nowe twierdzenie zaczyna jako `unverified`.
+- `GET /api/agent/knowledge` zwraca rejestr; opcjonalny filtr `?status=unverified|supported|disputed|rejected`.
+- `PATCH /api/agent/knowledge/:id/status` wymaga uzasadnienia i zapisuje zmianę wraz z poprzednim statusem w nieusuwalnej przez API historii zdarzeń.
+- `GET /api/agent/knowledge/:id/history` zwraca historię ocen.
+- `supported` wymaga co najmniej jednego zapisanego źródła, ale oznacza jedynie, że twierdzenie ma wskazany materiał wspierający. Nie jest równoznaczne z niezależnym potwierdzeniem.
+- Status `verified` celowo nie istnieje. Nie wolno automatycznie uznawać syntezy AI ani samej liczby źródeł za niezależną weryfikację.
+- Dotychczasowe rekordy `agent_memory` pozostają bez zmian i nie są automatycznie migrowane do rejestru twierdzeń. Raporty i notatki historyczne nie stają się przez to faktami.
+- Wersjonowanie treści twierdzeń można wiązać polem `supersedes_id`; zmiany statusów są osobnymi zdarzeniami. Ocena pewności jest deklaracją, a nie wynikiem kalibracji modelu.
