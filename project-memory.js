@@ -40,8 +40,8 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
 
 export async function loadProjectMemory(pool, dbReady, query = "") {
   if (!pool || !dbReady) return [];
-  const rows = await loadProjectMemoryRows(pool, query, 12);
-  let remaining = 7000;
+  const rows = await loadProjectMemoryRows(pool, query, 20);
+  let remaining = 12000;
   const notes = [];
   const seen = new Set();
   for (const row of rows) {
