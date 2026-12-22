@@ -216,14 +216,30 @@
       try {
         const data = await requestJSON("/api/debate", { method: "POST", body: JSON.stringify({ topic: debateTopic }) });
         debateOutput.replaceChildren();
-        for (const [heading, content] of [["Mózg", data.brain], ["Doradca", data.advisor]]) {
-          const article = document.createElement("article"); article.className = "answer";
-          const h = document.createElement("h3"); h.textContent = heading;
-          const answerText = content || "Brak odpowiedzi.";
+        const stageLabels = {
+          opening_position: "Runda 1 · Teza Mózgu",
+          independent_rebuttal: "Runda 2 · Kontrargumenty Doradcy",
+          brain_rebuttal_response: "Runda 3 · Odpowiedź Mózgu",
+          advisor_final_review: "Runda 4 · Końcowa ocena Doradcy",
+          evidence_based_synthesis: "Runda 5 · Bezstronne podsumowanie"
+        };
+        for (const turn of data.turns || []) {
+          const article = document.createElement("article"); article.className = "answer debate-turn";
+          const heading = document.createElement("h3");
+          heading.textContent = stageLabels[turn.stage] || turn.role || "Etap debaty";
+          const answerText = turn.content || "Brak odpowiedzi.";
           const header = document.createElement("div"); header.className = "answer-header";
-          header.append(h, createCopyButton(answerText));
+          header.append(heading, createCopyButton(answerText));
           const p = document.createElement("p"); p.textContent = answerText;
           article.append(header, p); debateOutput.append(article);
+        }
+        if (data.summary) {
+          const synthesis = document.createElement("article"); synthesis.className = "answer debate-synthesis";
+          const heading = document.createElement("h3"); heading.textContent = "Wynik debaty · Co wiemy, a czego jeszcze nie";
+          const header = document.createElement("div"); header.className = "answer-header";
+          header.append(heading, createCopyButton(data.summary));
+          const p = document.createElement("p"); p.textContent = data.summary;
+          synthesis.append(header, p); debateOutput.append(synthesis);
         }
         const note = document.createElement("p"); note.className = "foot"; note.textContent = data.note || "Debata zakończona.";
         debateOutput.append(note);
