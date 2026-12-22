@@ -45,7 +45,8 @@ test("runs a complete five-stage debate with rebuttal and evidence-based synthes
   assert.match(calls[2][1].content, /KONTRARGUMENTY DORADCY/);
   assert.match(calls[3][1].content, /ODPOWIEDŹ MÓZGU/);
   assert.match(result.summary, /Odpowiedź etapu 5/);
-  assert.match(result.note, /tego samego modelu bazowego/);
+  assert.match(result.note, /moderator również konfiguracji advisor/);
+  assert.match(result.note, /Bez osobnych ustawień role mogą korzystać z tego samego dostawcy/);
 });
 
 test("rejects invalid topics before invoking the model", async () => {
@@ -55,4 +56,17 @@ test("rejects invalid topics before invoking the model", async () => {
     error => error.status === 400
   );
   assert.equal(calls, 0);
+});
+
+
+test("passes each debate stage role to the model adapter for independent provider routing", async () => {
+  const routedRoles = [];
+  await runStructuredDebate({
+    topic: "Czy role powinny mieć niezależnych dostawców?",
+    ask: async (_messages, options) => {
+      routedRoles.push(options?.role);
+      return "Odpowiedź";
+    }
+  });
+  assert.deepEqual(routedRoles, ["brain", "advisor", "brain", "advisor", "moderator"]);
 });
