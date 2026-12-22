@@ -93,3 +93,14 @@ test("reciprocal agent learning is persisted as attributed project memory", () =
   assert.match(agent, /verification: "reflection_only_pending_source_or_test"/);
   assert.match(agent, /agent: item\.agent/);
 });
+
+
+test("autonomous research rotates across broad topics instead of alternating between two", () => {
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(agent, /topics\.length\]\)/);
+  assert.match(agent, /const recentTopics = new Set/);
+  assert.match(agent, /topics\.find\(item => !recentTopics\.has\(item\)\)/);
+  for (const domain of ["OWASP", "PWA/Android", "RAG", "tokenów, TPM"]) {
+    assert.ok(agent.includes(domain), "missing autonomous research domain: " + domain);
+  }
+});
