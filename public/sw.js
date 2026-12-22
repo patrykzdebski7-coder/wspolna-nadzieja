@@ -1,4 +1,4 @@
-const CACHE_NAME = "wspolna-nadzieja-shell-v1";
+const CACHE_NAME = "wspolna-nadzieja-shell-v2";
 const APP_SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -17,8 +17,9 @@ self.addEventListener("fetch", event => {
     }).catch(() => caches.match("/index.html")));
     return;
   }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+  // Sieć ma pierwszeństwo, aby poprawki aplikacji nie utknęły w starej pamięci podręcznej.
+  event.respondWith(fetch(request).then(response => {
     if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
     return response;
-  })));
+  }).catch(() => caches.match(request)));
 });
