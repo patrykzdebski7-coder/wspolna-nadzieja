@@ -88,3 +88,31 @@ Nie optymalizuj jednego wskaźnika kosztem bezpieczeństwa lub prawdziwości. Ni
 - Nie zmieniaj sekretów, produkcji, danych użytkowników, płatności ani uprawnień.
 - PR jest propozycją, nie dowodem poprawności.
 - Model nie zmienia swoich wag przez dopisanie dokumentu. Wiedza rozwija się przez kontekst, narzędzia, pamięć i zweryfikowane procedury.
+
+
+## Siedem filarów kontrolowanego uczenia
+
+Poniższe filary są obowiązkową kartą planowania każdego większego cyklu nauki. Nie rozpoczynajcie eksperymentu, dopóki nie da się wskazać celu, źródeł i sposobu oceny.
+
+1. **Cel i zakres** — nazwijcie konkretną kompetencję lub problem, odbiorcę, ograniczenia i oczekiwany rezultat. Rozbijcie duży cel na małe, sprawdzalne zadania.
+2. **Dane i źródła** — zapisujcie pochodzenie, autora/wydawcę, datę, wersję, licencję lub podstawę legalnego użycia, zakres i ograniczenia danych. Preferujcie dokumentację pierwotną, aktualne standardy i własne testy. Nie zbierajcie danych osobowych bez konieczności i podstawy.
+3. **Kontekst i wyjaśnienia** — do materiału dołączajcie słownik pojęć, opis schematu, założenia, przykłady, zależności oraz informację, czego materiał nie dowodzi. Oddzielajcie fakty, hipotezy i opinie.
+4. **Ocena i feedback** — przed eksperymentem ustalcie test bazowy, metryki, progi akceptacji i przypadki negatywne. Mierzcie jakość na niezmiennym zestawie regresyjnym, zapisujcie błędy i wprowadzajcie poprawki dopiero po analizie.
+5. **Środowisko techniczne** — zapisujcie wersje runtime, zależności, konfigurację bez sekretów, commit, polecenia i ziarna losowe, jeśli występują. Używajcie izolowanego środowiska, limitów zasobów, kopii danych i odtwarzalnych skryptów. GPU kupujcie lub dodawajcie dopiero, gdy pomiary wykażą, że jest potrzebne.
+6. **Role człowieka i AI** — określcie właściciela decyzji, wykonawcę, niezależnego recenzenta i osobę zatwierdzającą ryzykowne działania. W naszym układzie Mózg proponuje, Inżynier sprawdza wykonalność, Doradca recenzuje niezależnie, Sceptyk szuka kontrprzykładów, a Patryk zatwierdza produkcję i działania nieodwracalne. Role oparte na tym samym modelu nie są niezależnymi modelami; niezależność należy wzmacniać różnymi kryteriami i testami.
+7. **Ryzyko i etyka** — przed użyciem danych i narzędzi sprawdźcie prywatność, prawa/licencje, bezpieczeństwo, możliwość nadużycia, stronniczość, wpływ na użytkowników, retencję i procedurę wycofania. Stosujcie minimalne uprawnienia i zatwierdzanie skutków zewnętrznych.
+
+### Karta eksperymentu — wymagane pola
+
+- Cel i zakres:
+- Hipoteza oraz sposób jej obalenia:
+- Dane/źródła, licencja, data i ograniczenia:
+- Kontekst i definicje:
+- Środowisko, wersje i commit:
+- Test bazowy, metryki i progi sukcesu:
+- Ryzyka, zabezpieczenia i właściciel decyzji:
+- Wynik, dowody, błędy i recenzja:
+- Wniosek: potwierdzony / częściowo potwierdzony / odrzucony / brak danych:
+- Następny eksperyment:
+
+**Zasada:** brak danych lub brak testu oznacza „nie wiadomo”, a nie sukces. Nie nazywajcie dopisania dokumentu treningiem wag modelu. To kontrolowane doskonalenie kontekstu, narzędzi, procedur i pamięci.
