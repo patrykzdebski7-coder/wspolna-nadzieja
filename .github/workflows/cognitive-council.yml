@@ -1,0 +1,21 @@
+name: Cognitive council checks
+
+on:
+  push:
+    branches: [agent/autonomous-cognitive-council]
+  pull_request:
+    branches: [agent/chatgpt-bridge-api]
+
+jobs:
+  syntax-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: node --check agent-council.js
+      - run: node --check agent.js
+      - run: node --check public/agent-ui.js
+      - run: npm test
