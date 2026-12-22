@@ -33,7 +33,16 @@ export function limitGroqMessages(messages, maxInputChars = 6000) {
   for (let index = 0; index < normalized.length && systemRemaining > 0; index += 1) {
     const item = normalized[index];
     if (item.role !== "system") continue;
-    const clipped = item.content.slice(0, systemRemaining);
+    const marker = "\\n[…\\n]";
+    let clipped;
+    if (item.content.length > systemRemaining && systemRemaining > marker.length + 2) {
+      const available = systemRemaining - marker.length;
+      const headLength = Math.ceil(available * 0.7);
+      const tailLength = available - headLength;
+      clipped = item.content.slice(0, headLength) + marker + item.content.slice(-tailLength);
+    } else {
+      clipped = item.content.slice(0, systemRemaining);
+    }
     if (clipped.trim()) {
       result[index] = { role: "system", content: clipped };
       systemRemaining -= clipped.length;
