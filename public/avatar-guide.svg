@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" role="img" aria-label="Fantastyczna przewodniczka Wspólnej Nadziei">
+<defs>
+ <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9eaff"/><stop offset=".34" stop-color="#a7a6ee"/><stop offset=".72" stop-color="#7767bd"/><stop offset="1" stop-color="#443d82"/></linearGradient>
+ <linearGradient id="face" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff0ed"/><stop offset="1" stop-color="#d8b8d7"/></linearGradient>
+ <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9d8ff"/><stop offset=".5" stop-color="#777bc4"/><stop offset="1" stop-color="#333d78"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#c5f8ff" stop-opacity=".65"/><stop offset="1" stop-color="#8f8bff" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<ellipse cx="212" cy="270" rx="165" ry="210" fill="url(#glow)" filter="url(#soft)"/>
+<path d="M75 494c9-92 38-141 101-164l41-12 44 10c76 22 102 81 110 166Z" fill="url(#cloth)" stroke="#b6c8ff" stroke-opacity=".5" stroke-width="3"/>
+<path d="M147 360l-42 45 39 88 61-70 57 70 49-91-46-42-49 42Z" fill="#222b58" opacity=".8"/>
+<path d="M164 311h99v82c-17 26-75 26-99 0Z" fill="url(#face)"/>
+<path d="M111 228c-8-91 35-161 104-168 85-9 135 57 127 158l-12 135-49 69-153-17-35-79Z" fill="url(#hair)" stroke="#d7e5ff" stroke-opacity=".6" stroke-width="3"/>
+<path d="M128 210c-9-67 29-121 88-127 69-7 104 45 96 112-17-21-35-36-57-47-29 31-73 47-127 62Z" fill="#d7e8ff" opacity=".52"/>
+<path d="M132 190c-22 55-17 132 18 179-41-20-66-72-65-130 1-72 38-139 91-164-30 37-41 72-44 115Z" fill="#7569b8"/>
+<path d="M291 178c39 42 46 112 19 174 38-31 55-88 42-146-12-55-45-96-86-115 18 28 25 56 25 87Z" fill="#6257a7"/>
+<ellipse cx="212" cy="236" rx="72" ry="94" fill="url(#face)"/>
+<path d="M142 214c5-67 43-107 88-108 37-1 67 19 84 54-39-15-65-35-86-58-19 48-43 83-86 112Z" fill="url(#hair)"/>
+<path d="M151 220c16-16 34-18 50-7" fill="none" stroke="#594d83" stroke-width="6" stroke-linecap="round"/>
+<path d="M224 212c17-9 34-7 48 7" fill="none" stroke="#594d83" stroke-width="6" stroke-linecap="round"/>
+<path d="M159 235c13-12 27-12 39 0-10 15-28 15-39 0Z" fill="#5b70ad"/><path d="M226 235c13-12 27-12 39 0-10 15-28 15-39 0Z" fill="#5b70ad"/>
+<ellipse cx="179" cy="235" rx="5" ry="8" fill="#f3ffff"/><ellipse cx="246" cy="235" rx="5" ry="8" fill="#f3ffff"/>
+<path d="M201 269c7 5 15 5 22 0" fill="none" stroke="#b77c9d" stroke-width="3" stroke-linecap="round"/>
+<path d="M179 290c18 13 43 13 62-1" fill="none" stroke="#bb789a" stroke-width="3" stroke-linecap="round"/>
+<path d="M142 177c-16 65-10 146 20 195-52-30-76-91-64-161 7-44 27-84 61-110Z" fill="#b9c7f5"/>
+<path d="M277 160c33 44 44 111 27 180 38-36 49-91 29-145-12-33-34-62-64-79Z" fill="#8d7ed0"/>
+<path d="M135 337c-20-43-23-90-12-131-31 56-29 134 8 186 13 19 28 34 47 44-21-29-34-61-43-99Z" fill="#d5e5ff"/>
+<path d="M286 337c20-43 23-90 12-131 31 56 29 134-8 186-13 19-28 34-47 44 21-29 34-61 43-99Z" fill="#9d8ee0"/>
+<path d="M179 377l32 38 32-38" fill="none" stroke="#f4e7ff" stroke-width="5" stroke-linecap="round"/>
+<path d="M211 402l-26 91h53Z" fill="#c6d9ff" opacity=".85"/>
+<circle cx="301" cy="127" r="13" fill="#a9efff" opacity=".85"/><path d="M301 103c-8 13-9 19 0 27 9-8 8-14 0-27Z" fill="#f5f2ff"/>
+<path d="M96 112l7 14 15 4-15 6-7 14-6-14-15-6 15-4Z" fill="#c4b8ff"/><path d="M333 292l6 12 13 5-13 5-6 12-5-12-13-5 13-5Z" fill="#a5eaff"/>
+</svg>
