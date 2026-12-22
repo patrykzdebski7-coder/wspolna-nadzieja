@@ -139,19 +139,19 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   // Wzajemne uczenie: każdy agent osobno opisuje, co zmienił w swoim rozumowaniu
   // i czego powinien się douczyć. To zapis wiedzy kontekstowej, nie trening wag.
   const brainLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.brain + "\nJesteś na etapie refleksji po debacie. Ucz się na krytyce Doradcy i Sceptyka. Nie powtarzaj podsumowania. Wskaż maksymalnie 3 konkretne korekty własnego stanowiska, czego się nauczyłeś, co nadal jest niepewne i jedno precyzyjne pytanie do dalszego researchu. Nie przedstawiaj hipotez jako faktów." },
+    { role: "system", content: COUNCIL_ROLES.brain + "\nJesteś na etapie refleksji po debacie. Ucz się na krytyce Doradcy i Sceptyka. Nie powtarzaj podsumowania. Wskaż maksymalnie 3 konkretne korekty własnego stanowiska. Dla każdej lekcji rozdziel: (1) wniosek potwierdzony w dostarczonym kodzie/dowodach, (2) hipotezę wymagającą źródła lub testu, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal jest niepewne i jedno precyzyjne pytanie badawcze. Nie przedstawiaj hipotez jako faktów." },
     { role: "user", content: userMessage("MATERIAŁ DO NAUKI MÓZGU:", [
       "Twoja pierwsza analiza:\n" + learningExcerpt(brain),
       "Niezależna recenzja Doradcy:\n" + learningExcerpt(advisor),
       "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
       "Końcowa synteza:\n" + learningExcerpt(synthesis)
     ]) }
-  ], { maxTokens: 200, maxInputChars: 4200 });
+  ], { maxTokens: 320, maxInputChars: 5200 });
   turns.push({ role: "brain", stage: "mutual_learning", content: brainLearning });
   await emit({ sender: "brain", recipient: "advisor", messageType: "status_update", topic, content: brainLearning, stage: "mutual_learning" });
 
   const advisorLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.advisor + "\nJesteś na etapie wzajemnej nauki. Nie broń automatycznie swojej poprzedniej oceny. Wskaż maksymalnie 3 rzeczy, które zaktualizowałeś po analizie i syntezie Mózgu, co Mózg trafnie zauważył, co nadal kwestionujesz i jedno precyzyjne pytanie do dalszego researchu. Zachowaj niezależność i oddziel fakty od hipotez." },
+    { role: "system", content: COUNCIL_ROLES.advisor + "\nJesteś na etapie wzajemnej nauki. Nie broń automatycznie swojej poprzedniej oceny. Wskaż maksymalnie 3 rzeczy, które zaktualizowałeś po debacie. Rozdziel: (1) wnioski potwierdzone dowodami, (2) hipotezy do sprawdzenia, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal kwestionujesz i jedno precyzyjne pytanie badawcze. Zachowaj niezależność." },
     { role: "user", content: userMessage("MATERIAŁ DO NAUKI DORADCY:", [
       "Twoja niezależna recenzja:\n" + learningExcerpt(advisor),
       "Pierwsza analiza Mózgu:\n" + learningExcerpt(brain),
