@@ -35,3 +35,27 @@ test("research pipeline aggregates results from five public APIs and records sou
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("research pipeline includes Stack Exchange technical knowledge and tracks six sources", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    let body;
+    if (url.includes("wikipedia.org")) body = JSON.stringify({ query: { pages: { 1: { pageid: 1, title: "Knowledge", extract: "Reference summary" } } } });
+    else if (url.includes("arxiv.org")) body = '<feed><entry><id>https://arxiv.org/abs/1234.5678</id><title>Research paper</title><summary>Paper abstract</summary><published>2026-01-01</published></entry></feed>';
+    else if (url.includes("crossref.org")) body = JSON.stringify({ message: { items: [{ title: ["Crossref work"], URL: "https://doi.org/10.1000/example", abstract: "Abstract" }] } });
+    else if (url.includes("openalex.org")) body = JSON.stringify({ results: [{ title: "OpenAlex work", doi: "https://doi.org/10.1000/openalex", publication_date: "2026-01-01" }] });
+    else if (url.includes("europepmc")) body = JSON.stringify({ resultList: { result: [{ title: "Europe PMC work", doi: "10.1000/pmc", abstractText: "Abstract", firstPublicationDate: "2026-01-01" }] } });
+    else if (url.includes("api.stackexchange.com")) body = JSON.stringify({ items: [{ title: "Node.js async patterns", body: "<p>Example and explanation</p>", creation_date: 1767225600, link: "https://stackoverflow.com/questions/123/node-async" }] });
+    else throw new Error("Unexpected source: " + url);
+    return { ok: true, headers: { get: () => null }, text: async () => body };
+  };
+  try {
+    const report = await researchPublicSources("Node.js async");
+    assert.equal(report.sourceCount, 6);
+    assert.deepEqual(report.sourceCoverage.map(item => item.status), ["available", "available", "available", "available", "available", "available"]);
+    assert.equal(report.sources.some(item => item.source === "Stack Exchange" && item.title === "Node.js async patterns"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
