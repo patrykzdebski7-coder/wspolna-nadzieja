@@ -2,7 +2,7 @@ name: Scheduled autonomous learning
 
 on:
   schedule:
-    - cron: "0 21,22 * * *"
+    - cron: "30 21,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,19 +19,19 @@ jobs:
     env:
       AGENT_SCHEDULE_TOKEN: ${{ secrets.AGENT_SCHEDULE_TOKEN }}
     steps:
-      - name: Run only at 23:00 Europe/Warsaw
+      - name: Run only at 23:30 Europe/Warsaw
         id: clock
         run: |
           if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          local_hour="$(TZ=Europe/Warsaw date +%H)"
-          if [ "$local_hour" = "23" ]; then
+          local_time="$(TZ=Europe/Warsaw date +%H:%M)"
+          if [ "$local_time" = "23:30" ]; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           else
             echo "proceed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::This UTC trigger is outside 23:00 Europe/Warsaw; safely skipping."
+            echo "::notice::This UTC trigger is outside 23:30 Europe/Warsaw; safely skipping."
           fi
 
       - name: Check schedule secret
