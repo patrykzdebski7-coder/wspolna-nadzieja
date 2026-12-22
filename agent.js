@@ -734,19 +734,30 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.get("/api/agent/capacity", requireOwner, async (_req, res) => {
-    const result = await pool.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    const queue = Object.fromEntries(result.rows.map(row => [row.status, row.count]));
+    const [counts, metrics] = await Promise.all([
+      pool.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status"),
+      pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE outcome='completed')::int AS completed, COUNT(*) FILTER (WHERE outcome='failed')::int AS failed, COALESCE(AVG(duration_ms) FILTER (WHERE outcome='completed'),0)::int AS averageDurationMs, COALESCE(AVG(prompt_chars+output_chars),0)::int AS averageCharacters FROM agent_task_metrics WHERE created_at > NOW() - INTERVAL '7 days'")
+    ]);
+    const queue = Object.fromEntries(counts.rows.map(row => [row.status, row.count]));
     res.json({
       parallelTaskWorkers: AGENT_MAX_PARALLEL_TASKS,
       maximumParallelTaskWorkers: 4,
       workerIntervalMs: WORKER_INTERVAL_MS,
+      scheduling: "priority_desc_then_fifo",
       queue,
+      metricsLast7Days: metrics.rows[0],
       safeguards: {
         taskApprovalRequired: true,
         externalActionsEnabled: false,
-        productionChangesEnabled: false
+        productionChangesEnabled: false,
+        revenueActionsRequireOwnerApproval: true
       }
     });
+  });
+
+  app.get("/api/agent/revenue-opportunities", requireOwner, async (_req, res) => {
+    const result = await pool.query("SELECT id,title,description,estimated_revenue,estimated_cost,currency,evidence,risk_notes,status,created_at,updated_at FROM agent_revenue_opportunities ORDER BY created_at DESC LIMIT 50");
+    res.json({ opportunities: result.rows, externalActionsEnabled: false, approvalRequired: true });
   });
 
   app.post("/api/agent/tasks", requireOwner, async (req, res) => {
