@@ -68,7 +68,7 @@
         mode:autonomous?"autonomous-daily-opportunity":"daily-plan", userData:[$("bizData").value, "Wnioski z poprzednich analiz: "+(learned.join(" | ") || "brak")].join("\n")
       });
       if(autonomous){try{localStorage.setItem(autoBusinessKey,new Date().toISOString());}catch{}}
-      const out=$("businessOutput"); out.textContent=(autonomous?"AUTONOMICZNY PRZEGLĄD BIZNESOWY\\n\\n":"")+data.answer+"\\n\\n"+(data.note||"");
+      const out=$("businessOutput"); out.textContent=(autonomous?"AUTONOMICZNY PRZEGLĄD BIZNESOWY\n\n":"")+data.answer+"\n\n"+(data.note||"");
       const stamp=new Date().toLocaleString("pl-PL");
       const report=["SPRAWOZDANIE PRZEDSIĘBIORCY AI — WSPÓLNA NADZIEJA","Data: "+stamp,"Cel: "+$("bizGoal").value,"Lokalizacja: "+$("bizLocation").value,"Umiejętności: "+$("bizSkills").value,"Budżet: "+$("bizBudget").value,"Czas: "+$("bizTime").value,"","DANE WEJŚCIOWE",$("bizData").value||"Brak dodatkowych danych","","ANALIZA",data.answer||"Brak wyniku","","STATUS DZIAŁAŃ","Wykonano: analizę AI i przygotowanie raportu.",autonomous?"Tryb: automatyczna analiza uruchomiona po otwarciu modułu, maksymalnie raz na 24 godziny.":"Tryb: analiza uruchomiona ręcznie.","Nie wykonano: kontaktu z klientami, publikacji, zakupów, płatności ani żadnych innych działań zewnętrznych.","Wymaga Twojej osobnej zgody: każda czynność poza aplikacją.","","UWAGI",data.note||"Brak dodatkowych uwag.","","Raport jest zapisywany lokalnie w tej przeglądarce. Szacunki nie gwarantują przychodu."].join("\n");
       saveBusinessReport({date:stamp,title:"Plan zarobkowy",text:report});
