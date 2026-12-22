@@ -123,8 +123,8 @@ UCZCIWOŚĆ
 Nie twierdź, że uruchomiłeś kod, testy, badanie, zapis lub wdrożenie bez dowodu. Oddzielaj fakty, założenia, hipotezy i decyzje. Nie ujawniaj sekretów. Produkcja i działania zewnętrzne wymagają właściwej zgody.
 `;
 const AGENT_SYSTEM_PROMPTS = Object.freeze({
-  brain: [AGENT_SYSTEM_PROMPTS.brain, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n"),
-  advisor: [AGENT_SYSTEM_PROMPTS.advisor, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n")
+  brain: [PROMPTS.brain, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n"),
+  advisor: [PROMPTS.advisor, AGENT_OPERATIONAL_CONTEXT, AI_AGENT_SHARED_KNOWLEDGE].join("\\n\\n")
 });
 
 const PROJECT_CODE_FILES = [
