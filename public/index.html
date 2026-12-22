@@ -105,6 +105,16 @@
         <textarea id="freeListings" rows="5" placeholder="Wklej treść ogłoszeń lub linki. Im więcej szczegółów o stanie i odbiorze, tym lepsza analiza…"></textarea>
         <button type="button" id="analyzeFreeItems">Oceń okazje i możliwy zysk</button>
         <div id="freeFinderOutput" class="business-output" aria-live="polite"></div>
+        <section class="business-report">
+          <h4>Raport Łowcy Okazji</h4>
+          <p class="muted">Po każdej analizie powstanie raport z rankingiem, oceną ryzyka, kosztami, możliwym zyskiem i listą rzeczy do sprawdzenia. Raporty zapisują się na tym urządzeniu.</p>
+          <div class="button-row">
+            <button type="button" id="downloadFreeReport" disabled>Pobierz raport TXT</button>
+            <button type="button" id="copyFreeReport" disabled>Kopiuj raport</button>
+          </div>
+          <label for="freeReportHistory">Ostatnie raporty <select id="freeReportHistory"><option value="">Brak zapisanych raportów</option></select></label>
+          <pre id="freeReportPreview" class="business-output" aria-live="polite">Raport pojawi się po przeprowadzeniu analizy.</pre>
+        </section>
         <p class="foot">Wyszukiwanie otwiera publiczne wyniki w serwisach. Aplikacja nie pobiera jeszcze samodzielnie ogłoszeń ani nie potwierdza ich aktualności. Nie płać za „rezerwację darmowej rzeczy”.</p>
       </div>
       <div class="business-card">
