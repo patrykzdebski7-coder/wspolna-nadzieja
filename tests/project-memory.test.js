@@ -10,8 +10,8 @@ test("ranks project memory against the current user message and returns bounded 
       captured = { sql, params };
       return {
         rows: [
-          { category: "learning", content: "PostgreSQL pamięć semantyczna", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
-          { category: "self_review", content: "Ogólne wnioski o testach", created_at: new Date("2026-12-21T10:00:00Z"), relevance: 0.1 }
+          { category: "learning", content: "PostgreSQL pamięć semantyczna", verification_status: "verified", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
+          { category: "self_review", content: "Ogólne wnioski o testach", verification_status: "verified", created_at: new Date("2026-12-21T10:00:00Z"), relevance: 0.1 }
         ]
       };
     }
@@ -32,7 +32,7 @@ test("caps the search phrase and total memory context", async () => {
   const pool = {
     query: async (_sql, values) => {
       params = values;
-      return { rows: [{ category: "learning", content: "W".repeat(9000), created_at: null }] };
+      return { rows: [{ category: "learning", content: "W".repeat(9000), verification_status: "verified", created_at: null }] };
     }
   };
   const notes = await loadProjectMemory(pool, true, "x".repeat(9000));
@@ -73,7 +73,7 @@ test("falls back to recent project memory when the topic has no full-text match"
     query: async (sql, params) => {
       calls.push({ sql, params });
       if (calls.length === 1) return { rows: [] };
-      return { rows: [{ category: "learning", content: "Ostatni zapis", created_at: null }] };
+      return { rows: [{ category: "learning", content: "Ostatni zapis", verification_status: "verified", created_at: null }] };
     }
   };
   const notes = await loadProjectMemory(pool, true, "temat bez dopasowania");
@@ -107,7 +107,7 @@ test("autonomous research rotates across broad topics instead of alternating bet
 });
 
 
-test("pending-review agent lessons never enter chat or council memory context", async () => {
+test("only owner-verified agent lessons enter chat or council memory context", async () => {
   const calls = [];
   const pool = {
     query: async (sql, params) => {
@@ -118,8 +118,24 @@ test("pending-review agent lessons never enter chat or council memory context", 
   await loadProjectMemory(pool, true, "nowy temat");
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.match(call.sql, /verification_status IS DISTINCT FROM 'pending_review'/);
+    assert.match(call.sql, /verification_status = 'verified'/);
   }
   assert.match(calls[0].sql, /to_tsvector/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+});
+
+
+test("unverified, pending-review, rejected and legacy NULL lessons stay out of model context", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [] };
+    }
+  };
+  await loadProjectMemory(pool, true, "temat");
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.match(call.sql, /verification_status = 'verified'/);
+  }
 });
