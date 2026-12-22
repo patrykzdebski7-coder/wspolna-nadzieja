@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "../agent-concurrency.js";
 
-test("resolveAgentConcurrency stosuje bezpieczne granice 1–4", () => {
+test("resolveAgentConcurrency stosuje bezpieczne granice 1–8", () => {
   assert.equal(resolveAgentConcurrency("3"), 3);
   assert.equal(resolveAgentConcurrency("99"), 8);
   assert.equal(resolveAgentConcurrency("0"), 1);

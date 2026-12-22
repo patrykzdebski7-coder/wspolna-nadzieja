@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { recoverStaleAgentTasks } from "../agent-task-recovery.js";
 
 test("marks only expired running tasks as failed and audits each recovery", async () => {
@@ -53,4 +54,12 @@ test("audit failure does not interrupt recovery of remaining stale tasks", async
   });
   assert.deepEqual(recovered.map(task => task.id), ["task-1", "task-2"]);
   assert.deepEqual(audited, ["task-1", "task-2"]);
+});
+
+
+test("agent worker renews the lease while a task is actively running", () => {
+  const source = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.match(source, /const heartbeat = setInterval\(\(\) =>/);
+  assert.match(source, /UPDATE agent_tasks SET updated_at=NOW\(\) WHERE id=\$1 AND status='running'/);
+  assert.match(source, /clearInterval\(heartbeat\)/);
 });

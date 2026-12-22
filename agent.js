@@ -11,11 +11,13 @@ import { loadProjectMemoryRows } from "./project-memory.js";
 import { resolveAgentConcurrency, runAgentTaskBatch } from "./agent-concurrency.js";
 import { recoverStaleAgentTasks } from "./agent-task-recovery.js";
 import { withPgAdvisoryLock } from "./pg-advisory-lock.js";
+import { createModelRouter, resolveRoleProvider } from "./ai-model-router.js";
 
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 15 * 1000;
-const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3", 3, 8);
+const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "8", 8, 8);
+const councilModelRouter = createModelRouter();
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
@@ -183,7 +185,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       ALTER TABLE agent_memory
         ADD COLUMN IF NOT EXISTS verification_status TEXT NOT NULL DEFAULT 'unverified';
-      DO $
+      DO $$
       BEGIN
         IF NOT EXISTS (
           SELECT 1 FROM pg_constraint
@@ -194,7 +196,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             ADD CONSTRAINT agent_memory_verification_status_check
             CHECK (verification_status IN ('unverified','pending_review','verified','rejected'));
         END IF;
-      END $;
+      END $$;
       CREATE INDEX IF NOT EXISTS agent_memory_verification_created_idx
         ON agent_memory(verification_status, created_at DESC);
       CREATE INDEX IF NOT EXISTS agent_memory_content_search_idx
@@ -242,6 +244,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS agent_council_runs_created_idx ON agent_council_runs(created_at DESC);
+      ALTER TABLE agent_council_runs ADD COLUMN IF NOT EXISTS model_usage JSONB NOT NULL DEFAULT '{}'::jsonb;
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
@@ -547,11 +550,37 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_council_runs(id,topic,status) VALUES($1,$2,'started')",
         [correlationId, validation.value.topic]
       );
+      // Zachowujemy każde wywołanie modelu: ta sama rola może być uruchamiana
+      // wielokrotnie w trakcie debaty i etapu wzajemnego uczenia.
+      const modelUsage = { calls: [] };
       const result = await runCognitiveCouncil({
-        ask: (messages, options = {}) => askGroq(messages, {
-            maxTokens: options.maxTokens || 450,
-            maxInputChars: options.maxInputChars || 4000
-          }),
+        ask: async (messages, options = {}) => {
+          const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
+          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
+          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+          const selectedProvider = resolveRoleProvider(role);
+          if (!selectedProvider) {
+            const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
+            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+          }
+          if (selectedProvider.name === "groq") {
+            const entry = { role, provider: "groq", model: model || selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
+            // Preserve the established Groq prompt budget, queue and rate-limit cooldown.
+            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+          }
+          const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000, temperature: 0.2 });
+          const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+          modelUsage[role] ||= [];
+          modelUsage[role].push(entry);
+          modelUsage.calls.push(entry);
+          return response.content;
+        },
         correlationId,
         onTurn: async (message) => {
           await pool.query(
@@ -582,9 +611,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           }).slice(0, 5000)]
         );
       }
+      result.modelUsage = modelUsage;
+      const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
+      result.modelIndependence = usedProviders.length > 1
+        ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
+        : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
       await pool.query(
-        "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,updated_at=NOW() WHERE id=$1",
-        [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000)]
+        "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,model_usage=$6::jsonb,updated_at=NOW() WHERE id=$1",
+        [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000), JSON.stringify(modelUsage)]
       );
       await audit("cognitive_council_completed", null, {
         correlationId, roles: result.roles, turns: result.turns.length, execution: "analysis_only"
@@ -607,7 +641,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const rawLimit = Number(req.query.limit ?? 20);
     const limit = Number.isInteger(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 20;
     const result = await pool.query(
-      "SELECT id,topic,status,roles,turn_count AS \"turnCount\",model_independence AS \"modelIndependence\",summary,error,created_at,updated_at FROM agent_council_runs ORDER BY created_at DESC LIMIT $1",
+      "SELECT id,topic,status,roles,turn_count AS \"turnCount\",model_independence AS \"modelIndependence\",model_usage AS \"modelUsage\",summary,error,created_at,updated_at FROM agent_council_runs ORDER BY created_at DESC LIMIT $1",
       [limit]
     );
     res.json({ runs: result.rows, limit });
@@ -881,6 +915,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const task = claimed.rows[0];
     const startedAt = Date.now();
     let promptChars = 0;
+    // Keep the task lease alive while a long model/research call is still running.
+    // Recovery only marks tasks stale when this heartbeat has stopped.
+    const heartbeat = setInterval(() => {
+      pool.query(
+        "UPDATE agent_tasks SET updated_at=NOW() WHERE id=$1 AND status='running'",
+        [task.id]
+      ).catch(error => console.error("Agent task heartbeat:", error.message));
+    }, 60_000);
+    heartbeat.unref?.();
     try {
       const kindPrompt = task.kind === "business"
         ? "Przygotuj analizę legalnej możliwości zarobku dla finansowania rozwoju aplikacji. Nie kontaktuj się z klientami, nie publikuj ofert, nie zakładaj kont, nie wydawaj pieniędzy. Podaj model przychodu, koszty, ryzyka, dowody popytu, niepewność i plan wymagający akceptacji właściciela. Nie obiecuj zarobku."
@@ -930,6 +973,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await pool.query("UPDATE agent_tasks SET status='failed',error=$2,completed_at=NOW(),updated_at=NOW() WHERE id=$1", [task.id,String(error.message || "Błąd").slice(0,500)]);
       await pool.query("INSERT INTO agent_task_metrics(task_id,outcome,duration_ms,prompt_chars,output_chars,advisor_review_status) VALUES($1,'failed',$2,$3,0,'not_run')", [task.id,Date.now()-startedAt,promptChars]).catch(() => {});
       await audit("task_failed", task.id, { message: String(error.message || "Błąd").slice(0,300) });
+    } finally {
+      clearInterval(heartbeat);
     }
     return true;
   }
