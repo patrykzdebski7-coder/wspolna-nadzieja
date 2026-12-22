@@ -1,5 +1,5 @@
 const CACHE_NAME = "wspolna-nadzieja-shell-v5";
-const APP_SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon.svg", "/entrepreneur.js", "/agent-ui.js"];
+const APP_SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon.svg", "/entrepreneur.js", "/agent-ui.js", "/avatar-voice.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
