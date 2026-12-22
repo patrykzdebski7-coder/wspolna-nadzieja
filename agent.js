@@ -126,8 +126,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       INSERT INTO agent_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
       CREATE TABLE IF NOT EXISTS agent_messages (
         id TEXT PRIMARY KEY,
-        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','system')),
-        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','system')),
+        sender TEXT NOT NULL CHECK (sender IN ('brain','advisor','engineer','skeptic','system')),
+        recipient TEXT NOT NULL CHECK (recipient IN ('brain','advisor','engineer','skeptic','system')),
         message_type TEXT NOT NULL CHECK (message_type IN ('analysis_request','analysis_result','review_request','review_result','improvement_proposal','status_update')),
         topic TEXT NOT NULL,
         content TEXT NOT NULL,
@@ -136,6 +136,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         read_at TIMESTAMPTZ
       );
+      ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_sender_check;
+      ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_sender_check
+        CHECK (sender IN ('brain','advisor','engineer','skeptic','system'));
+      ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_recipient_check;
+      ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_recipient_check
+        CHECK (recipient IN ('brain','advisor','engineer','skeptic','system'));
       CREATE INDEX IF NOT EXISTS agent_messages_recipient_created_idx ON agent_messages(recipient, created_at, id);
       CREATE TABLE IF NOT EXISTS agent_audit (
         id BIGSERIAL PRIMARY KEY,
