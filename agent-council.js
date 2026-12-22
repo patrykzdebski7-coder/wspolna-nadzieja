@@ -143,6 +143,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { role: "user", content: userMessage("MATERIAŁ DO NAUKI MÓZGU:", [
       "Twoja pierwsza analiza:\n" + learningExcerpt(brain),
       "Niezależna recenzja Doradcy:\n" + learningExcerpt(advisor),
+      "Ocena Inżyniera:\n" + learningExcerpt(engineer),
       "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
       "Końcowa synteza:\n" + learningExcerpt(synthesis)
     ]) }
@@ -156,9 +157,10 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       "Twoja niezależna recenzja:\n" + learningExcerpt(advisor),
       "Pierwsza analiza Mózgu:\n" + learningExcerpt(brain),
       "Odpowiedź końcowa Mózgu:\n" + learningExcerpt(synthesis),
+      "Ocena Inżyniera:\n" + learningExcerpt(engineer),
       "Audyt Sceptyka:\n" + learningExcerpt(skeptic)
     ]) }
-  ], { maxTokens: 200, maxInputChars: 4200 });
+  ], { maxTokens: 320, maxInputChars: 5200 });
   turns.push({ role: "advisor", stage: "mutual_learning", content: advisorLearning });
   await emit({ sender: "advisor", recipient: "brain", messageType: "status_update", topic, content: advisorLearning, stage: "mutual_learning" });
 
