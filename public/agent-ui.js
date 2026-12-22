@@ -25,7 +25,7 @@
   }
   async function refresh() {
     try {
-      const [status,tasks,memory] = await Promise.all([api("/status"),api("/tasks"),api("/memory")]);
+      const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
       statusBox.textContent = "Agent aktywny. Baza gotowa. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Pracownik sprawdza kolejkę co minutę, gdy serwer działa.";
       selfReview.checked = status.selfReviewEnabled;
       taskList.replaceChildren();
@@ -44,6 +44,9 @@
         }
         taskList.append(card);
       }
+      const auditList=document.querySelector("#agentAudit");
+      auditList.replaceChildren();
+      for(const event of audit.events){const line=document.createElement("p");line.textContent=new Date(event.created_at).toLocaleString()+" — "+event.event+(event.task_id?" — "+event.task_id:"");auditList.append(line);}
       memoryList.replaceChildren();
       for(const item of memory.memories){
         const row=document.createElement("div");row.className="answer";
