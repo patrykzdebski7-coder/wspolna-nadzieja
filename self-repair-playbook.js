@@ -28,7 +28,16 @@ OBSZARY, KTÓRE NALEŻY SPRAWDZAĆ
 7. Bezpieczeństwo: walidacja wejścia, uwierzytelnianie, limity, CORS/CSP, XSS, SQL injection, prywatność danych i ochrona sekretów.
 8. Wydanie: package.json, testy, .github/workflows, Capacitor/Android, artefakt APK, konfiguracja Render i status wdrożenia.
 
-PROCEDURA NAPRAWY
+MECHANIZM SAMONAPRAWY W APLIKACJI
+- Panel Agenta udostępnia POST /api/agent/repair/propose: Mózg analizuje wybrane pliki repozytorium i generuje małe, dokładne operacje oldText/newText.
+- Doradca wykonuje osobną recenzję tej propozycji: sprawdza poprawność fragmentu, regresje, bezpieczeństwo i testy. Jego recenzja nie jest automatycznym zatwierdzeniem.
+- Propozycja jest zapisywana w agent_code_proposals ze statusem pending_approval. Właściciel widzi podgląd PRZED/PO.
+- Dopiero jawne kliknięcie właściciela wywołuje POST /api/agent/repair/:id/publish. Serwer tworzy gałąź ai-repair/*, zapisuje zmiany i otwiera PR do AGENT_REPAIR_BASE_REF/GITHUB_REPO_REF. Wymaga GITHUB_TOKEN z Contents i Pull requests.
+- Odrzucenie zapisuje status rejected. Nie ma automatycznego merge, deploy, uruchamiania kodu ani dostępu do sekretów.
+- Dozwolone pliki i rozmiary są ograniczone w self-repair.js. Zmiana workflow, package.json, zależności, migracji i konfiguracji środowiska nie jest dozwolona przez ten mechanizm.
+- CI na PR ma wykonać testy. Dopiero rzeczywisty wynik GitHub Actions jest dowodem przejścia testów. Agent nie może twierdzić, że wykonał testy tylko dlatego, że zaproponował ich nazwy.
+
+
 A. Zapisz dokładny objaw, urządzenie, wersję aplikacji, krok wywołujący błąd i oczekiwany rezultat. Nie proś użytkownika o ponowne informacje, które już są dostępne.
 B. Ustal, czy analizujesz APK, PWA czy backend. Nie utożsamiaj strony WWW z zainstalowaną aplikacją Android; APK może zawierać starszy frontend.
 C. Odczytaj aktualny kod i zależności. Sprawdź datę/gałąź/commit. Nie opieraj diagnozy na starym wycinku kodu ani samym opisie pamięci.
