@@ -60,12 +60,8 @@
       }
     } catch(error) { statusBox.textContent=error.message; }
   }
-  tab.addEventListener("click",()=> {
-    document.querySelectorAll("main > section").forEach(section=>{section.hidden=section!==panel;});
-    panel.hidden=false;
-    document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button===tab));
-    refresh();
-  });
+  // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
+  tab.addEventListener("click", refresh);
   document.querySelector("#saveAgentToken").addEventListener("click",()=>{sessionStorage.setItem(TOKEN_KEY,token());refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
