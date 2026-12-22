@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1424">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nadzieja">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <meta name="description" content="Wspólna Nadzieja — współpraca człowieka i AI.">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
@@ -15,6 +20,10 @@
       <p class="eyebrow">CZŁOWIEK I AI — DWIE DROGI, WSPÓLNA PRZYSZŁOŚĆ</p>
       <h1>Wspólna Nadzieja</h1>
       <p class="muted">Mózg · Doradca · Wspólna debata</p>
+      <div class="app-install-bar">
+        <button type="button" id="installApp" class="install-app-button">＋ Zainstaluj aplikację</button>
+        <span id="installAppStatus" role="status">Dodaj Wspólną Nadzieję do ekranu telefonu.</span>
+      </div>
     </header>
     <nav aria-label="Główne moduły">
       <button type="button" data-tab="brain" class="active">Mózg</button>
@@ -268,6 +277,7 @@
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
+  <script src="/pwa.js" defer></script>
   <script src="/ai-hub.js" defer></script>
   <script src="/entrepreneur.js" defer></script>
   <script src="/agent-ui.js" defer></script>
