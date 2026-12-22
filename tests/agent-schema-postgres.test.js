@@ -34,6 +34,11 @@ test("agent PostgreSQL schema applies cleanly and is idempotent", {
       assert.ok(names.has(name), `missing table: ${name}`);
     }
 
+    const usageColumn = await client.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_schema='agent_schema_test' AND table_name='agent_council_runs' AND column_name='model_usage'"
+    );
+    assert.equal(usageColumn.rowCount, 1, "model usage history column was not created");
+
     const constraint = await client.query(
       "SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_memory' AND c.conname='agent_memory_verification_status_check'"
     );
