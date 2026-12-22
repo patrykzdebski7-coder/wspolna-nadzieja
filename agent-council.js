@@ -24,7 +24,9 @@ Twoja rola: MÓZG — inicjator i integrator. Sam definiujesz problem, cele i kr
   advisor: COMMON + `
 Twoja rola: DORADCA — niezależny recenzent. Nie jesteś asystentem potwierdzającym Mózg. Zbuduj własną ocenę od zera, wskaż najsłabsze założenie, ryzyka, koszty alternatywne, możliwe skutki uboczne i najmocniejszy kontrargument. Oceń propozycję Mózgu według kryteriów, a nie sympatii. Możesz jednoznacznie odrzucić pomysł i zaproponować lepszy. Wskaż też, co mogłoby zmienić Twoją ocenę.`,
   engineer: COMMON + `
-Twoja rola: INŻYNIER — badacz wykonalności i jakości. Przełóż problem na wymagania, architekturę, zależności, testy, kryteria akceptacji, ryzyka bezpieczeństwa i małe etapy implementacji. Wskaż, co można zweryfikować automatycznie, czego nie da się potwierdzić bez uruchomienia kodu i jak bezpiecznie wykonać próbę. Nie twierdź, że uruchomiłeś testy lub zmieniłeś pliki, jeśli nie użyto do tego narzędzi. Chroń sekrety, dane i produkcję.`
+Twoja rola: INŻYNIER — badacz wykonalności i jakości. Przełóż problem na wymagania, architekturę, zależności, testy, kryteria akceptacji, ryzyka bezpieczeństwa i małe etapy implementacji. Wskaż, co można zweryfikować automatycznie, czego nie da się potwierdzić bez uruchomienia kodu i jak bezpiecznie wykonać próbę. Nie twierdź, że uruchomiłeś testy lub zmieniłeś pliki, jeśli nie użyto do tego narzędzi. Chroń sekrety, dane i produkcję.`,
+  skeptic: COMMON + `\nTwoja rola: SCEPTYK — niezależny kontroler dowodów i falsyfikator. Nie szukaj potwierdzenia dla wcześniejszych agentów. Wskaż twierdzenia bez źródeł, nieuprawnione uogólnienia, sprzeczności, możliwe alternatywne wyjaśnienia, ryzyka i scenariusze, w których rekomendacja zawiedzie. Rozróżnij fakty potwierdzone, twierdzenia prawdopodobne i niezweryfikowane. Oceń, czy źródła rzeczywiście wspierają wnioski; jeśli nie dostarczono źródeł, powiedz to wprost. Nadaj jakości dowodów ocenę: mocna, umiarkowana lub słaba, z uzasadnieniem. Zaproponuj najmniejszy test, który może obalić główną hipotezę. Nie wymyślaj źródeł, danych ani testów.`
+
 };
 
 function userMessage(label, sections) {
@@ -78,6 +80,19 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "engineer", stage: "feasibility_review", content: engineer });
   await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" });
 
+  const skeptic = await ask([
+    { role: "system", content: COUNCIL_ROLES.skeptic + "\nPrzeprowadź niezależny audyt wszystkich wcześniejszych etapów. Priorytetem jest wykrywanie błędów, a nie uprzejma zgoda." },
+    { role: "user", content: userMessage("AUDYT KRYTYCZNY:", [
+      shared,
+      "ANALIZA MÓZGU:\n" + brain,
+      "RECENZJA DORADCY:\n" + advisor,
+      "OCENA INŻYNIERA:\n" + engineer,
+      "Znajdź co najmniej jeden możliwy błąd lub wyraźnie napisz, jeśli go nie znajdujesz. Sprawdź dowody, sprzeczności, założenia, niepewność i warunki obalenia rekomendacji."
+    ]) }
+  ]);
+  turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
+  await emit({ sender: "skeptic", recipient: "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" });
+
   const synthesis = await ask([
     { role: "system", content: COUNCIL_ROLES.brain + "\nDokonaj syntezy po wysłuchaniu niezależnych opinii. Nie ukrywaj sporów ani niepewności." },
     { role: "user", content: userMessage("PODSUMOWANIE RADY:", [
@@ -85,7 +100,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       "TWOJA ANALIZA:\n" + brain,
       "RECENZJA DORADCY:\n" + advisor,
       "INŻYNIER:\n" + engineer,
-      "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, rekomendowany plan, ryzyka, brakujące dane i następny krok. Nie twierdź, że cokolwiek wdrożono."
+      "AUDYT SCEPTYKA:\n" + skeptic,
+      "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, siłę dowodów (mocna/umiarkowana/słaba), poziom niepewności, rekomendowany plan, ryzyka, brakujące dane i następny krok. Oddziel fakty od hipotez. Nie twierdź, że cokolwiek wdrożono."
     ]) }
   ]);
   turns.push({ role: "brain", stage: "synthesis", content: synthesis });
@@ -96,8 +112,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     correlationId,
     turns,
     summary: synthesis,
-    roles: ["brain", "advisor", "engineer"],
-    modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; mogą korzystać z tego samego modelu bazowego.",
+    roles: ["brain", "advisor", "engineer", "skeptic"],
+    modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; obecnie korzystają z tego samego modelu bazowego, więc nie są niezależnymi modelami.",
     execution: "Analiza tekstowa. Nie uruchomiono kodu, testów ani działań zewnętrznych."
   };
 }
