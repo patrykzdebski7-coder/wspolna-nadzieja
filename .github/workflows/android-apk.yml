@@ -5,7 +5,17 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "public/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/android-apk.yml"
   pull_request:
+    paths:
+      - "public/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
