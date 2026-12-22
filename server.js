@@ -234,8 +234,11 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {})
     }
 
     if (!response.ok) {
-      const error = new Error(data.error?.message || `Błąd Groq (HTTP ${response.status}).`);
-      error.status = response.status === 429 ? 429 : 502;
+      const upstreamMessage = String(data.error?.message || "");
+      const error = new Error(response.status === 413
+        ? "Żądanie do modelu AI jest za duże. Skróć kontekst lub wiadomość i spróbuj ponownie."
+        : upstreamMessage || `Błąd Groq (HTTP ${response.status}).`);
+      error.status = response.status === 429 ? 429 : response.status === 413 ? 413 : 502;
       throw error;
     }
     const answer = data.choices?.[0]?.message?.content;
