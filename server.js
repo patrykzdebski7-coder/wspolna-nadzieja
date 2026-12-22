@@ -118,7 +118,7 @@ Używaj zwykłego tekstu i krótkich, czytelnych akapitów. Nie używaj gwiazdek
 Jeśli trzeba uporządkować kilka punktów, użyj prostych nagłówków zapisanych zwykłym tekstem albo numeracji 1., 2., 3. bez ozdobników. Nie rozbijaj każdej myśli na osobny punkt. Nie wstawiaj sztucznych separatorów. Zachowuj czytelne akapity i naturalne zdania.
 Przed wysłaniem sprawdź odpowiedź pod kątem błędów językowych, powtórzeń, urwanych zdań i niepotrzebnych znaków. Nie zmieniaj znaczenia, liczb, nazw ani poziomu pewności informacji. `;
 
-async function askGroq(messages, { maxTokens = 900 } = {}) {
+async function askGroq(messages, { maxTokens = 900, temperature = 0.7 } = {}) {
   messages = [
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
@@ -131,7 +131,7 @@ async function askGroq(messages, { maxTokens = 900 } = {}) {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, messages, temperature: 0.7, max_tokens: Math.max(200, Math.min(1200, Number(maxTokens) || 900)) }),
+    body: JSON.stringify({ model: MODEL, messages, temperature: Number.isFinite(Number(temperature)) ? Math.max(0, Math.min(2, Number(temperature))) : 0.7, max_tokens: Math.max(200, Math.min(4000, Number(maxTokens) || 900)) }),
     signal: AbortSignal.timeout(60000)
   });
   const raw = await response.text();
