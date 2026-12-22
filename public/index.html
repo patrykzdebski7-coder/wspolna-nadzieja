@@ -150,7 +150,7 @@
     </section>
     <section id="agentPanel" hidden>
       <h2>Agent Wspólnej Nadziei</h2>
-      <p class="muted">Twórz zadania dla Agenta. Każde zadanie wymaga Twojej zgody przed uruchomieniem. Na tym etapie Agent wykonuje analizy, szkice i notatki wiedzy — nie wysyła wiadomości, nie kupuje i nie publikuje.</p>
+      <p class="muted">Agent może automatycznie rozpoczynać wyłącznie wewnętrzne analizy, szkice i notatki AI. Nie wysyła wiadomości, nie publikuje, nie kupuje, nie płaci i nie usuwa danych.</p>
       <div class="business-card">
         <h3>Bezpieczny dostęp właściciela</h3>
         <label for="agentToken">Klucz właściciela (OWNER_ACCESS_TOKEN z Render)</label>
@@ -167,6 +167,11 @@
         <label for="agentTaskDescription">Co Agent ma zrobić?</label>
         <textarea id="agentTaskDescription" rows="4" maxlength="5000" placeholder="Opisz zadanie..."></textarea>
         <button type="button" id="createAgentTask">Wyślij do zatwierdzenia</button>
+      </div>
+      <div class="business-card">
+        <h3>Szybkie zatwierdzanie</h3>
+        <label><input id="agentAutoApprove" type="checkbox"> Automatycznie zatwierdzaj wewnętrzne analizy, szkice i notatki AI</label>
+        <p class="foot">To ustawienie nie zezwala na działania poza aplikacją. Wysyłka, publikacja, zakupy, płatności, usuwanie danych i zmiany kont nadal wymagają osobnej zgody.</p>
       </div>
       <div class="business-card">
         <h3>Samorozwój i przegląd pracy</h3>
