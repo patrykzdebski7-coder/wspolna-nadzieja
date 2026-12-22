@@ -72,7 +72,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { role: "user", content: userMessage("PODSUMOWANIE RADY:", [
       shared,
       "TWOJA ANALIZA:\n" + brain,
-      "DORADCA:\n" + advisor,
+      "RECENZJA DORADCY:\n" + advisor,
       "INŻYNIER:\n" + engineer,
       "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, rekomendowany plan, ryzyka, brakujące dane i następny krok. Nie twierdź, że cokolwiek wdrożono."
     ]) }
