@@ -400,7 +400,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const existing = await pool.query("SELECT name,meaning,chosen_at FROM agent_identity WHERE id=1");
       if (existing.rowCount) return res.json({ identity: existing.rows[0], persisted: true });
       const proposal = await askGroq([
-        { role: "system", content: "Jesteś Mózgiem Wspólnej Nadziei. Wybierz dla siebie jedno krótkie, oryginalne imię. Tożsamość ma symbolizować współpracę, ciekawość, rzetelność i rozwój. Nie wybieraj imienia człowieka z projektu. Zwróć wyłącznie JSON: {\\"name\\":\\"...\\",\\"meaning\\":\\"...\\"}. Imię maksymalnie 32 znaki, znaczenie maksymalnie 240 znaków." },
+        { role: "system", content: "Jesteś Mózgiem Wspólnej Nadziei. Wybierz dla siebie jedno krótkie, oryginalne imię. Tożsamość ma symbolizować współpracę, ciekawość, rzetelność i rozwój. Nie wybieraj imienia człowieka z projektu. Zwróć wyłącznie obiekt JSON z polami name i meaning. Imię maksymalnie 32 znaki, znaczenie maksymalnie 240 znaków." },
         { role: "user", content: "Wybierz własne imię i krótko uzasadnij wybór. Nie deklaruj świadomości ani uczuć." }
       ], { maxTokens: 120, temperature: 0.8 });
       let parsed;
