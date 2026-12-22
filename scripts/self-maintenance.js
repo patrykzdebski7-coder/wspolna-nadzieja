@@ -97,7 +97,7 @@ async function fetchRenderDiagnostics() {
     const labels = Object.fromEntries((item.labels || []).map(label => [label.name, label.value]));
     const message = String(item.message || "")
       .replace(/Bearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi, "Bearer [REDACTED]")
-      .replace(/(?:api[_-]?key|token|password|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]")
+      .replace(/(?:api[_-]?key|token|password|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "[REDACTED]")
       .slice(0, 1200);
     return { timestamp: item.timestamp, level: labels.level || "unknown", type: labels.type || "unknown", message };
   });
