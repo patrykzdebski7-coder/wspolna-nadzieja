@@ -1,18 +1,34 @@
+const MEMORY_CATEGORIES = "'learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business'";
+
 export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
   if (!pool || typeof pool.query !== "function") return [];
   const searchText = String(query || "").trim().slice(0, 500);
   const boundedLimit = Math.max(1, Math.min(20, Number.isInteger(Number(limit)) ? Number(limit) : 12));
   try {
-    const result = await pool.query(
-      `SELECT category, content, created_at,
-              ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
+    if (searchText) {
+      const ranked = await pool.query(
+        `SELECT category, content, created_at,
+                ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
+         FROM agent_memory
+         WHERE category IN (${MEMORY_CATEGORIES})
+           AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
+         ORDER BY relevance DESC, created_at DESC
+         LIMIT $2`,
+        [searchText, boundedLimit]
+      );
+      if (ranked.rows?.length) return ranked.rows;
+    }
+
+    // Empty or unmatched query: return recent notes instead of an empty memory.
+    const recent = await pool.query(
+      `SELECT category, content, created_at
        FROM agent_memory
-       WHERE category IN ('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business')
-       ORDER BY relevance DESC, created_at DESC
-       LIMIT $2`,
-      [searchText, boundedLimit]
+       WHERE category IN (${MEMORY_CATEGORIES})
+       ORDER BY created_at DESC
+       LIMIT $1`,
+      [boundedLimit]
     );
-    return result.rows || [];
+    return recent.rows || [];
   } catch (error) {
     // Pamięć Agenta może jeszcze nie być zainicjalizowana; rozmowa musi działać dalej.
     if (!/agent_memory.*does not exist/i.test(error.message || "")) {
