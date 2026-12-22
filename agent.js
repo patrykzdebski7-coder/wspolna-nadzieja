@@ -577,6 +577,24 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
       const topic = topics.find(item => item !== previousTopic) || topics[0];
 
+      // Autonomiczna sesja pobiera ograniczony materiał z dwóch publicznych API.
+      // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
+      const publicResearch = await researchPublicSources(topic).catch(error => ({
+        query: topic,
+        searchedAt: new Date().toISOString(),
+        sources: [],
+        sourceCount: 0,
+        failures: [{ source: "research_engine", error: String(error.message || "błąd").slice(0, 180) }],
+        limitations: ["Nie udało się pobrać publicznych źródeł w tej sesji."]
+      }));
+      await client.query(
+        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
+        [JSON.stringify(publicResearch).slice(0, 12000)]
+      );
+      await audit("autonomous_public_research_completed", null, {
+        topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
+      });
+
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
         client.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
         client.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
@@ -589,6 +607,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         recentMemory: memories.rows,
         taskCounts: counts.rows,
         repositorySnapshot,
+        publicResearch,
         constraints: [
           "Nie wykonuj zmian w kodzie ani wdrożeń.",
           "Nie kontaktuj się z nikim i nie wydawaj pieniędzy.",
