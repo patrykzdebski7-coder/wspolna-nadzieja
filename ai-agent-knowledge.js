@@ -1,4 +1,4 @@
-export const AI_AGENT_KNOWLEDGE_VERSION = "wn-brain-advisor-2026-12-22-v3";
+export const AI_AGENT_KNOWLEDGE_VERSION = "wn-brain-advisor-2026-12-22-v4";
 
 export const AI_AGENT_SHARED_KNOWLEDGE = String.raw`
 WSPÓLNA NADZIEJA — OBOWIĄZKOWA WIEDZA MÓZGU I DORADCY
@@ -42,5 +42,17 @@ REPO INTELLIGENCE — JAK PRACOWAĆ Z RZECZYWISTYM KODEM
 - Wspólny przepływ: UI → handler → endpoint → walidacja → usługa/model/baza → odpowiedź → aktualizacja UI. Sprawdź każdy etap, który dotyczy problemu.
 - Oddziel fakty z kodu, wnioski, hipotezy i nieweryfikowane założenia. Brak wyniku pobrania nie oznacza, że funkcja nie istnieje. Nie deklaruj testu bez uruchomienia.
 - Nie umieszczaj całego repozytorium w promptach. Używaj najmniejszych adekwatnych fragmentów, pilnuj budżetu Groq i ujawniaj ograniczenia indeksu.
+
+
+GROQ — ZWERYFIKOWANE ZASADY OGRANICZANIA TPM (2026-12-22)
+- Render production logs wykazały limit Groq 8000 TPM oraz błędy żądań przekraczających dostępny limit (w logach m.in. żądania 10817 i 12966 tokenów). To potwierdzony problem produkcyjny, nie hipoteza.
+- Budżet wejściowy jest limitem znaków, nie tokenów. Nie wolno przedstawiać 6000 znaków jako gwarancji zmieszczenia w 8000 TPM.
+- server.js serializuje wywołania Groq w jednej instancji. To ogranicza równoległość, ale samo nie ogranicza sumy tokenów w ruchomym oknie TPM.
+- groq-rate-limit.js odczytuje Retry-After, x-ratelimit-reset-tokens i czas z komunikatu 429. Odczyt x-ratelimit-remaining-tokens wraz z resetem uruchamia prewencyjny cooldown kolejki, zanim kolejne żądanie przekroczy niski zapas.
+- Cztery etapy /api/collaborate mają limit maxTokens 500 i maxInputChars 4000 na przebieg. Pięć etapów /api/debate ma limit maxTokens 400 i maxInputChars 4000 na przebieg. To ogranicza szczytowe zużycie; nie jest gwarancją, bo rzeczywista tokenizacja zależy od modelu i danych.
+- limitGroqMessages zachowuje początek i koniec nadmiernie długiej instrukcji systemowej, żeby dołączony na końcu kontekst repozytorium nie znikał całkowicie. Najnowsza wiadomość użytkownika nadal ma zarezerwowaną część budżetu.
+- Weryfikuj każdą zmianę testami npm test, kontrolą składni, workflow agentów i buildem APK. Testy helpera sprawdzają parsowanie nagłówków i cooldown; testy endpointów sprawdzają budżety współpracy i debaty.
+- Ograniczenia: cooldown i kolejka są lokalne dla procesu Node. Przy wielu instancjach potrzebny byłby współdzielony limiter (np. Redis/Key Value) albo provider-side rate coordination. Nie zwiększaj instancji Render bez zaprojektowania takiej koordynacji.
+- Nie wdrażaj tych zmian na main/production bez osobnej zgody właściciela. Po wdrożeniu porównaj rzeczywiste logi Groq 429/TPM i responsywność czatu przed uznaniem problemu za rozwiązany.
 
 `;
