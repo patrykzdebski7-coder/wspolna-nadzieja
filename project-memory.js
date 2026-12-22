@@ -1,4 +1,4 @@
-const MEMORY_CATEGORIES = "'learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business'";
+const MEMORY_CATEGORIES = "'learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business', 'research'";
 
 export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
   if (!pool || typeof pool.query !== "function") return [];
