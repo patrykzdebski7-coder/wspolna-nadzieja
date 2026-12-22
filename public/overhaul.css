@@ -80,3 +80,36 @@ textarea::placeholder,input::placeholder{color:#9fc4d0}
 .chat-hint{margin:0;padding:0 16px 9px;text-align:center;font-size:10px;color:#a8c9d4;background:rgba(8,31,50,.72)}
 @media(max-width:650px){#chatPanel.chat-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:18px}.chat-heading{padding:13px 15px}.chat-message{max-width:94%}#output.chat-messages{padding:17px 12px}.chat-composer{padding:10px 10px 5px}}
 @media(prefers-reduced-motion:reduce){.chat-message{scroll-behavior:auto}}
+
+
+/* Stała obecność Pupun — widoczna podczas pracy we wszystkich modułach. */
+.pupun-companion{
+  position:fixed;z-index:4200;right:max(14px,calc((100vw - 1120px)/2 + 20px));
+  bottom:88px;display:flex;align-items:center;gap:10px;width:210px;min-height:84px;
+  padding:9px 12px 9px 8px;border:1px solid #9deaff66;border-radius:20px;
+  background:linear-gradient(135deg,rgba(18,34,65,.96),rgba(40,29,76,.94));
+  box-shadow:0 12px 38px #020617b8,0 0 24px #70dfff24,inset 0 1px #ffffff22;
+  backdrop-filter:blur(18px);color:#fff;isolation:isolate;
+}
+.pupun-companion:before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(120deg,#8deaff22,transparent 45%,#c99cff22);z-index:-1;pointer-events:none}
+.pupun-companion-portrait{width:62px;height:62px;flex:0 0 62px;object-fit:contain;filter:drop-shadow(0 0 12px #9deaff88);animation:guideFloat 5s ease-in-out infinite}
+.pupun-companion-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
+.pupun-companion-copy strong{font-size:11px;letter-spacing:.18em;color:#a8edff}
+.pupun-companion-copy span{font-size:10px;color:#d2d5f1}
+.pupun-companion-copy button{min-height:27px;margin-top:3px;padding:4px 10px;border:1px solid #9deaff70;border-radius:99px;background:linear-gradient(100deg,#247ca0,#6952a1);font-size:10px;box-shadow:none}
+.pupun-companion-pulse{position:absolute;top:10px;right:11px;width:7px;height:7px;border-radius:50%;background:#79edc3;box-shadow:0 0 10px #79edc3}
+body.avatar-expanded .pupun-companion{display:none}
+.debate-turn{margin:12px 0;padding:16px;border:1px solid #9b9be744;border-radius:16px;background:linear-gradient(140deg,#172748dd,#201b40dd)}
+.debate-turn h3{color:#aeeaff}
+.debate-synthesis{margin-top:20px;padding:18px;border:1px solid #a9eaff88;border-radius:18px;background:linear-gradient(145deg,#173e51cc,#302451dd);box-shadow:0 0 28px #66dfff18}
+.debate-synthesis h3{color:#d5f5ff}
+#debateOutput{display:grid;gap:10px;margin-top:16px}
+#debateOutput .answer p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .pupun-companion{right:10px;bottom:76px;width:154px;min-height:65px;gap:6px;padding:6px 8px 6px 5px;border-radius:15px}
+ .pupun-companion-portrait{width:46px;height:50px;flex-basis:46px}
+ .pupun-companion-copy strong{font-size:9px}
+ .pupun-companion-copy span{font-size:9px}
+ .pupun-companion-copy button{min-height:24px;padding:3px 8px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.pupun-companion-portrait{animation:none}}
