@@ -32,7 +32,11 @@ export function validateKnowledgeClaimInput(input) {
   if (confidence !== undefined && (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
     return { ok: false, error: "Pewność musi być liczbą od 0 do 1." };
   }
-  return { ok: true, value: { claim, category, sources: sources.value, confidenceEstimate: confidence ?? null } };
+  const supersedesId = input?.supersedesId;
+  if (supersedesId !== undefined && (!Number.isSafeInteger(supersedesId) || supersedesId < 1)) {
+    return { ok: false, error: "ID zastępowanego twierdzenia musi być dodatnią liczbą całkowitą." };
+  }
+  return { ok: true, value: { claim, category, sources: sources.value, confidenceEstimate: confidence ?? null, supersedesId: supersedesId ?? null } };
 }
 
 export function validateKnowledgeStatusChange(input, currentSources = []) {
