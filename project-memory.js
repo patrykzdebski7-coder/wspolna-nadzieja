@@ -3,7 +3,7 @@ export async function loadProjectMemory(pool, dbReady) {
   try {
     const result = await pool.query(
       `SELECT category, content, created_at FROM agent_memory
-       WHERE category IN ('learning', 'self_review', 'council', 'autonomous_analysis')
+       WHERE category IN ('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business')
        ORDER BY created_at DESC
        LIMIT 12`
     );
