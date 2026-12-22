@@ -17,7 +17,7 @@ test("ranks project memory against the current user message and returns bounded 
     }
   };
   const notes = await loadProjectMemory(pool, true, "Jak działa PostgreSQL pamięć semantyczna?");
-  assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?", 12]);
+  assert.deepEqual(captured.params, ["Jak działa PostgreSQL pamięć semantyczna?", 20]);
   assert.match(captured.sql, /ts_rank_cd\(to_tsvector\('simple', content\), plainto_tsquery\('simple', \$1\)\)/);
   assert.match(captured.sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
   assert.match(captured.sql, /ORDER BY relevance DESC, created_at DESC/);
@@ -37,7 +37,7 @@ test("caps the search phrase and total memory context", async () => {
   };
   const notes = await loadProjectMemory(pool, true, "x".repeat(9000));
   assert.equal(params[0].length, 500);
-  assert.equal(notes.join("").length, 7000);
+  assert.equal(notes.join("").length, 12000);
 });
 
 test("does not query when database is unavailable and tolerates a missing memory table", async () => {
@@ -80,7 +80,7 @@ test("falls back to recent project memory when the topic has no full-text match"
   assert.match(calls[0].sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
   assert.match(calls[1].sql, /LIMIT \$1/);
-  assert.deepEqual(calls[1].params, [12]);
+  assert.deepEqual(calls[1].params, [20]);
   assert.match(notes[0], /Ostatni zapis/);
 });
 
@@ -100,7 +100,7 @@ test("autonomous research rotates across broad topics instead of alternating bet
   assert.match(agent, /topics\.length\]\)/);
   assert.match(agent, /const recentTopics = new Set/);
   assert.match(agent, /topics\.find\(item => !recentTopics\.has\(item\)\)/);
-  for (const domain of ["OWASP", "PWA/Android", "RAG", "tokenów, TPM"]) {
+  for (const domain of ["OWASP", "PWA", "Android", "RAG", "tokenów, TPM"]) {
     assert.ok(agent.includes(domain), "missing autonomous research domain: " + domain);
   }
 });
