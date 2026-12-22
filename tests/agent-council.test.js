@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runCognitiveCouncil } from "../agent-council.js";
+import { runCognitiveCouncil, validateCouncilInput } from "../agent-council.js";
 
 test("engineer handoff uses real line breaks between brain and advisor reviews", async () => {
   const events = [];
@@ -64,4 +64,37 @@ test("all four council roles receive the explicit GPT-6 handoff and shared work 
     assert.match(prompt, /PODZIAŁ OBOWIĄZKÓW/);
     assert.match(prompt, /ZASADA UCZENIA SIĘ OD GPT-6 I OD SIEBIE/);
   }
+});
+
+
+test("deep dialogue is opt-in and adds two reciprocal exchanges with threaded message IDs", async () => {
+  const calls = [];
+  const messages = [];
+  const result = await runCognitiveCouncil({
+    topic: "Rozszerzona debata",
+    deepDialogue: true,
+    correlationId: "deep-test",
+    ask: async input => {
+      calls.push(input);
+      return "Odpowiedź " + calls.length;
+    },
+    onTurn: async message => messages.push(message)
+  });
+  assert.equal(calls.length, 13);
+  assert.equal(result.turns.length, 13);
+  assert.ok(result.turns.some(turn => turn.stage === "reply_to_advisor"));
+  assert.ok(result.turns.some(turn => turn.stage === "reply_to_brain"));
+  assert.ok(result.turns.some(turn => turn.stage === "reply_to_skeptic"));
+  assert.ok(result.turns.some(turn => turn.stage === "reply_to_engineer"));
+  assert.equal(new Set(messages.map(message => message.messageId)).size, messages.length);
+  assert.equal(messages[1].replyTo, messages[0].messageId);
+  assert.equal(messages[2].replyTo, messages[1].messageId);
+  assert.equal(messages[3].replyTo, messages[2].messageId);
+  assert.ok(messages.every(message => message.messageId.startsWith("deep-test:")));
+});
+
+test("deep dialogue input defaults to off and only activates on explicit boolean true", () => {
+  assert.equal(validateCouncilInput({ topic: "Test" }).value.deepDialogue, false);
+  assert.equal(validateCouncilInput({ topic: "Test", deepDialogue: "true" }).value.deepDialogue, false);
+  assert.equal(validateCouncilInput({ topic: "Test", deepDialogue: true }).value.deepDialogue, true);
 });
