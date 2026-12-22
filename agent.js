@@ -468,7 +468,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const rawLimit = Number(req.query.limit ?? 10);
       const limit = Number.isInteger(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 10;
       const result = await pool.query(
-        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",created_at AS "createdAt"
+        `SELECT id,sender,message_type AS type,topic,content,correlation_id AS "correlationId",reply_to AS "replyTo",created_at AS "createdAt"
          FROM agent_messages
          WHERE recipient='advisor' AND status='queued'
          ORDER BY created_at ASC,id ASC LIMIT $1`,
@@ -777,13 +777,13 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const result = after
       ? await pool.query(
           `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
-                  status,created_at,read_at
+                  reply_to AS "replyTo",status,created_at,read_at
            FROM agent_messages WHERE created_at > $1 ORDER BY created_at ASC,id ASC LIMIT $2`,
           [after.toISOString(), limit]
         )
       : await pool.query(
           `SELECT id,sender,recipient,message_type AS type,topic,content,correlation_id AS "correlationId",
-                  status,created_at,read_at
+                  reply_to AS "replyTo",status,created_at,read_at
            FROM agent_messages ORDER BY created_at DESC,id DESC LIMIT $1`,
           [limit]
         );
