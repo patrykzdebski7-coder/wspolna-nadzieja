@@ -146,5 +146,10 @@
   }
   renderHistory();
   restoreServerHistory();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(error => console.warn("PWA: service worker nie został uruchomiony:", error));
+    });
+  }
   console.log("Wspólna Nadzieja: frontend uruchomiony.");
 })();
