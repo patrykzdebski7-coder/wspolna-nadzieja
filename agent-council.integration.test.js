@@ -24,12 +24,13 @@ test("council endpoint authenticates owner and persists the five module messages
   };
 
   let modelCalls = 0;
+  const modelOptions = [];
   const app = express();
   app.use(express.json());
   registerAgent(app, {
     pool,
     isDbReady: () => true,
-    askGroq: async () => "Etap " + (++modelCalls),
+    askGroq: async (_messages, options) => { modelOptions.push(options); return "Etap " + (++modelCalls); },
     model: "test-model"
   });
   const server = app.listen(0);
@@ -57,6 +58,7 @@ test("council endpoint authenticates owner and persists the five module messages
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(modelCalls, 4);
+  assert.deepEqual(modelOptions, Array(4).fill({ maxTokens: 450 }));
   assert.equal(result.turns.length, 4);
   assert.equal(result.roles.length, 3);
 
