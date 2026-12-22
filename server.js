@@ -502,7 +502,7 @@ app.post("/api/chat", async (req, res) => {
     const selectedProvider = preferredProvider ? resolveRoleProvider(role) : null;
     let answer;
     let modelInfo = { provider: "groq", model: MODEL };
-    if (selectedProvider && !selectedProvider.fallback && selectedProvider.name !== "groq") {
+    if (selectedProvider && selectedProvider.name !== "groq") {
       const routed = await chatModelRouter.ask({ role, messages: chatMessages, maxTokens, temperature, maxInputChars: 6000 });
       answer = cleanPlainText(routed.content);
       modelInfo = { provider: routed.provider, model: routed.model, fallback: routed.fallback };
