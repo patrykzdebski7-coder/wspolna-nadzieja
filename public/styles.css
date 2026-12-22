@@ -57,3 +57,12 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
 .business-card select{display:block;width:100%;margin:6px 0 0;padding:12px;border:1px solid #41658c;border-radius:10px;background:#091321;color:#fff;font:inherit}
 #openFreeSearch{background:#28634f;border-color:#56a98a}
 #analyzeFreeItems{background:#28634f;border-color:#56a98a}
+
+
+/* Czytelne akapity odpowiedzi AI bez spłaszczania nowych linii. */
+#output .answer p,
+.business-output,
+#freeReportPreview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
