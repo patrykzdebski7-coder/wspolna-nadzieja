@@ -14,7 +14,7 @@ try{avatarConversationId=localStorage.getItem(AVATAR_ID_KEY)||"";if(!/^[a-zA-Z0-
 let avatarHistory=readAvatarHistory();
 let lastLesson="",mediaRecorder=null,microphoneStream=null,audioChunks=[],recordingTimer=null,cancelRecording=false,ambient=null,oscillators=[],ambientMaster=null;
 function saveAvatarHistory(){try{avatarHistory=avatarHistory.slice(-60);localStorage.setItem(AVATAR_HISTORY_KEY,JSON.stringify(avatarHistory));}catch(error){console.warn("Historia awatara nie została zapisana lokalnie:",error);}}
-function renderAvatarHistory(){out.textContent=avatarHistory.length?avatarHistory.slice(-12).map(item=>(item.role==="user"?"Ty":"Pupun")+": "+item.content).join("\\n\\n"):"Cześć. Jestem Pupun, awatarem Wspólnej Nadziei. Możesz do mnie napisać albo użyć mikrofonu.";}
+function renderAvatarHistory(){out.textContent=avatarHistory.length?avatarHistory.slice(-12).map(item=>(item.role==="user"?"Ty":"Pupun")+": "+item.content).join("\n\n"):"Cześć. Jestem Pupun, awatarem Wspólnej Nadziei. Możesz do mnie napisać albo użyć mikrofonu.";}
 async function restoreAvatarConversation(){try{const response=await fetch("/api/conversations/"+encodeURIComponent(avatarConversationId));const data=await response.json().catch(()=>({}));if(response.ok&&data.database&&Array.isArray(data.history)&&data.history.length>avatarHistory.length){avatarHistory=data.history;saveAvatarHistory();}renderAvatarHistory();}catch(error){console.warn("Przywracanie historii awatara:",error.message);renderAvatarHistory();}}
 function status(value){state.textContent=value;}
 function setVisual(mode){stage.classList.toggle("listening",mode==="listening");stage.classList.toggle("speaking",mode==="speaking");}
@@ -54,7 +54,7 @@ async function submit(text){
    const data=await request("/api/chat",{role:"brain",message:prompt,history:avatarHistory.slice(0,-1).slice(-12),conversationId:avatarConversationId,context:window.WNProjectContext?.()||""});
    const answer=String(data.answer||"Brak odpowiedzi.");avatarHistory.push({role:"assistant",content:answer});saveAvatarHistory();renderAvatarHistory();speak(answer);
   }
-  catch(error){const index=avatarHistory.indexOf(userItem);if(index!==-1)avatarHistory.splice(index,1);saveAvatarHistory();renderAvatarHistory();out.textContent+="\\n\\nNie udało się połączyć: "+error.message;status("Błąd połączenia");}
+  catch(error){const index=avatarHistory.indexOf(userItem);if(index!==-1)avatarHistory.splice(index,1);saveAvatarHistory();renderAvatarHistory();out.textContent+="\n\nNie udało się połączyć: "+error.message;status("Błąd połączenia");}
   finally{send.disabled=false;mic.disabled=false;}
 }
 send.addEventListener("click",()=>submit(input.value));
