@@ -13,8 +13,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
 
   const queries = [];
   let nextStatus = "pending_review";
-  const pool = {
-    async query(sql, params = []) {
+  const query = async (sql, params = []) => {
       const statement = String(sql);
       queries.push({ sql: statement, params });
       if (statement.includes("SELECT id,category,content,verification_status,created_at FROM agent_memory")) {
@@ -26,7 +25,10 @@ test("agent memory exposes verification state and owner can verify or reject pen
         return { rows: [{ id: params[0], verification_status: nextStatus }], rowCount: 1 };
       }
       return { rows: [], rowCount: 1 };
-    }
+  };
+  const pool = {
+    query,
+    connect: async () => ({ query, release() {} })
   };
 
   const app = express();
@@ -71,5 +73,10 @@ test("agent memory exposes verification state and owner can verify or reject pen
     method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "rejected" })
   });
   assert.equal(duplicate.status, 404);
-  assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "memory_verified"));
+  const updateIndex = queries.findIndex(q => q.sql.includes("UPDATE agent_memory SET verification_status="));
+  const auditIndex = queries.findIndex(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "memory_verified");
+  const commitIndex = queries.findIndex(q => q.sql === "COMMIT");
+  assert.ok(queries.some(q => q.sql === "BEGIN"));
+  assert.ok(updateIndex > 0 && auditIndex > updateIndex && commitIndex > auditIndex);
+  assert.ok(queries.some(q => q.sql === "ROLLBACK"), "missing-row and duplicate decisions must roll back");
 });
