@@ -112,3 +112,11 @@ textarea,input,select{line-height:1.5}
 
 /* Centrum narzędzi AI i edytor zdjęć */
 .tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.tool-card{padding:15px;border:1px solid #355477;border-radius:14px;background:linear-gradient(145deg,#10243b,#10182b)}.tool-card h3{margin:0 0 8px;color:#a8d9ff}.tool-card p{color:#b7c9dc;line-height:1.5;font-size:13px}.tool-card a{display:block;margin:9px 0;color:#91d0ff;overflow-wrap:anywhere}.tool-card a:hover{color:#d8f0ff}#studioImageFile{display:block;width:100%;margin:12px 0;padding:10px;border:1px dashed #41658c;border-radius:10px;color:#dcecff;background:#091321}.business-card .button-row button{flex:1 1 125px}
+
+/* Tryby pracy i laboratorium wynalazków */
+.brain-controls{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0;padding:13px;border:1px solid #355477;border-radius:12px;background:#102039}
+.brain-controls label,.business-card label[for="innovationCreativity"]{color:#c7d9ed;font-size:13px}
+.brain-controls select,.brain-controls input,.business-card input[type="range"]{width:100%;accent-color:#69baff}
+#innovationPanel .business-card input:not([type="range"]){width:100%;padding:12px;border:1px solid #41658c;border-radius:10px;background:#091321;color:#fff}
+#startInnovation{width:100%;background:#5745a2;border-color:#a998ff}
+#innovationOutput{min-height:80px;white-space:pre-wrap;line-height:1.65}
