@@ -115,7 +115,7 @@ PROMPTS.brain += "\n\n" + SELF_REPAIR_PLAYBOOK;
 PROMPTS.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK;
 
 const PROJECT_CODE_FILES = [
-  "package.json", "server.js", "agent.js", "agent-council.js",
+  "package.json", "docs/AI_ENGINEERING_KNOWLEDGE.md", "docs/PROJECT_HANDOFF_FOR_AI.md", "server.js", "agent.js", "agent-council.js",
   "project-memory.js", "public/index.html", "public/app.js",
   "public/agent-ui.js", "public/avatar-voice.js"
 ];
