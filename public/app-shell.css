@@ -91,3 +91,19 @@ body:before{opacity:.22;background-size:260px 220px}
 }
 @media(max-width:370px){.welcome-hero{grid-template-columns:1fr .72fr;padding-left:13px}.hero-copy h1{font-size:33px}.hero-description{font-size:10px}.hero-character{width:160%}}
 @media(prefers-reduced-motion:reduce){.hero-character,.hero-star{animation:none}}
+
+/* Centrum pamięci, projektów i mierzalnego postępu */
+#centerPanel{max-width:1052px;margin:0 auto 18px;padding:clamp(17px,3vw,28px);border:1px solid var(--shell-line);border-radius:24px;background:linear-gradient(145deg,rgba(18,23,47,.95),rgba(11,17,36,.94));box-shadow:0 20px 55px #0005,inset 0 1px #ffffff0b}
+#centerPanel h2,#centerPanel h3{color:#e4ddff}
+#centerPanel .business-card{margin:14px 0;padding:16px;border:1px solid #9c91ef35;border-radius:17px;background:#0b1229aa}
+#centerPanel input:not([type=checkbox]),#centerPanel textarea{width:100%;margin:7px 0 12px;padding:12px;border:1px solid #8e8acb45;border-radius:10px;background:#080d21;color:#f6f2ff}
+.memory-context-toggle{display:flex;align-items:center;gap:9px;margin:14px 0;color:#c9c4e7;font-size:13px}
+.memory-context-toggle input{width:auto;accent-color:#9c91ef}
+.memory-item,.project-item{margin:10px 0;padding:13px;border:1px solid #8e8acb2e;border-radius:13px;background:#111a35}
+.memory-item p,.project-item p{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6c7df;font-size:13px;line-height:1.55}
+.memory-item button,.project-item button,.project-item select{margin:5px 6px 0 0}
+.evolution-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.evolution-stat{padding:14px 9px;border:1px solid #8eacdb2d;border-radius:13px;background:#111a35;text-align:center}
+.evolution-stat strong{display:block;color:#a8eaff;font-size:24px}
+.evolution-stat span{display:block;margin-top:5px;color:#a9aac8;font-size:11px}
+@media(max-width:600px){#centerPanel{padding:14px;border-radius:18px}.evolution-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
