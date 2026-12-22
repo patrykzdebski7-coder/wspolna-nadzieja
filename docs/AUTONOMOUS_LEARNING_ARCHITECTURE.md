@@ -71,3 +71,11 @@ Rada może prowadzić zaplanowane, ograniczone sesje wewnętrzne: przedstawienie
 - Wiedza jest trwała i możliwa do odtworzenia po restarcie.
 - Koszty i limity są widoczne.
 - Nie ma nieautoryzowanych działań zewnętrznych ani zmian produkcyjnych.
+
+## Tożsamość i program nauki
+
+- Mózg wybiera własne krótkie imię przy pierwszym odczycie chronionego endpointu tożsamości; wybór i uzasadnienie są zapisywane w PostgreSQL, aby pozostały stałe po restarcie.
+- Panel Agenta wyświetla zapisane imię. Jeśli generowanie lub zapis nie powiedzie się, endpoint zwraca błąd zamiast udawać, że tożsamość została utrwalona.
+- Pierwsze zadanie nauki programowania jest automatycznie dodawane do kolejki jako oczekujące na zatwierdzenie właściciela.
+- Program nauki wielu dziedzin, kryteria lekcji i zasady weryfikacji opisuje `docs/LEARNING_CURRICULUM.md`.
+- Nauka programowania rozpoczyna się od JavaScriptu i stosu technologicznego aplikacji; ćwiczenia i raporty nie dają agentowi prawa do samodzielnego modyfikowania repozytorium ani produkcji.
