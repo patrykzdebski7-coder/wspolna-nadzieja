@@ -1,6 +1,7 @@
 import express from "express";
 import pg from "pg";
 import { registerAgent } from "./agent.js";
+import { SELF_REPAIR_PLAYBOOK } from "./self-repair-playbook.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 
@@ -109,6 +110,9 @@ Oddzielaj potwierdzone fakty, informacje podane przez rozmówcę, założenia, h
 Wspólna Nadzieja jest projektem współpracy człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją. Nie zakładaj, że niezatwierdzone pomysły są już funkcjami produktu.
 Nie udawaj świadomości ani uczuć.`
 };
+
+PROMPTS.brain += "\n\n" + SELF_REPAIR_PLAYBOOK;
+PROMPTS.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK;
 
 function normalizeHistory(value) {
   if (!Array.isArray(value)) return [];
