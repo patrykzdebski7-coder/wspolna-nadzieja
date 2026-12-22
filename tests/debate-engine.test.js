@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runStructuredDebate, validateDebateTopic } from "../debate-engine.js";
+
+test("validates debate topics and enforces a safe length limit", () => {
+  assert.deepEqual(validateDebateTopic("  Czy AI powinna mieć autonomię?  "), {
+    ok: true,
+    topic: "Czy AI powinna mieć autonomię?"
+  });
+  assert.equal(validateDebateTopic("   ").ok, false);
+  assert.equal(validateDebateTopic("x".repeat(5001)).ok, false);
+  assert.equal(validateDebateTopic(null).ok, false);
+});
+
+test("runs a complete five-stage debate with rebuttal and evidence-based synthesis", async () => {
+  const calls = [];
+  const result = await runStructuredDebate({
+    topic: "Czy aplikacja powinna pozwalać agentom AI samodzielnie proponować zmiany kodu?",
+    ask: async messages => {
+      calls.push(messages);
+      return "Odpowiedź etapu " + calls.length;
+    }
+  });
+
+  assert.equal(calls.length, 5);
+  assert.deepEqual(result.turns.map(turn => turn.stage), [
+    "opening_position",
+    "independent_rebuttal",
+    "brain_rebuttal_response",
+    "advisor_final_review",
+    "evidence_based_synthesis"
+  ]);
+  assert.deepEqual(result.turns.map(turn => turn.role), [
+    "brain", "advisor", "brain", "advisor", "moderator"
+  ]);
+  assert.match(calls[1][1].content, /STANOWISKO MÓZGU/);
+  assert.match(calls[2][1].content, /KONTRARGUMENTY DORADCY/);
+  assert.match(calls[3][1].content, /ODPOWIEDŹ MÓZGU/);
+  assert.match(result.summary, /Odpowiedź etapu 5/);
+  assert.match(result.note, /tego samego modelu bazowego/);
+});
+
+test("rejects invalid topics before invoking the model", async () => {
+  let calls = 0;
+  await assert.rejects(
+    runStructuredDebate({ topic: "", ask: async () => { calls++; return "x"; } }),
+    error => error.status === 400
+  );
+  assert.equal(calls, 0);
+});
