@@ -2,100 +2,79 @@
 
 **Stan na:** 2026-12-22  
 **Repozytorium:** `patrykzdebski7-coder/wspolna-nadzieja`  
-**Punkt odniesienia:** `main` — `408ee4c04e46d52a247bed26a000371adfa44d0b`
+**Punkt odniesienia:** `main` — `eaddd8e45d2522fd05f71372dd42b379cddc381e`
 
-Ten dokument jest roboczą mapą wykonania. Nie oznacza, że funkcje działają na produkcji ani że otwarte PR-y zostały zatwierdzone.
+Ten dokument opisuje stan repozytorium i następne kroki. Testy CI nie dowodzą działania na produkcji.
 
-## 1. Aktualny, potwierdzony etap
+## 1. Potwierdzony etap
 
-- PR #40, #46 i #54 są scalone. Ich rezultaty znajdują się w historii `main`.
-- PR #46 dodał lease fencing: unikalny token dzierżawy, heartbeat ograniczony tokenem oraz transakcyjne zakończenie/porażkę zadania.
-- Ostatni odczytany commit `main` to `408ee4c04e46d52a247bed26a000371adfa44d0b`.
-- Dla tego commita GitHub raportował zakończone powodzeniem check-runs `audit-and-propose` i `test`.
-- W `.github/workflows/ci.yml` skonfigurowano PostgreSQL 16 jako usługę testową oraz `TEST_DATABASE_URL`.
-- Główne elementy aplikacji obejmują Node.js/Express, PostgreSQL, frontend PWA i Android przez Capacitor.
-- W `STATUS.txt` nadal wskazano jako niepotwierdzone na hostingu: rzeczywiste wywołania modelu, trwały zapis/odczyt PostgreSQL oraz pełne testy przeglądarkowe, Android/PWA i obciążeniowe.
+Scalone PR-y:
+- **#46** — lease fencing zadań Agenta: unikalny token, heartbeat sprawdzający token, atomowe zakończenie i obsługa porażki.
+- **#47–#48** — poprawna tożsamość Doradcy i routing etapów debaty według roli.
+- **#49** — ochrona przed nadpisaniem lokalnej historii przez spóźnione odtworzenie serwerowe.
+- **#50–#51** — trwała pamięć z decyzją właściciela; do kontekstu trafia tylko wiedza oznaczona jako `verified`.
+- **#52** — test PostgreSQL pełnego zapisu i odtworzenia rozmowy.
+- **#54** — roadmapa i zasady raportowania.
+- **#55** — testy PostgreSQL finalizacji zadania Agenta, utraty lease, rollbacku i atomowej porażki.
+- Wcześniejszy PR #40 również jest w historii `main`.
 
-## 2. Otwarte prace i zależności
+PR #43 i #45 zamknięto jako zastąpione przez kod/testy obecne na aktualnej bazie. PR #53 zamknięto po przeniesieniu jego testu na aktualny `main` w PR #55.
 
-Stan poniżej pochodzi z odczytu PR-ów i ich check-runs; przed każdą decyzją o integracji należy ponownie sprawdzić aktualny stan GitHuba.
+## 2. Kontrole i granice dowodów
 
-| PR | Zakres | Odczytany stan | Zależność / decyzja |
-|---|---|---|---|
-| #46 | Ochrona przed spóźnionym zakończeniem zadania Agenta (lease fencing) | Otwarty; sprawdzone testy PASS | Najpierw przegląd poprawności i integracji |
-| #53 | Test finalizacji zadania Agenta na PostgreSQL | Otwarty; test PASS | Gałąź bazuje na commicie PR #46 — traktować jako zależny, nie scalać niezależnie |
-| #52 | Test end-to-end trwałości czatu w PostgreSQL | Otwarty; test i składnia PASS | Niezależny od #46 według odczytanej bazy |
-| #51 | Wykluczenie wiedzy `pending_review` z kontekstu modelu | Otwarty; testy PASS | Przegląd logiki statusów i przypadków brzegowych |
-| #50 | Trwała pamięć agentów z akceptacją właściciela | Otwarty; testy PASS | Sprawdzić audyt, pochodzenie wiedzy i brak automatycznej promocji |
+- CI ma usługę PostgreSQL 16 i zmienną `TEST_DATABASE_URL`.
+- PR-y #46–#55 miały zaliczone wymagane testy przed scaleniem.
+- Najnowszy commit `main` po scaleniu #55 wymaga ponownego odczytu check-runs; nie uznawać kontroli za zakończone, jeśli są jeszcze w toku.
+- Niepotwierdzone na hostingu: rzeczywiste wywołanie skonfigurowanego modelu, trwałość PostgreSQL na produkcji, pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
+- Nie przedstawiać starszego APK jako najnowszego. Każdy APK musi mieć commit źródłowy, workflow i artefakt.
 
-PASS oznacza wyłącznie powodzenie wskazanych check-runs CI dla odczytanych commitów PR. Nie jest potwierdzeniem działania na hostingu.
+## 3. Następna kolejność
 
-## 3. Zatwierdzona kolejność wykonania
+### Priorytet 1 — potwierdzić rdzeń
+1. Odczytać końcowy status check-runs najnowszego `main`.
+2. Uruchomić/zweryfikować pełny test integracyjny: UI → API → model → zapis → odtworzenie.
+3. Sprawdzić zachowanie Agenta przy równoległych workerach, utracie lease i ponownym przejęciu zadania.
+4. Sprawdzić, czy pamięć pending/unverified/rejected nie trafia do promptu oraz czy zatwierdzenie właściciela jest audytowane.
 
-### Priorytet 1 — niezawodność zadań Agenta
-1. PR #46 scalony po przeglądzie diffu i potwierdzeniu check-runs PASS.
-2. Test PostgreSQL (#53) przenieść na aktualny main, aby nie wymagał już starej gałęzi bazowej.
-3. Potwierdzić, że test obejmuje poprawny lease, utratę lease, rollback po błędzie audytu i atomową obsługę porażki.
+### Priorytet 2 — przejrzeć większe otwarte prace
+- **#39** — nowy interfejs i mapa wiedzy: porównać z aktualnym UI, sprawdzić dostępność mobilną i regresje.
+- **#36** — nauka niezależna od cyklu życia aplikacji: sprawdzić harmonogram, blokady, limity i zatrzymanie.
+- **#21** — niezależny Doradca: sprawdzić realny routing, limity i bezpieczny fallback.
+- **#20** — Android APK: sprawdzić build, podpisywanie i artefakt; nie zakładać, że zielony backendowy CI daje nowy APK.
+- Pozostałe starsze PR-y oceniać względem aktualnego `main`; zamykać duplikaty dopiero po potwierdzeniu, że zmiana jest już obecna.
 
-**Kryterium ukończenia:** testy równoległych workerów, wygaśnięcia lease, ponownego przejęcia zadania i spóźnionego wyniku są deterministyczne.
+### Priorytet 3 — pełne testy end-to-end
+Osobno oznaczać PASS / FAIL / BLOCKED dla:
+- czatu Mózgu i Doradcy;
+- historii rozmów i pamięci;
+- zadań Agenta i panelu Agenta;
+- modułów i zakładek aplikacji;
+- mikrofonu, transkrypcji, głosu i awatara;
+- PWA, Androida i instalatora APK.
 
-### Priorytet 2 — trwałość czatu
-1. Przejrzeć PR #52 i testy integracyjne.
-2. Potwierdzić zapis, odczyt, izolację rozmów oraz zachowanie przy niedostępnej bazie.
-3. Oddzielić testy z mockami od testów uruchamianych na prawdziwym PostgreSQL w CI.
+## 4. Szybkość bez obniżania jakości
 
-**Kryterium ukończenia:** test integracyjny PostgreSQL potwierdza pełny cykl zapisu i odtworzenia historii; brak twierdzeń o produkcji bez testu środowiskowego.
+- Jedna główna AI koordynuje kolejność; dodatkowe role tylko wtedy, gdy dają niezależną, mierzalną kontrolę.
+- Małe, odwracalne zmiany na osobnych gałęziach i PR.
+- Nie dublować otwartych zmian ani nie pracować równolegle nad tymi samymi plikami.
+- Każda poprawka ma test regresyjny i sprawdzony CI, gdy to możliwe.
+- Utrwalać tylko zweryfikowane wnioski, z pochodzeniem i statusem wiarygodności.
+- Priorytetem jest sprawność end-to-end, nie liczba commitów czy agentów.
 
-### Priorytet 3 — bezpieczna pamięć i jakość wiedzy
-1. Przejrzeć #51 i #50 razem, ponieważ dotyczą granicy między wiedzą roboczą a zatwierdzoną.
-2. Sprawdzić, czy `pending_review` nigdy nie trafia do kontekstu jako fakt.
-3. Zachować źródło, status weryfikacji, uzasadnienie zmiany statusu i historię audytu.
-4. Nie zbierać danych osobowych ani przypadkowych danych „na zapas”; gromadzić tylko dane niezbędne do celu, z pochodzeniem i statusem wiarygodności.
+## 5. Granice uprawnień
 
-**Kryterium ukończenia:** model dostaje wyłącznie dozwoloną, opisaną i odpowiednio zweryfikowaną wiedzę; zmiany statusu są audytowalne.
-
-### Priorytet 4 — testy całej aplikacji
-Po ustabilizowaniu trzech poprzednich obszarów uruchomić kontrolę przepływów:
-- UI → API → model → odpowiedź → UI (czat Mózgu i Doradcy);
-- zapis i odtworzenie historii;
-- pamięć i projekty;
-- zadania Agenta oraz panel Agenta;
-- główne moduły frontendowe;
-- mikrofon, transkrypcja, głos i awatar;
-- PWA, Android i instalator APK.
-
-Każdy przepływ oznaczyć osobno: PASS, FAIL albo BLOCKED, wraz z dowodem.
-
-## 4. Szybkość pracy bez obniżania jakości
-
-- Jedna główna osoba/AI koordynuje kolejność i podejmuje decyzje techniczne; nie uruchamiać dodatkowych agentów bez mierzalnej korzyści.
-- Prowadzić małe, odwracalne zmiany na osobnych gałęziach i PR.
-- Nie wykonywać równolegle zmian w tych samych plikach ani na zależnych gałęziach bez jawnej kolejności.
-- Przed poprawką sprawdzić, czy podobna zmiana już istnieje w otwartym PR.
-- Każda poprawka ma test regresyjny, gdy to możliwe, oraz wynik CI.
-- Zapisywać zweryfikowane wnioski w repozytorium; nie przedstawiać hipotez jako faktów.
-- Priorytetem jest sprawność end-to-end, nie liczba commitów ani liczba agentów.
-
-## 5. Android i wydania
-
-Workflow `.github/workflows/android-apk.yml` buduje APK dla zmian w `public/**`, `capacitor.config.json`, `package.json` lub samym workflow, a także na ręczne uruchomienie. Samo zielone CI backendu nie oznacza nowego APK.
-
-Każdy raport APK musi zawierać commit źródłowy, identyfikator workflow, wynik builda i lokalizację artefaktu. Nie wolno przedstawiać starszego APK jako najnowszego.
-
-## 6. Granice uprawnień
-
-- Prace na gałęziach roboczych i przygotowywanie PR są dozwolone.
+- Rutynowe poprawki, testy i PR-y na gałęziach roboczych są dozwolone.
 - Nie wdrażać produkcji, nie zmieniać sekretów ani nie wykonywać nieodwracalnych działań bez osobnej, wyraźnej zgody.
-- Nie używać rzeczywistych danych użytkowników w testach.
-- Nie ujawniać sekretów w logach, commitach ani dokumentacji.
-- Nie deklarować działania na produkcji na podstawie samych testów CI.
+- Nie używać rzeczywistych danych użytkownika w testach.
+- Nie ujawniać sekretów.
+- Nie twierdzić, że test CI potwierdza produkcję.
 
-## 7. Format raportu po każdym etapie
+## 6. Format raportu
 
-1. **Wykonano:** konkretne pliki, commit i PR.
-2. **Testy:** PASS / FAIL / BLOCKED oraz identyfikator workflow.
-3. **Ryzyka i zależności:** co nadal blokuje integrację.
-4. **Następny krok:** jedna najważniejsza bezpieczna czynność.
+1. **Wykonano:** pliki, commit i PR.
+2. **Testy:** PASS / FAIL / BLOCKED i identyfikatory workflow.
+3. **Ryzyka:** zależności i niepotwierdzone elementy.
+4. **Następny krok:** jedna najważniejsza czynność.
 
 ---
-**Cel operacyjny:** najpierw niezawodny czat, zadania Agenta i pamięć; następnie pełna weryfikacja aplikacji na Androidzie i PWA. Nie utożsamiać zapisu wiedzy z trenowaniem modelu ani testów CI z potwierdzeniem produkcji.
+**Cel:** niezawodny czat, zadania Agenta i pamięć, a następnie pełna weryfikacja aplikacji na Androidzie i PWA. Nie utożsamiać zapisu wiedzy z trenowaniem modelu.
