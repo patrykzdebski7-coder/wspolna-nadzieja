@@ -9,7 +9,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
     topic: "Sprawdzenie przekazania analizy",
     ask: async () => {
       call += 1;
-      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza"][call - 1];
+      return ["Analiza mózgu", "Recenzja doradcy", "Ocena inżyniera", "Audyt sceptyka", "Synteza", "Czego nauczył się Mózg", "Czego nauczył się Doradca"][call - 1];
     },
     onTurn: async event => events.push(event)
   });
@@ -20,4 +20,26 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
   assert.match(handoff.content, /RECENZJA DORADCY:\nRecenzja doradcy/);
   assert.doesNotMatch(handoff.content, /ANALIZA MÓZGU:\\n/);
   assert.doesNotMatch(handoff.content, /RECENZJA DORADCY:\\n/);
+});
+
+
+test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
+  const events = [];
+  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis"];
+  let calls = 0;
+  const result = await runCognitiveCouncil({
+    topic: "Uczenie wzajemne",
+    ask: async messages => {
+      calls += 1;
+      assert.ok(messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY")) || calls <= 5);
+      return replies[calls - 1];
+    },
+    onTurn: async event => events.push(event)
+  });
+  assert.equal(calls, 7, "the council must run two distinct learning reflections after synthesis");
+  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor"]);
+  assert.match(result.learningExchange[0].learned, /brain learned/);
+  assert.match(result.learningExchange[1].learned, /advisor updated/);
+  assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 2);
+  assert.equal(events.filter(event => event.stage === "mutual_learning").length, 2);
 });
