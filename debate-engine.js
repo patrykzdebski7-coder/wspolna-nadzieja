@@ -75,6 +75,6 @@ export async function runStructuredDebate({ ask, topic, context: repositoryConte
     topic: subject,
     turns,
     summary,
-    note: "Debata ma pięć etapów: Mózg przedstawia stanowisko i odpowiada na krytykę, Doradca prowadzi niezależną recenzję, a moderator syntetyzuje wnioski. Faktyczna niezależność modeli zależy od konfiguracji dostawców dla ról brain i advisor; bez osobnych ustawień role mogą korzystać z tego samego dostawcy."
+    note: "Debata ma pięć etapów: Mózg przedstawia stanowisko i odpowiada na krytykę, Doradca prowadzi niezależną recenzję, a moderator syntetyzuje wnioski. Etapy Mózgu używają konfiguracji brain, etapy Doradcy konfiguracji advisor, a moderator również konfiguracji advisor. Bez osobnych ustawień role mogą korzystać z tego samego dostawcy."
   };
 }
