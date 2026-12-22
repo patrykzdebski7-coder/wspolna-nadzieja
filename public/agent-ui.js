@@ -73,4 +73,43 @@
   });
   selfReview.addEventListener("change",async()=>{try{await api("/settings",{method:"POST",body:JSON.stringify({selfReviewEnabled:selfReview.checked,autoApproveInternalTasks:false})});await refresh();}catch(error){statusBox.textContent=error.message;selfReview.checked=!selfReview.checked;}});
   document.querySelector("#refreshAgent").addEventListener("click",refresh);
+
+  const councilTopic = document.querySelector("#councilTopic");
+  const councilContext = document.querySelector("#councilContext");
+  const councilButton = document.querySelector("#runCognitiveCouncil");
+  const councilOutput = document.querySelector("#councilOutput");
+  if (councilButton && councilTopic && councilOutput) {
+    councilButton.addEventListener("click", async () => {
+      const topic = councilTopic.value.trim();
+      if (!topic) { councilOutput.textContent = "Wpisz temat do analizy."; return; }
+      councilButton.disabled = true;
+      councilOutput.textContent = "Mózg analizuje problem, Doradca szuka kontrargumentów, a Inżynier sprawdza wykonalność…";
+      try {
+        const result = await api("/council", {
+          method: "POST",
+          body: JSON.stringify({ topic, context: councilContext?.value || "" })
+        });
+        councilOutput.replaceChildren();
+        for (const turn of result.turns || []) {
+          const card = document.createElement("article");
+          card.className = "answer";
+          const heading = document.createElement("h3");
+          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier" };
+          heading.textContent = (names[turn.role] || turn.role) + " — " + turn.stage;
+          const body = document.createElement("p");
+          body.textContent = turn.content;
+          card.append(heading, body);
+          councilOutput.append(card);
+        }
+        const note = document.createElement("p");
+        note.className = "foot";
+        note.textContent = result.execution + " Role mają osobne instrukcje, ale obecnie korzystają z tego samego skonfigurowanego modelu bazowego.";
+        councilOutput.append(note);
+      } catch (error) {
+        councilOutput.textContent = "Nie udało się uruchomić Rady Agentów: " + error.message;
+      } finally {
+        councilButton.disabled = false;
+      }
+    });
+  }
 })();
