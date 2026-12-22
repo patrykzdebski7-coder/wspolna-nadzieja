@@ -48,6 +48,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       ALTER TABLE agent_settings
         ADD COLUMN IF NOT EXISTS auto_approve_internal_tasks BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE agent_settings
+        ADD COLUMN IF NOT EXISTS autonomous_analysis_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       INSERT INTO agent_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
       CREATE TABLE IF NOT EXISTS agent_messages (
         id TEXT PRIMARY KEY,
@@ -252,9 +254,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.get("/api/agent/status", requireOwner, async (_req, res) => {
-    const settings = await pool.query("SELECT self_review_enabled FROM agent_settings WHERE id=1");
+    const settings = await pool.query("SELECT self_review_enabled, autonomous_analysis_enabled FROM agent_settings WHERE id=1");
     const counts = await pool.query("SELECT status, COUNT(*)::int AS count FROM agent_tasks GROUP BY status");
-    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany"], limitations: ["brak samodzielnego routingu modułów w tle poza uruchomioną konsultacją","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji"] });
+    res.json({ enabled: true, databaseReady: true, worker: "co 60 sekund, gdy serwer działa", selfReviewEnabled: settings.rows[0]?.self_review_enabled === true, autonomousAnalysisEnabled: settings.rows[0]?.autonomous_analysis_enabled === true, autoApproveInternalTasks: false, counts: counts.rows, capabilities: ["analiza","szkice","zatwierdzane zadania","notatki pamięci","audyt","ograniczony kanał wiadomości","wieloetapowa Rada Agentów z trwałym zapisem wymiany"], limitations: ["autonomiczne analizy są domyślnie wyłączone i wymagają osobnego włączenia przez właściciela","analizy tworzą wyłącznie raporty; nie wdrażają zmian ani nie wykonują działań zewnętrznych","brak zakupów i płatności","brak kasowania danych","most zewnętrzny wymaga osobnego tokenu i jawnej konfiguracji"] });
   });
 
   app.post("/api/agent/messages", requireOwner, async (req, res) => {
@@ -350,16 +352,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
   app.post("/api/agent/settings", requireOwner, async (req, res) => {
     const enabled = req.body?.selfReviewEnabled === true;
+    const autonomousEnabled = req.body?.autonomousAnalysisEnabled === true;
     await pool.query(
-      "UPDATE agent_settings SET self_review_enabled=$1, auto_approve_internal_tasks=FALSE, updated_at=NOW() WHERE id=1",
-      [enabled]
+      "UPDATE agent_settings SET self_review_enabled=$1, autonomous_analysis_enabled=$2, auto_approve_internal_tasks=FALSE, updated_at=NOW() WHERE id=1",
+      [enabled, autonomousEnabled]
     );
     await audit(enabled ? "self_review_enabled" : "self_review_disabled");
+    await audit(autonomousEnabled ? "autonomous_analysis_enabled" : "autonomous_analysis_disabled", null, { cadence: "maksymalnie jedna analiza na 24 godziny", actions: "wyłącznie analiza i zapis raportu" });
     await audit("approval_required_for_all_agent_tasks");
     res.json({
       selfReviewEnabled: enabled,
+      autonomousAnalysisEnabled: autonomousEnabled,
       autoApproveInternalTasks: false,
-      message: "Zapisano ustawienia. Każde zadanie Agenta wymaga Twojej zgody."
+      message: "Zapisano ustawienia. Autonomiczne analizy są wyłącznie wewnętrznymi raportami; działania zewnętrzne i produkcyjne nadal wymagają osobnej zgody."
     });
   });
 
@@ -427,6 +432,47 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     await audit("self_review_completed");
   }
 
+  async function runAutonomousAnalysis() {
+    const settings = await pool.query("SELECT autonomous_analysis_enabled FROM agent_settings WHERE id=1");
+    if (settings.rows[0]?.autonomous_analysis_enabled !== true) return;
+    // Trwały limit: najwyżej jedna analiza na 24 godziny, również po restarcie procesu.
+    const last = await pool.query("SELECT created_at FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1");
+    if (last.rowCount && Date.now() - new Date(last.rows[0].created_at).getTime() < REVIEW_INTERVAL_MS) return;
+    const topics = [
+      "Czy architektura Wspólnej Nadziei wspiera współpracę człowieka i AI? Wskaż największe luki i bezpieczne usprawnienia.",
+      "Jak poprawić pamięć projektu, aby zachowywała decyzje, fakty, hipotezy i wyniki bez mieszania ich ze sobą?",
+      "Jak zapewnić niezależność krytycznej oceny Mózgu, Doradcy i Inżyniera oraz wykrywanie błędnych założeń?",
+      "Jakie są najważniejsze ryzyka techniczne i produktowe Wspólnej Nadziei oraz jaki mały test da najwięcej informacji?"
+    ];
+    const previous = await pool.query("SELECT content FROM agent_memory WHERE category='autonomous_analysis' ORDER BY created_at DESC LIMIT 1");
+    let previousTopic = "";
+    try { previousTopic = JSON.parse(previous.rows[0]?.content || "{}").topic || ""; } catch {}
+    const topic = topics.find(item => item !== previousTopic) || topics[0];
+    const [tasks, memories, counts] = await Promise.all([
+      pool.query("SELECT kind,title,status,result FROM agent_tasks ORDER BY updated_at DESC LIMIT 6"),
+      pool.query("SELECT category,content,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 8"),
+      pool.query("SELECT status,COUNT(*)::int AS count FROM agent_tasks GROUP BY status")
+    ]);
+    const context = JSON.stringify({
+      purpose: "Współpraca człowieka i AI; finansowanie wspiera rozwój, ale nie jest całą misją.",
+      recentTasks: tasks.rows, recentMemory: memories.rows, taskCounts: counts.rows,
+      constraints: ["Nie wykonuj zmian w kodzie ani wdrożeń.","Nie kontaktuj się z nikim i nie wydawaj pieniędzy.","Oddziel fakty, hipotezy, ryzyka i rekomendacje.","Wskaż jeden priorytet i mierzalny test."]
+    }).slice(0, 10000);
+    const correlationId = crypto.randomUUID();
+    const result = await runCognitiveCouncil({
+      ask: (messages) => askGroq(messages, { maxTokens: 450 }), correlationId, topic, context, memory: memories.rows,
+      onTurn: async (message) => {
+        await pool.query(
+          "INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+          [crypto.randomUUID(), message.sender, message.recipient, message.messageType, message.topic, String(message.content || "").slice(0, 5000), message.correlationId]
+        );
+      }
+    });
+    const report = JSON.stringify({ topic, summary: result.summary, roles: result.roles, correlationId, execution: "analysis_only", createdAt: new Date().toISOString() }).slice(0, 12000);
+    await pool.query("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)", [report]);
+    await audit("autonomous_analysis_completed", null, { topic, correlationId, turns: result.turns.length, execution: "analysis_only", externalActions: false });
+  }
+
   async function tick() {
     if (working || !pool || !isDbReady()) return;
     working = true;
@@ -434,6 +480,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await ensureSchema();
       for (let i=0; i<MAX_TASKS_PER_MINUTE; i++) if (!(await processOneTask())) break;
       await runSelfReview();
+      await runAutonomousAnalysis();
     } catch (error) { console.error("Agent worker:", error.message); }
     finally { working = false; }
   }
