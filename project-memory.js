@@ -8,7 +8,7 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
        FROM agent_memory
        WHERE category IN ('learning', 'self_review', 'council', 'autonomous_analysis', 'autonomous_innovation', 'autonomous_business')
        ORDER BY relevance DESC, created_at DESC
-       LIMIT 20`,
+       LIMIT 12`,
       [searchText]
     );
     let remaining = 7000;
