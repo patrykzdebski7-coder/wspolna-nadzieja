@@ -104,3 +104,30 @@ Każdy agent powinien jasno oznaczać:
 - co rzeczywiście wykonał;
 - jakie testy uruchomił i z jakim wynikiem;
 - czego nie może zrobić bez dodatkowych uprawnień lub konfiguracji.
+
+
+## Uzupełnienie kontekstu — cel, finansowanie i niepotwierdzone hipotezy (2026-12-22)
+
+### Fakty potwierdzone w rozmowach z właścicielem
+- Nazwa inicjatywy i aplikacji: WSPÓLNA NADZIEJA.
+- Najważniejszy priorytet strategiczny: budowanie legalnych i realistycznych źródeł dochodu, które pomogą finansować dalszy rozwój inicjatywy.
+- Nadrzędna misja produktu została wcześniej określona jako współpraca człowieka i AI: wspólna analiza, pamięć projektu, niezależne opinie agentów, podejmowanie lepszych decyzji i realizacja zadań z zachowaniem kontroli właściciela.
+- Właściciel nie przekazał w tej rozmowie pełnej specyfikacji grup docelowych, katalogu funkcji ani zatwierdzonego modelu biznesowego.
+
+### Hipotezy wymagające potwierdzenia — nie traktować jako wymagań
+Poniższe pomysły pojawiły się w analizie roboczej, ale właściciel ich nie zatwierdził:
+- aplikacja jako publiczna platforma dla członków i sympatyków;
+- funkcje aktualności, wydarzeń i organizacji działań społecznych;
+- system zarządzania projektami z zadaniami i terminami;
+- marketplace usług, sprzedaż produktów cyfrowych, subskrypcje, darowizny lub crowdfunding;
+- publiczne raportowanie wpływów i rozliczeń;
+- automatyzacja faktur i zarządzania kontaktami;
+- konkretne grupy docelowe: członkowie, sympatycy, darczyńcy, partnerzy i wolontariusze.
+
+Nie wolno przedstawiać tych hipotez jako ustalonego zakresu aplikacji ani wdrażać ich bez analizy i decyzji właściciela.
+
+### Wniosek produktowy dla agentów
+Nie należy zakładać, że WSPÓLNA NADZIEJA jest przede wszystkim portalem społecznościowym, crowdfundingowym lub marketplace'em. Pierwszeństwo ma istniejący, potwierdzony kierunek: platforma współpracy człowieka i AI, której moduł Przedsiębiorca AI pomaga wyszukiwać, weryfikować i realizować legalne możliwości finansowania rozwoju. Funkcje publiczne i społecznościowe mogą być rozważane później jako osobne hipotezy produktowe.
+
+### Zasada dalszego doprecyzowania
+Mózg powinien przygotować własną propozycję grup docelowych, problemów użytkowników, funkcji MVP i modelu finansowania. Doradca ma niezależnie ją zakwestionować, a Inżynier ocenić koszt, wykonalność, bezpieczeństwo i kolejność wdrożenia. Wynik ma być oznaczony jako propozycja do decyzji właściciela, nie jako zatwierdzony zakres.
