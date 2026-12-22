@@ -30,7 +30,7 @@ test("agent PostgreSQL schema applies cleanly and is idempotent", {
       "SELECT table_name FROM information_schema.tables WHERE table_schema='agent_schema_test'"
     );
     const names = new Set(tables.rows.map(row => row.table_name));
-    for (const name of ["agent_tasks", "agent_memory", "agent_settings", "agent_messages", "agent_council_runs", "agent_audit", "agent_code_proposals"]) {
+    for (const name of ["agent_tasks", "agent_memory", "agent_settings", "agent_messages", "agent_council_runs", "agent_audit", "agent_code_proposals", "agent_knowledge_claims", "agent_knowledge_events"]) {
       assert.ok(names.has(name), `missing table: ${name}`);
     }
 
@@ -43,6 +43,16 @@ test("agent PostgreSQL schema applies cleanly and is idempotent", {
       "SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_memory' AND c.conname='agent_memory_verification_status_check'"
     );
     assert.equal(constraint.rowCount, 1, "verification status constraint was not created");
+
+    const knowledgeConstraint = await client.query(
+      "SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_knowledge_claims' AND c.contype='c'"
+    );
+    assert.ok(knowledgeConstraint.rowCount >= 2, "knowledge status and confidence constraints were not created");
+
+    const eventForeignKey = await client.query(
+      "SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_knowledge_events' AND c.contype='f'"
+    );
+    assert.equal(eventForeignKey.rowCount, 1, "knowledge event history must reference its claim");
 
     const seed = await client.query("SELECT id FROM agent_tasks WHERE id='learning-programming-foundation'");
     assert.equal(seed.rowCount, 1, "initial learning task was not seeded");
