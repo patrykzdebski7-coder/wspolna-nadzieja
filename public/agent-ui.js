@@ -104,7 +104,7 @@
           const card = document.createElement("article");
           card.className = "answer";
           const heading = document.createElement("h3");
-          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier" };
+          const names = { brain: "Mózg", advisor: "Doradca", engineer: "Inżynier", skeptic: "Sceptyk" };
           heading.textContent = (names[turn.role] || turn.role) + " — " + turn.stage;
           const body = document.createElement("p");
           body.textContent = turn.content;
