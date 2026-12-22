@@ -114,7 +114,7 @@ function normalizeHistory(value) {
   if (!Array.isArray(value)) return [];
   return value.filter(m => m && ["user", "assistant"].includes(m.role))
     .map(m => ({ role: m.role, content: String(m.content ?? m.text ?? "").slice(0, 2500) }))
-    .filter(m => m.content.trim()).slice(-8);
+    .filter(m => m.content.trim()).slice(-60);
 }
 
 const WRITING_STYLE_PROMPT = `Pisz naturalnie, poprawnie i starannie w języku użytkownika. Rozwijaj bogaty, precyzyjny zasób słownictwa; dobieraj słowa do kontekstu, unikaj powtórzeń, pleonazmów i sztucznego nadęcia. W razie potrzeby wyjaśniaj trudniejsze terminy prostym językiem. Wykrywaj literówki i błędy składniowe, ale nie zmieniaj intencji użytkownika.  Dbaj o gramatykę, ortografię, interpunkcję, odmianę, logiczny tok myśli i zrozumiałość. Brzmij jak człowiek, nie jak szablon ani generator list.
