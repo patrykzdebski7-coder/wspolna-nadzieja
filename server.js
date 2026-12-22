@@ -189,7 +189,7 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7 } = {})
   messages = limitGroqMessages([
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
-  ], 15000);
+  ], 6000);
   if (!GROQ_API_KEY) {
     const error = new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
     error.status = 503;
