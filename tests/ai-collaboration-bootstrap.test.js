@@ -44,3 +44,16 @@ test("Brain and Advisor receive the complete shared project knowledge pack", () 
   assert.match(server, /AI_AGENT_KNOWLEDGE_VERSION/);
   assert.match(server, /ai-agent-knowledge\.js/);
 });
+
+test("repository intelligence reaches chat, debate and Agent Council", () => {
+  const server = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  const debate = readFileSync(new URL("../debate-engine.js", import.meta.url), "utf8");
+  assert.match(server, /buildRepositoryContext/);
+  assert.match(server, /loadProjectCodeContext\(message\)/);
+  assert.match(server, /loadProjectCodeContext\(topic\)/);
+  assert.match(server, /context: repositoryContext/);
+  assert.match(agent, /buildRepositoryContext/);
+  assert.match(agent, /repositoryKnowledge\.context/);
+  assert.match(debate, /repositoryContext\.slice\(0, 2600\)/);
+});
