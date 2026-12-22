@@ -6,6 +6,7 @@ on:
       - integration/anime-ui-with-agent-core
       - integration/agent-core-stabilization
       - feat/urgent-interface-repo-intelligence
+      - work/**
   pull_request:
 jobs:
   test:
