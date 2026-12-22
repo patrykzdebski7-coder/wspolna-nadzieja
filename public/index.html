@@ -71,6 +71,7 @@
     <button type="button" data-tab="studio"><span class="nav-icon">✎</span><span class="nav-label">Studio</span></button>
     <button type="button" data-tab="aihub"><span class="nav-icon">◇</span><span class="nav-label">Narzędzia</span></button>
     <button type="button" data-tab="business"><span class="nav-icon">✦</span><span class="nav-label">Zarobek</span></button>
+    <button type="button" data-tab="center"><span class="nav-icon">✧</span><span class="nav-label">Centrum</span></button>
     <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="avatar"><span class="nav-icon">☼</span><span class="nav-label">Awatar</span></button>
   </nav>
@@ -236,6 +237,38 @@
       </div>
       <p class="foot">Uwaga: obecna wersja analizuje dane wpisane w formularzu. Nie ma jeszcze dostępu do bieżących notowań, wyników, ofert pracy ani automatycznego wysyłania wiadomości. Wnioski AI nie są gwarancją zarobku.</p>
     </section>
+    <section id="centerPanel" hidden>
+      <h2>Centrum pamięci i projektów</h2>
+      <p class="muted">Twoja prywatna przestrzeń na tym urządzeniu. Zapisuj tylko informacje, które chcesz zachować. Wybrane notatki mogą być dołączane do wiadomości Mózgu jako kontekst.</p>
+      <div class="business-card">
+        <h3>Pamięć Wspólnej Nadziei</h3>
+        <label for="memoryTitle">Tytuł notatki</label>
+        <input id="memoryTitle" maxlength="100" placeholder="Np. Kierunek rozwoju projektu">
+        <label for="memoryContent">Treść</label>
+        <textarea id="memoryContent" rows="4" maxlength="3000" placeholder="Zapisz ustalenie, pomysł, preferencję lub ważny wniosek..."></textarea>
+        <button type="button" id="saveMemory">Zapisz do pamięci</button>
+        <label class="memory-context-toggle"><input id="memoryContextEnabled" type="checkbox" checked> Dołączaj zapisane notatki do rozmów z Mózgiem i Doradcą</label>
+        <p class="foot">Pamięć jest obecnie przechowywana lokalnie w tej przeglądarce. Nie synchronizuje się między urządzeniami. Gdy włączysz kontekst, wybrane treści są wysyłane do dostawcy modelu razem z wiadomością.</p>
+        <div id="memoryList" aria-live="polite"></div>
+      </div>
+      <div class="business-card">
+        <h3>Centrum projektów</h3>
+        <label for="projectName">Nazwa projektu</label>
+        <input id="projectName" maxlength="100" placeholder="Np. Wspólna Nadzieja">
+        <label for="projectGoal">Cel</label>
+        <textarea id="projectGoal" rows="2" maxlength="1200" placeholder="Co chcemy osiągnąć?"></textarea>
+        <label for="projectNext">Następny krok</label>
+        <input id="projectNext" maxlength="300" placeholder="Jaki jest najbliższy konkretny krok?">
+        <button type="button" id="saveProject">Dodaj projekt</button>
+        <div id="projectList" aria-live="polite"></div>
+      </div>
+      <div class="business-card">
+        <h3>Wspólna Ewolucja — mierzalny postęp</h3>
+        <p class="muted">To liczniki rzeczywistej aktywności zapisanej w tej przeglądarce, a nie sztuczny wskaźnik inteligencji.</p>
+        <div id="evolutionStats" class="evolution-stats" aria-live="polite"></div>
+        <button type="button" id="refreshEvolution">Odśwież statystyki</button>
+      </div>
+    </section>
     <section id="agentPanel" hidden>
       <h2>Agent Wspólnej Nadziei</h2>
       <p class="muted">Agent może automatycznie rozpoczynać wyłącznie wewnętrzne analizy, szkice i notatki AI. Nie wysyła wiadomości, nie publikuje, nie kupuje, nie płaci i nie usuwa danych.</p>
@@ -314,6 +347,7 @@
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
   <script src="/app.js" defer></script>
+  <script src="/memory-projects.js" defer></script>
   <script src="/pwa.js" defer></script>
   <script src="/ai-hub.js" defer></script>
   <script src="/entrepreneur.js" defer></script>
