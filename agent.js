@@ -16,7 +16,7 @@ import { createModelRouter } from "./ai-model-router.js";
 const MAX_TASKS_PER_MINUTE = 3;
 const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 15 * 1000;
-const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "3", 3, 8);
+const AGENT_MAX_PARALLEL_TASKS = resolveAgentConcurrency(process.env.AGENT_MAX_PARALLEL_TASKS || "8", 8, 8);
 const councilModelRouter = createModelRouter();
 
 function safeEqual(a, b) {
