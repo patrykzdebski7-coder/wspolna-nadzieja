@@ -113,7 +113,8 @@
   $("copyFreeReport")?.addEventListener("click",async()=>{if(!currentFreeReport)return;try{await navigator.clipboard.writeText(currentFreeReport);setOutput("freeFinderOutput","Raport skopiowany.");}catch{setOutput("freeFinderOutput","Nie udało się skopiować. Pobierz raport TXT.");}});
   $("openFreeSearch")?.addEventListener("click",openFreeSearch);
   $("analyzeFreeItems")?.addEventListener("click",analyzeFreeItems);
-\n  $("runBusiness")?.addEventListener("click",runBusiness);
+
+  $("runBusiness")?.addEventListener("click",runBusiness);
   $("draftClientMessage")?.addEventListener("click",draftMessage);
   $("copyClientDraft")?.addEventListener("click",async()=>{
     try { await navigator.clipboard.writeText($("clientDraft").value); setOutput("businessOutput","Szkic skopiowany do schowka."); }
