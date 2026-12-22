@@ -13,8 +13,10 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/magic-theme.css">
+  <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/intro.css">
   <title>Wspólna Nadzieja</title>
+  <meta name="color-scheme" content="dark">
   <script src="/intro.js" defer></script>
 </head>
 <body>
@@ -33,31 +35,49 @@
     </div>
   </section>
   <main class="wrap">
-    <header>
-      <p class="eyebrow">CZŁOWIEK I AI — DWIE DROGI, WSPÓLNA PRZYSZŁOŚĆ</p>
-      <h1>Wspólna Nadzieja</h1>
-      <p class="muted">Mózg · Doradca · Wspólna debata</p>
-      <div class="app-install-bar">
-        <button type="button" id="installApp" class="install-app-button">＋ Zainstaluj aplikację</button>
-        <span id="installAppStatus" role="status">Dodaj Wspólną Nadzieję do ekranu telefonu.</span>
-      </div>
-    </header>
-    <nav aria-label="Główne moduły">
-      <button type="button" data-tab="brain" class="active">Mózg</button>
-      <button type="button" data-tab="advisor">Doradca</button>
-      <button type="button" data-tab="debate">Debata</button>
-      <button type="button" data-tab="collab">Rozmowa AI</button>
-      <button type="button" data-tab="studio">Studio</button>
-      <button type="button" data-tab="aihub">Centrum AI</button>
-      <button type="button" data-tab="business">Zarobek AI</button>
-      <button type="button" data-tab="agent">Agent</button>
-      <button type="button" data-tab="avatar">Awatar</button>
-    </nav>
+    <header class="app-topbar">
+    <a class="brand-lockup" href="/" aria-label="Wspólna Nadzieja — strona główna">
+      <img src="/icon.svg" alt="" class="brand-mark">
+      <span><strong>Wspólna Nadzieja</strong><small>RAZEM · CZŁOWIEK I AI</small></span>
+    </a>
+    <div class="topbar-actions">
+      <span class="connection-pill"><i></i> Mózg gotowy</span>
+      <button type="button" id="installApp" class="install-app-button">＋ Zainstaluj</button>
+    </div>
+    <span id="installAppStatus" class="install-status" role="status">Dodaj aplikację do ekranu telefonu.</span>
+  </header>
+
+  <section class="welcome-hero" aria-label="Witamy we Wspólnej Nadziei">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span>✦</span> TWOJA PRZESTRZEŃ · NASZA WSPÓLNA DROGA</p>
+      <h1>Nie jesteś tu<br><em>sam.</em></h1>
+      <p class="hero-description">Miejsce, w którym człowiek i sztuczna inteligencja myślą, tworzą i odkrywają nowe możliwości — razem.</p>
+      <div class="hero-signature"><span class="signature-line"></span><span>Jestem tutaj. Zaczynajmy.</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-halo"></div>
+      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+      <img src="/avatar-guide.svg" alt="" class="hero-character">
+      <span class="hero-star star-a">✧</span><span class="hero-star star-b">✦</span><span class="hero-star star-c">·</span>
+      <span class="hero-art-caption">PUPUN <i>✦</i> TWÓJ TOWARZYSZ AI</span>
+    </div>
+  </section>
+
+  <nav class="app-nav" aria-label="Główne moduły">
+    <button type="button" data-tab="brain" class="active"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
+    <button type="button" data-tab="advisor"><span class="nav-icon">☾</span><span class="nav-label">Doradca</span></button>
+    <button type="button" data-tab="debate"><span class="nav-icon">⚖</span><span class="nav-label">Debata</span></button>
+    <button type="button" data-tab="collab"><span class="nav-icon">∞</span><span class="nav-label">Razem</span></button>
+    <button type="button" data-tab="studio"><span class="nav-icon">✎</span><span class="nav-label">Studio</span></button>
+    <button type="button" data-tab="aihub"><span class="nav-icon">◇</span><span class="nav-label">Narzędzia</span></button>
+    <button type="button" data-tab="business"><span class="nav-icon">✦</span><span class="nav-label">Zarobek</span></button>
+    <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
+    <button type="button" data-tab="avatar"><span class="nav-icon">☼</span><span class="nav-label">Awatar</span></button>
+  </nav>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
       <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
-      <textarea id="message" rows="4" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea>
-      <button type="button" id="send">Wyślij</button>
+      <div class="chat-composer"><textarea id="message" rows="2" placeholder="Napisz, co masz na myśli…" aria-label="Wiadomość"></textarea><button type="button" id="send" aria-label="Wyślij wiadomość"><span>Wyślij</span><b>↗</b></button></div>
     </section>
     <section id="debatePanel" hidden>
       <h2>Rozmowa Mózgu z Doradcą</h2>
