@@ -61,3 +61,44 @@ test("router nie akceptuje dowolnego endpointu ani pustych wiadomości", async (
   assert.equal(result.name, "groq");
   assert.equal(result.endpoint, "https://api.groq.com/openai/v1/chat/completions");
 });
+
+test("router bounds long prompts and preserves the latest user request", async () => {
+  let sentMessages;
+  const router = createModelRouter({
+    env,
+    fetchImpl: async (_url, options) => {
+      sentMessages = JSON.parse(options.body).messages;
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "ok" } }] }) };
+    }
+  });
+  await router.ask({
+    role: "brain",
+    messages: [
+      { role: "system", content: "S".repeat(9000) },
+      { role: "user", content: "latest-user-request ".repeat(100) }
+    ],
+    maxInputChars: 1000
+  });
+  assert.ok(sentMessages.reduce((sum, item) => sum + item.content.length, 0) <= 1000);
+  assert.ok(sentMessages.some(item => item.role === "user" && item.content.includes("latest-user-request")));
+});
+
+test("router serializes requests per provider to avoid parallel bursts", async () => {
+  let active = 0;
+  let maxActive = 0;
+  const router = createModelRouter({
+    env,
+    fetchImpl: async () => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      active -= 1;
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "ok" } }] }) };
+    }
+  });
+  await Promise.all([1, 2, 3].map(() => router.ask({
+    role: "brain",
+    messages: [{ role: "user", content: "test" }]
+  })));
+  assert.equal(maxActive, 1);
+});
