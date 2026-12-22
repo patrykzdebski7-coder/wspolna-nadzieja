@@ -884,7 +884,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       }));
       const topic = topics.find(item => !recentTopics.has(item)) || topics[0];
 
-      // Autonomiczna sesja gromadzi wyniki z pięciu publicznych API.
+      // Autonomiczna sesja gromadzi wyniki z sześciu publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
       const publicResearch = await researchPublicSources(topic).catch(error => ({
         query: topic,
