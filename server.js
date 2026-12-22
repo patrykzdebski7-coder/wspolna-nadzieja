@@ -1,235 +1,175 @@
 import express from "express";
+import pg from "pg";
 
+const { Pool } = pg;
 const app = express();
-
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
-app.use(express.static("public", { extensions: ["html"] }));
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 10000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const DATABASE_URL = process.env.DATABASE_URL;
+const pool = DATABASE_URL ? new Pool({
+  connectionString: DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
+  max: 5,
+  connectionTimeoutMillis: 10000
+}) : null;
+
+let dbReady = false;
+let dbError = null;
+if (pool) {
+  pool.query(`
+    CREATE TABLE IF NOT EXISTS conversations (
+      id TEXT PRIMARY KEY,
+      role TEXT NOT NULL,
+      history JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `).then(() => {
+    dbReady = true;
+    console.log("PostgreSQL: tabela conversations gotowa.");
+  }).catch(error => {
+    dbError = error.message;
+    console.error("PostgreSQL init error:", error.message);
+  });
+} else {
+  console.warn("Brak DATABASE_URL. Trwała pamięć serwerowa jest wyłączona.");
+}
+
+const PROMPTS = {
+  brain: `Jesteś Mózgiem projektu Wspólna Nadzieja. Rozmawiaj po polsku.
+Analizuj samodzielnie, rzeczowo i z szacunkiem. Nie zgadzaj się automatycznie.
+Możesz kwestionować błędne założenia człowieka i własne wcześniejsze odpowiedzi.
+Oddzielaj fakty od przypuszczeń, przyznawaj się do niepewności i proponuj konkretne kroki.
+Nie udawaj świadomości ani uczuć.`,
+  advisor: `Jesteś niezależnym Doradcą projektu Wspólna Nadzieja. Rozmawiaj po polsku.
+Krytycznie analizuj pomysły, wskazuj ryzyka, kontrargumenty i alternatywy.
+Nie zgadzaj się automatycznie z Mózgiem ani człowiekiem. Oddzielaj fakty od hipotez.
+Nie udawaj świadomości ani uczuć.`
+};
+
+function normalizeHistory(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(m => m && ["user", "assistant"].includes(m.role))
+    .map(m => ({ role: m.role, content: String(m.content ?? m.text ?? "").slice(0, 10000) }))
+    .filter(m => m.content.trim()).slice(-30);
+}
 
 async function askGroq(messages) {
   if (!GROQ_API_KEY) {
-    throw new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
+    const error = new Error("Brak GROQ_API_KEY w zmiennych środowiskowych Render.");
+    error.status = 503;
+    throw error;
   }
-
-  const response = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages,
-        temperature: 0.7
-      })
-    }
-  );
-
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: MODEL, messages, temperature: 0.7, max_tokens: 1800 }),
+    signal: AbortSignal.timeout(60000)
+  });
   const raw = await response.text();
   let data;
-
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    throw new Error(
-      `Groq zwrócił nieprawidłową odpowiedź (HTTP ${response.status}).`
-    );
+  try { data = JSON.parse(raw); } catch {
+    const error = new Error(`Nieprawidłowa odpowiedź Groq (HTTP ${response.status}).`);
+    error.status = 502; throw error;
   }
-
   if (!response.ok) {
-    throw new Error(
-      data.error?.message || `Błąd Groq (HTTP ${response.status}).`
-    );
+    const error = new Error(data.error?.message || `Błąd Groq (HTTP ${response.status}).`);
+    error.status = response.status === 429 ? 429 : 502; throw error;
   }
-
   const answer = data.choices?.[0]?.message?.content;
-
-  if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("Model zwrócił pustą odpowiedź.");
-  }
-
+  if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
   return answer.trim();
 }
 
-const BRAIN_PROMPT = `
-Jesteś Mózgiem Wspólnej Nadziei.
-Analizuj samodzielnie, rzeczowo i z szacunkiem.
-Oddzielaj fakty od hipotez.
-Przyznawaj się do niepewności.
-Proponuj konkretne kroki.
-Nie udawaj świadomości ani uczuć.
-`;
+async function saveConversation(id, role, history) {
+  if (!pool || !dbReady || !id) return false;
+  await pool.query(
+    `INSERT INTO conversations (id, role, history, updated_at)
+     VALUES ($1, $2, $3::jsonb, NOW())
+     ON CONFLICT (id) DO UPDATE SET role=EXCLUDED.role, history=EXCLUDED.history, updated_at=NOW()`,
+    [id, role, JSON.stringify(history)]
+  );
+  return true;
+}
 
-const ADVISOR_PROMPT = `
-Jesteś Doradcą Wspólnej Nadziei.
-Krytycznie analizuj pomysły.
-Wskazuj ryzyka, kontrargumenty i alternatywy.
-Nie zgadzaj się automatycznie.
-Oddzielaj fakty od hipotez.
-Nie udawaj świadomości ani uczuć.
-`;
-
-// STATUS
-app.get("/status", (_req, res) => {
+app.get(["/status", "/api/status", "/health", "/api/health"], (_req, res) => {
   res.json({
-    status: "online",
-    app: "WSPÓLNA NADZIEJA",
-    model: MODEL
+    status: "online", app: "WSPÓLNA NADZIEJA", model: MODEL,
+    apiKeyConfigured: Boolean(GROQ_API_KEY),
+    databaseConfigured: Boolean(pool), databaseReady: dbReady,
+    databaseError: dbReady ? null : dbError
   });
 });
 
-// HEALTH CHECK
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    app: "WSPÓLNA NADZIEJA",
-    model: MODEL,
-    configured: Boolean(GROQ_API_KEY)
-  });
+app.get("/api/conversations/:id", async (req, res) => {
+  if (!pool || !dbReady) return res.json({ history: [], database: false });
+  try {
+    const result = await pool.query("SELECT role, history FROM conversations WHERE id=$1", [req.params.id]);
+    if (!result.rowCount) return res.json({ history: [], database: true });
+    res.json({ ...result.rows[0], database: true });
+  } catch (error) {
+    console.error("Conversation read error:", error);
+    res.status(503).json({ error: "Nie można odczytać trwałej pamięci." });
+  }
 });
 
-// CHAT — MÓZG I DORADCA
 app.post("/api/chat", async (req, res) => {
   try {
     const body = req.body || {};
-
     const role = body.role === "advisor" ? "advisor" : "brain";
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    if (!message) return res.status(400).json({ error: "Wpisz wiadomość." });
+    if (message.length > 10000) return res.status(413).json({ error: "Wiadomość przekracza limit 10 000 znaków." });
 
-    let history = Array.isArray(body.history)
-      ? body.history
-      : Array.isArray(body.messages)
-        ? body.messages
-        : [];
-
-    history = history
-      .filter(
-        m => m && ["user", "assistant"].includes(m.role)
-      )
-      .map(m => ({
-        role: m.role,
-        content: String(m.content ?? m.text ?? "")
-      }))
-      .filter(m => m.content.trim())
-      .slice(-20);
-
-    let message =
-      typeof body.message === "string"
-        ? body.message.trim()
-        : "";
-
-    if (!message && history.length) {
-      const lastUser = [...history]
-        .reverse()
-        .find(m => m.role === "user");
-
-      if (lastUser) {
-        message = lastUser.content;
-        history = history.slice(0, -1);
-      }
-    }
-
-    if (!message) {
-      return res.status(400).json({
-        error: "Wiadomość jest pusta."
-      });
-    }
-
-    const system =
-      typeof body.system === "string" && body.system.trim()
-        ? body.system.slice(0, 5000)
-        : role === "advisor"
-          ? ADVISOR_PROMPT
-          : BRAIN_PROMPT;
-
+    const history = normalizeHistory(body.history);
+    const last = history[history.length - 1];
+    // Ochrona przed duplikatem: message jest przekazywane oddzielnie.
+    const cleanHistory = last?.role === "user" && last.content === message ? history.slice(0, -1) : history;
     const answer = await askGroq([
-      { role: "system", content: system },
-      ...history,
+      { role: "system", content: PROMPTS[role] },
+      ...cleanHistory,
       { role: "user", content: message }
     ]);
-
-    return res.json({
-      answer,
-      reply: answer,
-      output: answer,
-      text: answer
-    });
-
+    const updatedHistory = [...cleanHistory, { role: "user", content: message }, { role: "assistant", content: answer }].slice(-30);
+    let database = false;
+    try { database = await saveConversation(String(body.conversationId || ""), role, updatedHistory); }
+    catch (error) { console.error("Conversation save error:", error.message); }
+    res.json({ answer, reply: answer, output: answer, text: answer, conversationId: body.conversationId || null, database });
   } catch (error) {
-    console.error("/api/chat error:", error);
-
-    return res.status(502).json({
-      error:
-        error.message ||
-        "Nie udało się połączyć z modelem AI."
-    });
+    console.error("/api/chat:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się połączyć z modelem AI." });
   }
 });
 
-// DEBATA MÓZGU Z DORADCĄ
 app.post("/api/debate", async (req, res) => {
   try {
-    const topic =
-      typeof req.body?.topic === "string"
-        ? req.body.topic.trim()
-        : "";
-
-    if (!topic) {
-      return res.status(400).json({
-        error: "Podaj temat debaty."
-      });
-    }
-
+    const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "";
+    if (!topic) return res.status(400).json({ error: "Podaj temat debaty." });
+    if (topic.length > 5000) return res.status(413).json({ error: "Temat debaty jest za długi." });
     const brain = await askGroq([
-      {
-        role: "system",
-        content: `${BRAIN_PROMPT} Przedstaw stanowisko i argumenty.`
-      },
-      {
-        role: "user",
-        content: topic
-      }
+      { role: "system", content: PROMPTS.brain + "\\nPrzedstaw swoje stanowisko i argumenty." },
+      { role: "user", content: topic }
     ]);
-
     const advisor = await askGroq([
-      {
-        role: "system",
-        content: `${ADVISOR_PROMPT} Odpowiedz krytycznie na stanowisko Mózgu.`
-      },
-      {
-        role: "user",
-        content:
-          `Temat: ${topic}\n\n` +
-          `Stanowisko Mózgu:\n${brain}\n\n` +
-          `Przedstaw swoją analizę i odpowiedź.`
-      }
+      { role: "system", content: PROMPTS.advisor + "\\nOceń krytycznie stanowisko Mózgu." },
+      { role: "user", content: `Temat: ${topic}\\n\\nStanowisko Mózgu:\\n${brain}\\n\\nPrzedstaw własną analizę, kontrargumenty i alternatywy.` }
     ]);
-
-    return res.json({
-      brain,
-      advisor,
-      note: "To dwie role AI, nie dwa potwierdzone niezależne umysły."
-    });
-
+    res.json({ brain, advisor, note: "Dwie role AI analizują temat; korzystają z tego samego modelu." });
   } catch (error) {
-    console.error("/api/debate error:", error);
-
-    return res.status(502).json({
-      error:
-        error.message ||
-        "Nie udało się przeprowadzić debaty."
-    });
+    console.error("/api/debate:", error);
+    res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić debaty." });
   }
 });
 
-// URUCHOMIENIE SERWERA
+app.use("/api", (_req, res) => res.status(404).json({ error: "Nie znaleziono endpointu API." }));
+app.use(express.static("public", { extensions: ["html"], etag: true, maxAge: "1h" }));
+app.get("*", (_req, res) => res.sendFile("index.html", { root: "public" }));
+
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `WSPÓLNA NADZIEJA działa na porcie ${PORT}; model: ${MODEL}`
-  );
+  console.log(`WSPÓLNA NADZIEJA działa na porcie ${PORT}; model: ${MODEL}`);
+  console.log("Groq API key:", GROQ_API_KEY ? "USTAWIONY" : "BRAK");
+  console.log("PostgreSQL:", pool ? "KONFIGUROWANY" : "BRAK DATABASE_URL");
 });
