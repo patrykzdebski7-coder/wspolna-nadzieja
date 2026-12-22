@@ -75,7 +75,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "advisor", stage: "independent_review", content: advisor });
   await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" });
 
-  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\\n" + brain, "RECENZJA DORADCY:\\n" + advisor]), stage: "feasibility_request" });
+  await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor]), stage: "feasibility_request" });
 
   const engineer = await ask([
     { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
