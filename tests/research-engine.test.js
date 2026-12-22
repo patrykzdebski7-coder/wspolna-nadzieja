@@ -14,7 +14,7 @@ test("research query rejects empty, short, oversized and control-character input
 });
 
 
-test("research pipeline aggregates results from five public APIs and records source coverage", async () => {
+test("research pipeline aggregates results from six public APIs and records source coverage", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => {
     let body;
