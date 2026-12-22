@@ -47,3 +47,31 @@ test("fails closed and never indexes secret or binary paths", async () => {
   assert.equal(result.context, "");
   assert.equal(result.provenance.files.length, 0);
 });
+
+
+test("selects relevant lines deep inside a file instead of only its opening", async () => {
+  clearRepositoryIntelligenceCache();
+  const body = Array.from({ length: 90 }, (_, index) => "const filler" + index + " = true;");
+  body[69] = 'app.post("/api/collaborate", async (req, res) => {';
+  body[70] = "  const repositoryContext = await loadProjectCodeContext(topic);";
+  body[71] = "  res.json({ ok: true });";
+  const fetchImpl = mockFetch([
+    ["/commits/main", { sha: "deepcommit", commit: { tree: { sha: "deeptree" } } }],
+    ["/git/trees/deeptree", { truncated: false, tree: [
+      { type: "blob", path: "server.js", sha: "deep-server", size: 4000 }
+    ] }],
+    ["deepcommit/server.js", body.join("\\n")]
+  ]);
+
+  const result = await buildRepositoryContext({
+    message: "collaborate endpoint",
+    repository: "owner/repo",
+    ref: "main",
+    fetchImpl
+  });
+
+  assert.match(result.context, /\/api\/collaborate/);
+  assert.match(result.context, /loadProjectCodeContext/);
+  assert.match(result.context, /0070:/);
+  assert.doesNotMatch(result.context, /const filler0 = true/);
+});
