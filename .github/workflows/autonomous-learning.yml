@@ -28,11 +28,21 @@ jobs:
           fi
           local_hour="$(TZ=Europe/Warsaw date +%H)"
           local_minute="$(TZ=Europe/Warsaw date +%M)"
+          # GitHub scheduled workflows can start late. Accept the intended
+          # 23:30 local run through 00:15, but never let the earlier 22:30
+          # local UTC trigger start a session.
+          in_window=false
           if [ "$local_hour" = "23" ] && [ "$local_minute" -ge 30 ]; then
+            in_window=true
+          elif [ "$local_hour" = "00" ] && [ "$local_minute" -le 15 ]; then
+            in_window=true
+          fi
+          if [ "$in_window" = "true" ]; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Within the 23:30 Europe/Warsaw learning window (including a 15-minute scheduler-delay grace period)."
           else
             echo "proceed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::This UTC trigger is outside the 23:30 Europe/Warsaw window; safely skipping."
+            echo "::notice::Outside the 23:30 Europe/Warsaw learning window; safely skipping."
           fi
 
       - name: Check schedule secret
