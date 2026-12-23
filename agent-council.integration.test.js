@@ -72,6 +72,16 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
   assert.equal(learningWrites.length, 4);
   assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
+  const persistedLearning = learningWrites.map(q => JSON.parse(q.params[1]));
+  assert.deepEqual(persistedLearning.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.ok(persistedLearning.every(item => item.round === 2 && item.peerReviewed === true));
+  assert.deepEqual(persistedLearning.map(item => item.learnedFrom), [
+    ["advisor", "engineer", "skeptic"],
+    ["brain", "engineer", "skeptic"],
+    ["brain", "advisor", "skeptic"],
+    ["brain", "advisor", "engineer"]
+  ]);
+  assert.ok(persistedLearning.every(item => item.verification === "reflection_only_pending_source_or_test"));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_council_runs") && q.params[0]));
   assert.ok(queries.some(q => q.sql.includes("UPDATE agent_council_runs SET status='completed'") && q.params[0]));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "cognitive_council_completed"));
