@@ -122,7 +122,7 @@ test("owner-verified and pending-review lessons enter context with explicit trus
   await loadProjectMemory(pool, true, "nowy temat");
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.match(call.sql, /verification_status IN \\('verified','pending_review'\\)/);
+    assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
   assert.match(calls[0].sql, /to_tsvector/);
   assert.match(calls[0].sql, /source_task_id/);
@@ -142,7 +142,7 @@ test("unverified, rejected and legacy NULL lessons stay out of model context whi
   await loadProjectMemory(pool, true, "temat");
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.match(call.sql, /verification_status IN \\('verified','pending_review'\\)/);
+    assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
 });
 
@@ -162,7 +162,7 @@ test("deduplicates verified and pending-review memory before applying ranked and
   assert.match(calls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
   assert.match(calls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
-  for (const call of calls) assert.match(call.sql, /verification_status IN \\('verified','pending_review'\\)/);
+  for (const call of calls) assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
 });
 
 
