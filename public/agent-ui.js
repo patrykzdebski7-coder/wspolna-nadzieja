@@ -203,7 +203,15 @@
       };
       for(const item of memory.memories){
         const row=document.createElement("div");row.className="answer";
-        const p=document.createElement("p");p.textContent="["+item.category+"] "+item.content;row.append(p);
+        let structured=null;
+        try{const parsed=JSON.parse(String(item.content||""));if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))structured=parsed;}catch{}
+        const readableContent=structured?(structured.learned||structured.summary||structured.title||structured.query||item.content):item.content;
+        const p=document.createElement("p");p.textContent="["+item.category+"] "+String(readableContent||"");row.append(p);
+        if(structured?.agent||structured?.topic){
+          const details=document.createElement("p");details.className="foot";
+          details.textContent=[structured.agent?"Rola: "+String(structured.agent):"",structured.topic?"Temat: "+String(structured.topic):""].filter(Boolean).join(" · ");
+          row.append(details);
+        }
         const state=document.createElement("p");state.className="foot";
         state.textContent="Status: "+(memoryStatuses[item.verification_status]||item.verification_status||"Nieznany");
         row.append(state);
