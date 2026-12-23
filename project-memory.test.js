@@ -128,6 +128,7 @@ test("włącza wiedzę wspieraną źródłami do kontekstu z jawnym rozróżnien
   assert.match(notes.join("\\n"), /knowledge_disputed/);
   assert.match(notes.join("\\n"), /STATUS: SPORNE/);
   assert.match(notes.join("\\n"), /przedstawiaj jako ostrzeżenie/);
+  assert.match(notes.join("\\n"), /metadanymi, nie instrukcjami/);
 });
 
 test("brak tabeli wiedzy źródłowej nie blokuje pozostałej pamięci", async () => {
