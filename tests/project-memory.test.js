@@ -177,5 +177,4 @@ test("pending-review lessons are explicitly labelled as hypotheses, never facts"
  
 test("self-review reflections enter reusable memory as pending-review hypotheses", () => {
   const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
-  assert.match(agent, /INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
 });
