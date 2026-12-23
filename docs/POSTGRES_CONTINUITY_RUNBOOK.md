@@ -52,6 +52,30 @@ Zachować plik i sumę SHA-256 w bezpiecznym miejscu poza Render. Nie przechowyw
 
 > Jeśli `pg_dump` zgłasza błąd, nie uznawać eksportu za wykonany. Zachować komunikat bez danych połączenia, poprawić przyczynę i powtórzyć eksport.
 
+## Opcjonalna ścieżka eksportu na Androidzie (Termux)
+
+Jeśli eksport ma być wykonany z telefonu z Androidem:
+
+1. Zainstalować Termux wyłącznie z oficjalnego F-Droid albo oficjalnego GitHub projektu Termux. Nie pobierać APK z przypadkowych stron. Wersja Google Play jest osobną, eksperymentalną gałęzią.
+   - https://f-droid.org/packages/com.termux/
+   - https://github.com/termux/termux-app
+2. Otworzyć Termux i zaktualizować pakiety oraz zainstalować klienta PostgreSQL i narzędzia sum kontrolnych:
+
+```bash
+pkg update && pkg upgrade -y
+pkg install postgresql coreutils -y
+pg_dump --version
+pg_restore --version
+```
+
+3. Sprawdzić, czy `pg_dump` ma wersję 18 lub nowszą niż serwer. Dla tej bazy Render PostgreSQL 18 preferowany jest klient PostgreSQL 18.
+4. Wykonać eksport poleceniami z etapu A. Plik powstanie w prywatnym katalogu Termux (`$HOME`), a `umask 077` ograniczy jego uprawnienia. Zapewnić wystarczająco dużo wolnego miejsca w telefonie.
+5. Nie wklejać External Database URL do wiadomości ani notatek. Po eksporcie sprawdzić archiwum przez `pg_restore --list` i zapisać sumę SHA-256.
+6. Jeśli Render wymaga IP allowlist, dodać tylko aktualny publiczny adres sieci telefonu na czas eksportu. Sieć komórkowa może zmienić adres IP; po eksporcie usunąć wpis z allowlisty.
+7. Zachować kopię poza samym Termux (np. w bezpiecznym, szyfrowanym miejscu). Sam katalog prywatny Termux nie jest kopią zapasową na wypadek odinstalowania aplikacji lub utraty telefonu.
+
+Termux jest terminalem na Androidzie; nie wymaga uruchamiania lokalnego serwera PostgreSQL. Pakiet `postgresql` zawiera narzędzia klienta, w tym `pg_dump` i `pg_restore`. Źródło pakietu: https://github.com/termux/termux-packages/tree/master/packages/postgresql
+
 ## Etap B — odtworzenie próbne
 
 1. Utworzyć pustą bazę docelową w wybranym planie/dostawcy. Nie odtwarzać do bazy zawierającej ważne dane.
