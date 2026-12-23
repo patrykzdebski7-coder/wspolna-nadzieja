@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
-import { resolve } from "node:path";
 import { Pool } from "pg";
 import { loadProjectMemoryRows } from "../project-memory.js";
 
@@ -89,14 +88,16 @@ test("PostgreSQL memory review lifecycle persists verification, rejection and au
   const verify = await fetch(baseUrl + "/api/agent/memory/" + memoryIds[0] + "/verification", {
     method: "POST", headers, body: JSON.stringify({ status: "verified" })
   });
-  assert.equal(verify.status, 200, await verify.text());
-  assert.deepEqual(await verify.json(), { id: memoryIds[0], verificationStatus: "verified" });
+  const verifyBody = await verify.json();
+  assert.equal(verify.status, 200, JSON.stringify(verifyBody));
+  assert.deepEqual(verifyBody, { id: memoryIds[0], verificationStatus: "verified" });
 
   const reject = await fetch(baseUrl + "/api/agent/memory/" + memoryIds[1] + "/verification", {
     method: "POST", headers, body: JSON.stringify({ status: "rejected" })
   });
-  assert.equal(reject.status, 200, await reject.text());
-  assert.deepEqual(await reject.json(), { id: memoryIds[1], verificationStatus: "rejected" });
+  const rejectBody = await reject.json();
+  assert.equal(reject.status, 200, JSON.stringify(rejectBody));
+  assert.deepEqual(rejectBody, { id: memoryIds[1], verificationStatus: "rejected" });
 
   const persisted = await db.query(
     "SELECT id,verification_status,source_task_id FROM agent_memory WHERE id = ANY($1)",
