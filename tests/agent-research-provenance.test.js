@@ -28,7 +28,7 @@ test("autonomous research and self-review memory retain their correlation proven
   assert.match(review, /self_review_completed", null, \{ correlationId \}/);
 
   const analysisStart = agent.indexOf("async function runAutonomousAnalysis()");
-  const analysisEnd = agent.indexOf("async function", analysisStart + 20);
+  const analysisEnd = agent.indexOf("async function runAutonomousPortfolio()", analysisStart);
   assert.ok(analysisStart >= 0 && analysisEnd > analysisStart, "autonomous analysis function must exist");
   const analysis = agent.slice(analysisStart, analysisEnd);
   assert.match(analysis, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'research',\$2\)/);
