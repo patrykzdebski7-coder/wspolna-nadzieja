@@ -83,10 +83,12 @@ test("PostgreSQL memory review lifecycle persists verification, rejection and au
   const inserted = await db.query(
     `INSERT INTO agent_memory(source_task_id,category,content,verification_status)
      VALUES($1,'learning',$2,'pending_review'),($1,'learning',$3,'pending_review')
-     RETURNING id`,
+     RETURNING id,content`,
     [sourceTaskId, "Wiedza do zatwierdzenia " + verifiedMarker, "Wiedza do odrzucenia " + rejectedMarker]
   );
-  memoryIds = inserted.rows.map(row => String(row.id));
+  const verifiedId = String(inserted.rows.find(row => row.content.includes(verifiedMarker))?.id || "");
+  const rejectedId = String(inserted.rows.find(row => row.content.includes(rejectedMarker))?.id || "");
+  memoryIds = [verifiedId, rejectedId].filter(Boolean);
   assert.equal(memoryIds.length, 2);
   const verify = await fetch(baseUrl + "/api/agent/memory/" + memoryIds[0] + "/verification", {
     method: "POST", headers, body: JSON.stringify({ status: "verified" })
