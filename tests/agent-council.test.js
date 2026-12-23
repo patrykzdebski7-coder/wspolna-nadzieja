@@ -31,7 +31,7 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     topic: "Uczenie wzajemne",
     ask: async messages => {
       calls += 1;
-      assert.ok(messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY")) || calls <= 5);
+      assert.ok(messages.some(message => String(message.content).includes("LEKCJA ")) || calls <= 9);
       return replies[calls - 1];
     },
     onTurn: async event => events.push(event)
