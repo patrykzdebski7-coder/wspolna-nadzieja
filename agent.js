@@ -628,8 +628,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         deepDialogue: validation.value.deepDialogue
       });
       await pool.query(
-        "INSERT INTO agent_memory(category,content) VALUES('council',$1)",
-        [JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, createdAt: new Date().toISOString() }).slice(0, 12000)]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'council',$2)",
+        [correlationId, JSON.stringify({ topic: result.topic, summary: result.summary, roles: result.roles, correlationId, createdAt: new Date().toISOString() }).slice(0, 12000)]
       );
       for (const item of result.learningExchange || []) {
         await pool.query(
@@ -1243,8 +1243,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       // Awaria procesu na tych etapach nie może powodować nieograniczonych ponowień.
       const correlationId = crypto.randomUUID();
       const attempt = await client.query(
-        "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
-        [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'autonomous_analysis',$2) RETURNING id",
+        [correlationId, JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
       );
       const memoryId = attempt.rows[0].id;
       try {
