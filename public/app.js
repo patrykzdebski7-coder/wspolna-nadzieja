@@ -181,6 +181,9 @@
     if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
     if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
+  document.querySelector("[data-open-agent]")?.addEventListener("click", () => {
+    document.querySelector('[data-tab="agent"]')?.click();
+  });
   document.querySelector("[data-open-avatar]")?.addEventListener("click", () => {
     document.querySelector('[data-tab="avatar"]')?.click();
   });
