@@ -47,7 +47,7 @@ test("chat sends only owner-verified project memory to the configured model cont
   child.stderr.on("data", chunk => { logs += chunk; });
 
   t.after(async () => {
-    if (memoryIds.length) await db.query("DELETE FROM agent_memory WHERE id = ANY($1::bigint[])", [memoryIds]).catch(() => {});
+    if (memoryIds.length) await db.query("DELETE FROM agent_memory WHERE id = ANY($1)", [memoryIds]).catch(() => {});
     await db.end();
     if (child.exitCode === null) {
       child.kill("SIGTERM");
