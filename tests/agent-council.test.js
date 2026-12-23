@@ -98,3 +98,19 @@ test("deep dialogue input defaults to off and only activates on explicit boolean
   assert.equal(validateCouncilInput({ topic: "Test", deepDialogue: "true" }).value.deepDialogue, false);
   assert.equal(validateCouncilInput({ topic: "Test", deepDialogue: true }).value.deepDialogue, true);
 });
+
+
+test("generated council correlation ID is shared by all emitted messages when caller omits one", async () => {
+  const messages = [];
+  const result = await runCognitiveCouncil({
+    topic: "Automatyczny identyfikator korelacji",
+    ask: async () => "Odpowiedź testowa",
+    onTurn: async message => messages.push(message)
+  });
+
+  assert.ok(result.correlationId);
+  assert.match(result.correlationId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.ok(messages.length > 0);
+  assert.ok(messages.every(message => message.correlationId === result.correlationId));
+  assert.ok(messages.every(message => message.messageId.startsWith(result.correlationId + ":")));
+});
