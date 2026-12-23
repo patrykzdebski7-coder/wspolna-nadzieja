@@ -74,7 +74,7 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
   const persistedLearning = learningWrites.map(q => JSON.parse(q.params[1]));
   assert.deepEqual(persistedLearning.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
-  assert.ok(persistedLearning.every(item => item.round === 2 && item.peerReviewed === true));
+  assert.ok(persistedLearning.every(item => item.round === 2 && item.peerInformed === true));
   assert.deepEqual(persistedLearning.map(item => item.learnedFrom), [
     ["advisor", "engineer", "skeptic"],
     ["brain", "engineer", "skeptic"],
