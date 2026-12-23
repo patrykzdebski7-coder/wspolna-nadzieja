@@ -10,7 +10,7 @@ test("research memory, API response and audit events share a correlation ID", ()
   assert.ok(start >= 0 && end > start, "research route must exist");
   const route = agent.slice(start, end);
   assert.match(route, /const correlationId = crypto\.randomUUID\(\)/);
-  assert.match(route, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'research',\$2\)/);
+  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
   assert.match(route, /\[correlationId, JSON\.stringify\(memory\)/);
   assert.match(route, /public_research_completed"[\s\S]*?correlationId/);
   assert.match(route, /public_research_failed"[\s\S]*?correlationId/);
