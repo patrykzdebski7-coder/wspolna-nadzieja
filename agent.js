@@ -639,7 +639,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             topic: result.topic,
             learned: String(item.learned || "").slice(0, 3500),
             round: Number.isInteger(item.round) ? item.round : 1,
-            peerReviewed: item.peerReviewed === true,
+            peerInformed: item.peerInformed === true,
             learnedFrom: Array.isArray(item.learnedFrom) ? item.learnedFrom.filter(name => ["brain", "advisor", "engineer", "skeptic"].includes(name) && name !== item.agent) : [],
             source: "reciprocal_council_learning",
             correlationId,
