@@ -79,12 +79,17 @@ jobs:
             exit "$curl_status"
           fi
           if [ "$http_status" = "200" ]; then
-            echo "Scheduled learning completed or was safely skipped by the application cadence guard."
-            exit 0
+            learning_status="$(jq -r '.status // empty' "$response_file")"
+            if [ "$learning_status" = "completed" ]; then
+              echo "::notice::Confirmed: the autonomous analysis returned status=completed."
+              exit 0
+            fi
+            echo "::error::HTTP 200 did not confirm a completed learning session (status='${learning_status:-missing}')."
+            exit 1
           fi
           if [ "$http_status" = "409" ] && grep -q '"status"[[:space:]]*:[[:space:]]*"busy"' "$response_file"; then
-            echo "Another analysis is already running; this scheduled run did not start a duplicate."
-            exit 0
+            echo "::error::Another analysis is running; this run did not confirm a new learning session."
+            exit 1
           fi
           echo "Scheduled learning endpoint returned HTTP $http_status."
           exit 1
