@@ -7,7 +7,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
   try {
     if (searchText) {
       const ranked = await pool.query(
-        `SELECT category, content, created_at, verification_status,
+        `SELECT category, content, source_task_id, created_at, verification_status,
                 ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
          FROM agent_memory
          WHERE category IN (${MEMORY_CATEGORIES})
@@ -55,7 +55,9 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
     if (!content || seen.has(identity)) continue;
     seen.add(identity);
     const verification = String(row.verification_status || "unverified");
-    const note = "[" + String(row.category || "memory") + " · weryfikacja: " + verification + (createdAt ? " · " + createdAt : "") + "] " + content;
+    const sourceTaskId = String(row.source_task_id || "").trim();
+    const provenance = sourceTaskId ? " · źródło: " + sourceTaskId : "";
+    const note = "[" + String(row.category || "memory") + " · weryfikacja: " + verification + provenance + (createdAt ? " · " + createdAt : "") + "] " + content;
     const clippedNote = note.slice(0, remaining);
     if (!clippedNote.trim()) continue;
     notes.push(clippedNote);
