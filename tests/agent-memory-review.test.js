@@ -25,7 +25,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
       if (sql.includes("INSERT INTO agent_audit") && failAudit) throw new Error("audit unavailable");
       const statement = String(sql);
       queries.push({ sql: statement, params });
-      if (statement.includes("SELECT id,category,content,verification_status,created_at FROM agent_memory")) {
+      if (statement.includes("SELECT id,category,content,source_task_id,verification_status,created_at FROM agent_memory")) {
         return { rows: [{ id: "7", category: "learning", content: "Lesson", verification_status: "pending_review" }], rowCount: 1 };
       }
       if (statement.includes("UPDATE agent_memory SET verification_status=")) {
@@ -67,6 +67,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(list.status, 200);
   const memory = await list.json();
   assert.equal(memory.memories[0].verification_status, "pending_review");
+  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content")).sql, /source_task_id/);
   assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,verification_status")).sql, /verification_status/);
 
   const invalid = await fetch(base + "/api/agent/memory/7/verification", {
