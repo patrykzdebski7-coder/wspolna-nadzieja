@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
+import { readFile } from "node:fs/promises";
 import { registerAgent } from "../agent.js";
 
 test("agent memory exposes verification state and owner can verify or reject pending lessons", async t => {
@@ -97,4 +98,16 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(auditFailure.status, 500);
   assert.equal(memoryStatuses.get("8"), "pending_review", "audit failure must roll back the verification update");
   assert.ok(queries.some(q => q.sql === "ROLLBACK"), "audit failure must roll back the transaction");
+});
+
+
+test("owner memory panel displays verification state and exposes explicit verify/reject actions", async () => {
+  const ui = await readFile(new URL("../public/agent-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /pending_review: "Oczekuje na Twoją ocenę"/);
+  assert.match(ui, /Zatwierdź do pamięci Mózgu/);
+  assert.match(ui, /Odrzuć wniosek/);
+  assert.match(ui, /\/memory\/"\+encodeURIComponent\(item\.id\)\+"\/verification/);
+  assert.match(ui, /JSON\.stringify\(\{status:"verified"\}\)/);
+  assert.match(ui, /JSON\.stringify\(\{status:"rejected"\}\)/);
+  assert.doesNotMatch(ui, /innerHTML/);
 });
