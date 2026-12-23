@@ -7,12 +7,18 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
   try {
     if (searchText) {
       const ranked = await pool.query(
-        `SELECT category, content, source_task_id, created_at, verification_status,
-                ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
-         FROM agent_memory
-         WHERE category IN (${MEMORY_CATEGORIES})
-           AND verification_status = 'verified'
-           AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
+        `WITH deduplicated AS (
+           SELECT DISTINCT ON (category, content)
+                  category, content, source_task_id, created_at, verification_status,
+                  ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
+           FROM agent_memory
+           WHERE category IN (${MEMORY_CATEGORIES})
+             AND verification_status = 'verified'
+             AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
+           ORDER BY category, content, created_at DESC, id DESC
+         )
+         SELECT category, content, source_task_id, created_at, verification_status, relevance
+         FROM deduplicated
          ORDER BY relevance DESC, created_at DESC
          LIMIT $2`,
         [searchText, boundedLimit]
@@ -20,12 +26,18 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
       if (ranked.rows?.length) return ranked.rows;
     }
 
-    // Empty or unmatched query: return recent notes instead of an empty memory.
+    // Empty or unmatched query: return recent unique notes instead of duplicate-heavy results.
     const recent = await pool.query(
-      `SELECT category, content, source_task_id, created_at, verification_status
-       FROM agent_memory
-       WHERE category IN (${MEMORY_CATEGORIES})
-         AND verification_status = 'verified'
+      `WITH deduplicated AS (
+         SELECT DISTINCT ON (category, content)
+                category, content, source_task_id, created_at, verification_status
+         FROM agent_memory
+         WHERE category IN (${MEMORY_CATEGORIES})
+           AND verification_status = 'verified'
+         ORDER BY category, content, created_at DESC, id DESC
+       )
+       SELECT category, content, source_task_id, created_at, verification_status
+       FROM deduplicated
        ORDER BY created_at DESC
        LIMIT $1`,
       [boundedLimit]
