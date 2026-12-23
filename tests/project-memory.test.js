@@ -91,7 +91,7 @@ test("falls back to recent project memory when the topic has no full-text match"
 test("reciprocal agent learning is persisted as attributed project memory", () => {
   const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
   assert.match(agent, /for \(const item of result\.learningExchange \|\| \[\]\)/);
-  assert.ok(agent.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'self_review',$2,'pending_review')"));
+  assert.match(agent, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'council',\$2\)/);
   assert.match(agent, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'autonomous_analysis',\$2\)/);
   assert.match(agent, /source: "reciprocal_council_learning"/);
   assert.match(agent, /source: "autonomous_reciprocal_council_learning"/);
@@ -177,4 +177,5 @@ test("pending-review lessons are explicitly labelled as hypotheses, never facts"
  
 test("self-review reflections enter reusable memory as pending-review hypotheses", () => {
   const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.ok(agent.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'self_review',$2,'pending_review')"));
 });
