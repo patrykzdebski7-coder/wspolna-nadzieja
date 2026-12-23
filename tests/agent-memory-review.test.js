@@ -32,7 +32,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
         const current = memoryStatuses.get(params[0]);
         if (!current || !["pending_review", "unverified"].includes(current)) return { rows: [], rowCount: 0 };
         memoryStatuses.set(params[0], params[1]);
-        return { rows: [{ id: params[0], verification_status: params[1] }], rowCount: 1 };
+        return { rows: [{ id: params[0], verification_status: params[1], source_task_id: "task-42", category: "learning" }], rowCount: 1 };
       }
       if (sql === "COMMIT") transactionSnapshot = null;
       return { rows: [], rowCount: 1 };
@@ -82,6 +82,8 @@ test("agent memory exposes verification state and owner can verify or reject pen
   });
   assert.equal(verified.status, 200);
   assert.deepEqual(await verified.json(), { id: "7", verificationStatus: "verified" });
+  const verificationAudit = queries.find(q => q.sql.includes("INSERT INTO agent_audit") && q.params[0] === "memory_verified");
+  assert.deepEqual(JSON.parse(verificationAudit.params[1]), { memoryId: "7", sourceTaskId: "task-42", category: "learning", verificationStatus: "verified" });
 
   const duplicate = await fetch(base + "/api/agent/memory/7/verification", {
     method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "rejected" })
