@@ -1422,13 +1422,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           failures: [{ source: "research_engine", error: String(error.message || "błąd").slice(0, 180) }],
           limitations: ["Brak potwierdzonych wyników z publicznych źródeł; raport nie jest badaniem rynku na żywo."]
         }));
+        const correlationId = crypto.randomUUID();
         const startedAt = new Date().toISOString();
         const attempt = await client.query(
-          "INSERT INTO agent_memory(category,content) VALUES($1,$2) RETURNING id",
-          [work.category, JSON.stringify({ title: work.title, status: "started", startedAt })]
+          "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,$2,$3) RETURNING id",
+          [correlationId, work.category, JSON.stringify({ title: work.title, status: "started", correlationId, startedAt })]
         );
         const memoryId = attempt.rows[0].id;
-        await audit("autonomous_workstream_started", null, { category: work.category, execution: "analysis_and_draft_only" });
+        await audit("autonomous_workstream_started", null, { category: work.category, correlationId, execution: "analysis_and_draft_only" });
 
         try {
           const result = await askGroq([
@@ -1446,7 +1447,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             }) }
           ], { maxTokens: 900 });
           const report = JSON.stringify({
-            title: work.title, status: "completed", result,
+            title: work.title, status: "completed", correlationId, result,
             research: { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] },
             createdAt: new Date().toISOString(),
             execution: "analysis_and_draft_only",
@@ -1454,15 +1455,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             model
           }).slice(0, 20000);
           await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
-          await audit("autonomous_workstream_completed", null, { category: work.category, sourceCount: research.sourceCount || 0, externalActions: false });
+          await audit("autonomous_workstream_completed", null, { category: work.category, correlationId, sourceCount: research.sourceCount || 0, externalActions: false });
         } catch (error) {
           const failed = JSON.stringify({
-            title: work.title, status: "failed",
+            title: work.title, status: "failed", correlationId,
             error: String(error.message || "Błąd").slice(0, 300),
             createdAt: new Date().toISOString()
           });
           await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, failed]);
-          await audit("autonomous_workstream_failed", null, { category: work.category, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+          await audit("autonomous_workstream_failed", null, { category: work.category, correlationId, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
         }
       }
     } finally {
