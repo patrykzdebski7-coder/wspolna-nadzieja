@@ -939,7 +939,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     try {
       await client.query("BEGIN");
       const result = await client.query(
-        "UPDATE agent_memory SET verification_status=$2 WHERE id=$1 AND verification_status IN ('pending_review','unverified') RETURNING id,verification_status",
+        "UPDATE agent_memory SET verification_status=$2 WHERE id=$1 AND verification_status IN ('pending_review','unverified') RETURNING id,verification_status,source_task_id,category",
         [req.params.id, status]
       );
       if (!result.rowCount) {
@@ -950,6 +950,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         "INSERT INTO agent_audit(event,task_id,details) VALUES($1,NULL,$2::jsonb)",
         [status === "verified" ? "memory_verified" : "memory_rejected", JSON.stringify({
           memoryId: result.rows[0].id,
+          sourceTaskId: result.rows[0].source_task_id,
+          category: result.rows[0].category,
           verificationStatus: status
         })]
       );
@@ -970,14 +972,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const result = await client.query("DELETE FROM agent_memory WHERE id=$1 RETURNING id", [id]);
+      const result = await client.query("DELETE FROM agent_memory WHERE id=$1 RETURNING id,source_task_id,category", [id]);
       if (!result.rowCount) {
         await client.query("ROLLBACK");
         return res.status(404).json({ error: "Nie znaleziono notatki." });
       }
       await client.query(
         "INSERT INTO agent_audit(event,task_id,details) VALUES('memory_deleted',NULL,$1::jsonb)",
-        [JSON.stringify({ memoryId: result.rows[0].id })]
+        [JSON.stringify({ memoryId: result.rows[0].id, sourceTaskId: result.rows[0].source_task_id, category: result.rows[0].category })]
       );
       await client.query("COMMIT");
       res.json({ deleted: true });
