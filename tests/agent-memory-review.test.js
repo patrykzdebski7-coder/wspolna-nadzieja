@@ -68,7 +68,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
   const memory = await list.json();
   assert.equal(memory.memories[0].verification_status, "pending_review");
   assert.match(queries.find(q => q.sql.includes("SELECT id,category,content")).sql, /source_task_id/);
-  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,verification_status")).sql, /verification_status/);
+  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,source_task_id,verification_status")).sql, /verification_status/);
 
   const invalid = await fetch(base + "/api/agent/memory/7/verification", {
     method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "approved" })
