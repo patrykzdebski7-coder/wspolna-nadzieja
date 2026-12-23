@@ -36,3 +36,15 @@ test("autonomous research and self-review memory retain their correlation proven
   assert.match(analysis, /\[correlationId, record, "%"/);
   assert.match(analysis, /autonomous_public_research_completed"[\s\S]*?correlationId/);
 });
+
+test("autonomous innovation and business memory share provenance with lifecycle audits", () => {
+  const start = agent.indexOf("async function runAutonomousPortfolio()");
+  const end = agent.indexOf('app.post("/api/agent/scheduled-learning"', start);
+  assert.ok(start >= 0 && end > start, "autonomous workstream function must exist");
+  const workstreams = agent.slice(start, end);
+  assert.match(workstreams, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,\$2,\$3\) RETURNING id/);
+  assert.match(workstreams, /\[correlationId, work\.category, JSON\.stringify/);
+  assert.match(workstreams, /autonomous_workstream_started"[\s\S]*?correlationId/);
+  assert.match(workstreams, /autonomous_workstream_completed"[\s\S]*?correlationId/);
+  assert.match(workstreams, /autonomous_workstream_failed"[\s\S]*?correlationId/);
+});
