@@ -8,8 +8,7 @@ globalThis.fetch = async (input, init) => {
     const hasExcludedMemory = [
       "E2E_PENDING_MEMORY_MARKER",
       "E2E_UNVERIFIED_MEMORY_MARKER",
-      "E2E_REJECTED_MEMORY_MARKER",
-      "E2E_LEGACY_MEMORY_MARKER"
+      "E2E_REJECTED_MEMORY_MARKER"
     ].some(marker => requestBody.includes(marker));
     const content = hasVerifiedMemory && !hasExcludedMemory
       ? "MEMORY_CONTEXT_INCLUDED"
