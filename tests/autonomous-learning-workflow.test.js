@@ -24,3 +24,6 @@ test("scheduled learning workflow keeps the intended Warsaw time window and sepa
   assert.match(workflow, /Authorization: Bearer/);
   assert.match(workflow, /cancel-in-progress: false/);
 });
+test("scheduled learning workflow does not automatically retry a POST with side effects", () => {
+  assert.doesNotMatch(workflow, /--retry(?:-delay|-connrefused|\s)/);
+});
