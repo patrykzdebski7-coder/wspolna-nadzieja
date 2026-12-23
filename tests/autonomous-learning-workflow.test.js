@@ -13,7 +13,7 @@ test("scheduled learning workflow accepts success only for an explicitly complet
 });
 
 test("scheduled learning workflow fails closed for missing or non-completed status", () => {
-  assert.match(workflow, /learning_status=\$\(jq -r/);
+  assert.match(workflow, /learning_status="\$\(jq -r/);
   assert.match(workflow, /exit 1/);
   assert.doesNotMatch(workflow, /if \[ "\$http_status" = "200" \]; then\s*echo "::notice::Scheduled learning completed/);
 });
