@@ -924,7 +924,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.get("/api/agent/memory", requireOwner, async (_req, res) => {
-    const result = await pool.query("SELECT id,category,content,verification_status,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 50");
+    const result = await pool.query("SELECT id,category,content,source_task_id,verification_status,created_at FROM agent_memory ORDER BY created_at DESC LIMIT 50");
     res.json({ memories: result.rows });
   });
 
