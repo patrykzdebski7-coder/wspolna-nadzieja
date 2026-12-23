@@ -75,6 +75,11 @@ test("PostgreSQL memory review lifecycle persists verification, rejection and au
   }
   assert.equal(ready, true, "server did not become ready with PostgreSQL: " + logs);
 
+  const headers = { "content-type": "application/json", "x-owner-token": ownerToken };
+  // /api/agent middleware initializes the agent-specific schema; /api/status only confirms server DB connectivity.
+  const initialMemory = await fetch(baseUrl + "/api/agent/memory", { headers });
+  assert.equal(initialMemory.status, 200, await initialMemory.text());
+
   const inserted = await db.query(
     `INSERT INTO agent_memory(source_task_id,category,content,verification_status)
      VALUES($1,'learning',$2,'pending_review'),($1,'learning',$3,'pending_review')
@@ -83,8 +88,6 @@ test("PostgreSQL memory review lifecycle persists verification, rejection and au
   );
   memoryIds = inserted.rows.map(row => String(row.id));
   assert.equal(memoryIds.length, 2);
-
-  const headers = { "content-type": "application/json", "x-owner-token": ownerToken };
   const verify = await fetch(baseUrl + "/api/agent/memory/" + memoryIds[0] + "/verification", {
     method: "POST", headers, body: JSON.stringify({ status: "verified" })
   });
