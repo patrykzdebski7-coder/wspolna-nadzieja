@@ -64,7 +64,6 @@ jobs:
           set +e
           http_status="$(curl --silent --show-error \
             --connect-timeout 30 --max-time 900 \
-            --retry 2 --retry-delay 15 --retry-connrefused \
             --output "$response_file" --write-out "%{http_code}" \
             -X POST \
             -H "Authorization: Bearer ${AGENT_SCHEDULE_TOKEN}" \
