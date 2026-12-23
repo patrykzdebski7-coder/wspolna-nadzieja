@@ -79,12 +79,29 @@ jobs:
             exit "$curl_status"
           fi
           if [ "$http_status" = "200" ]; then
-            echo "Scheduled learning completed or was safely skipped by the application cadence guard."
+            outcome="$(jq -r '.status // empty' "$response_file")"
+            case "$outcome" in
+              completed)
+                echo "::notice::Autonomous analysis completed and its report was saved."
+                echo "Scheduled learning completed; the application returned status=completed."
+                ;;
+              cooldown)
+                echo "::notice::No new analysis was run: the 24-hour cadence guard returned cooldown."
+                echo "Scheduled request reached the app, but no new learning session was started."
+                ;;
+              *)
+                echo "Unexpected HTTP 200 response status: ${outcome:-missing}."
+                exit 1
+                ;;
+            esac
             exit 0
           fi
-          if [ "$http_status" = "409" ] && grep -q '"status"[[:space:]]*:[[:space:]]*"busy"' "$response_file"; then
-            echo "Another analysis is already running; this scheduled run did not start a duplicate."
-            exit 0
+          if [ "$http_status" = "409" ]; then
+            outcome="$(jq -r '.status // empty' "$response_file")"
+            if [ "$outcome" = "busy" ]; then
+              echo "::notice::Another analysis is already running; this run did not start a duplicate."
+              exit 0
+            fi
           fi
           echo "Scheduled learning endpoint returned HTTP $http_status."
           exit 1
