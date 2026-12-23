@@ -209,7 +209,7 @@
         row.append(state);
         const provenance=document.createElement("p");provenance.className="foot";
         const createdAt=item.created_at ? new Date(item.created_at).toLocaleString("pl-PL") : "data nieznana";
-        provenance.textContent="Pochodzenie: "+(item.source_task_id ? "zadanie #"+item.source_task_id : "brak powiązanego zadania")+" · Zapisano: "+createdAt;
+        provenance.textContent="Pochodzenie: "+(item.source_task_id ? "źródło "+item.source_task_id : "brak identyfikatora źródła")+" · Zapisano: "+createdAt;
         row.append(provenance);
         if(item.verification_status==="pending_review"||item.verification_status==="unverified"){
           const verify=document.createElement("button");verify.type="button";verify.textContent="Zatwierdź do pamięci Mózgu";
