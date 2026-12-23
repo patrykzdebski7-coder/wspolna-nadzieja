@@ -255,7 +255,15 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
       groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + proactiveCooldownMs);
     }
     const answer = data.choices?.[0]?.message?.content;
-    if (typeof answer !== "string" || !answer.trim()) throw new Error("Model AI zwrócił pustą odpowiedź.");
+    if (typeof answer !== "string" || !answer.trim()) {
+      if (attempt === 0) {
+        console.warn("Groq zwrócił pustą odpowiedź; ponawiam żądanie jeden raz.");
+        continue;
+      }
+      const error = new Error("Model AI zwrócił pustą odpowiedź.");
+      error.status = 502;
+      throw error;
+    }
     return cleanPlainText(answer);
   }
 
