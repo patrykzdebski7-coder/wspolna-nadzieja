@@ -7,7 +7,7 @@ test("ranks project memory against the current user message and returns bounded 
   let captured;
   const pool = {
     query: async (sql, params) => {
-      captured = { sql, params };
+      if (sql.includes("FROM agent_memory")) captured = { sql, params };
       return {
         rows: [
           { category: "learning", content: "PostgreSQL pamięć semantyczna", source_task_id: "council-123", verification_status: "verified", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
@@ -33,7 +33,7 @@ test("caps the search phrase and total memory context", async () => {
   let params;
   const pool = {
     query: async (_sql, values) => {
-      params = values;
+      if (_sql.includes("FROM agent_memory")) params = values;
       return { rows: [{ category: "learning", content: "W".repeat(9000), verification_status: "verified", created_at: null }] };
     }
   };
@@ -61,7 +61,7 @@ test("Agent Council uses the same topic-aware memory retrieval", () => {
   const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
   assert.match(agent, /loadProjectMemoryRows\(/);
   assert.match(agent, /validation\.value\.topic \+ " " \+ validation\.value\.context/);
-  assert.match(agent, /memory: memoryResult/);
+  assert.match(agent, /memory: councilMemory/);
 });
 
 test("agent schema creates the matching GIN index for full-text memory search", () => {
@@ -74,16 +74,19 @@ test("falls back to recent project memory when the topic has no full-text match"
   const pool = {
     query: async (sql, params) => {
       calls.push({ sql, params });
-      if (calls.length === 1) return { rows: [] };
+      if (!sql.includes("FROM agent_memory")) return { rows: [] };
+      const memoryCallCount = calls.filter(call => call.sql.includes("FROM agent_memory")).length;
+      if (memoryCallCount === 1) return { rows: [] };
       return { rows: [{ category: "learning", content: "Ostatni zapis", verification_status: "verified", created_at: null }] };
     }
   };
   const notes = await loadProjectMemory(pool, true, "temat bez dopasowania");
-  assert.equal(calls.length, 2);
-  assert.match(calls[0].sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
-  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
-  assert.match(calls[1].sql, /LIMIT \$1/);
-  assert.deepEqual(calls[1].params, [20]);
+  const memoryCalls = calls.filter(call => call.sql.includes("FROM agent_memory"));
+  assert.equal(memoryCalls.length, 2);
+  assert.match(memoryCalls[0].sql, /to_tsvector\('simple', content\) @@ plainto_tsquery\('simple', \$1\)/);
+  assert.match(memoryCalls[1].sql, /ORDER BY created_at DESC/);
+  assert.match(memoryCalls[1].sql, /LIMIT \$1/);
+  assert.deepEqual(memoryCalls[1].params, [20]);
   assert.match(notes[0], /Ostatni zapis/);
 });
 
@@ -120,14 +123,15 @@ test("owner-verified and pending-review lessons enter context with explicit trus
     }
   };
   await loadProjectMemory(pool, true, "nowy temat");
-  assert.equal(calls.length, 2);
-  for (const call of calls) {
+  const memoryCalls = calls.filter(call => call.sql.includes("FROM agent_memory"));
+  assert.equal(memoryCalls.length, 2);
+  for (const call of memoryCalls) {
     assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
-  assert.match(calls[0].sql, /to_tsvector/);
-  assert.match(calls[0].sql, /source_task_id/);
-  assert.match(calls[1].sql, /source_task_id/);
-  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+  assert.match(memoryCalls[0].sql, /to_tsvector/);
+  assert.match(memoryCalls[0].sql, /source_task_id/);
+  assert.match(memoryCalls[1].sql, /source_task_id/);
+  assert.match(memoryCalls[1].sql, /ORDER BY created_at DESC/);
 });
 
 
@@ -140,8 +144,9 @@ test("unverified, rejected and legacy NULL lessons stay out of model context whi
     }
   };
   await loadProjectMemory(pool, true, "temat");
-  assert.equal(calls.length, 2);
-  for (const call of calls) {
+  const memoryCalls = calls.filter(call => call.sql.includes("FROM agent_memory"));
+  assert.equal(memoryCalls.length, 2);
+  for (const call of memoryCalls) {
     assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
 });
@@ -155,14 +160,15 @@ test("deduplicates verified and pending-review memory before applying ranked and
     }
   };
   await loadProjectMemory(pool, true, "temat");
-  assert.equal(calls.length, 2);
-  assert.match(calls[0].sql, /WITH deduplicated AS/);
-  assert.match(calls[0].sql, /SELECT DISTINCT ON \(category, content\)/);
-  assert.match(calls[0].sql, /ORDER BY category, content, \(verification_status = 'verified'\) DESC, created_at DESC, id DESC/);
-  assert.match(calls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
-  assert.match(calls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
-  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
-  for (const call of calls) assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
+  const memoryCalls = calls.filter(call => call.sql.includes("FROM agent_memory"));
+  assert.equal(memoryCalls.length, 2);
+  assert.match(memoryCalls[0].sql, /WITH deduplicated AS/);
+  assert.match(memoryCalls[0].sql, /SELECT DISTINCT ON \(category, content\)/);
+  assert.match(memoryCalls[0].sql, /ORDER BY category, content, \(verification_status = 'verified'\) DESC, created_at DESC, id DESC/);
+  assert.match(memoryCalls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
+  assert.match(memoryCalls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
+  assert.match(memoryCalls[1].sql, /ORDER BY created_at DESC/);
+  for (const call of memoryCalls) assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
 });
 
 
