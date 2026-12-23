@@ -287,7 +287,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       stage: "peer_teaching"
     }, previousLearningMessage?.messageId || null);
     previousLearningMessage = envelope;
-    peerTeaching.push({ agent: peer.agent, learned: revised, round: 2, peerReviewed: true, learnedFrom: firstRoundLearning.filter(item => item.agent !== peer.agent).map(item => item.agent) });
+    peerTeaching.push({ agent: peer.agent, learned: revised, round: 2, peerInformed: true, learnedFrom: firstRoundLearning.filter(item => item.agent !== peer.agent).map(item => item.agent) });
   }
 
   const learningExchange = peerTeaching;
