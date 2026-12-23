@@ -651,6 +651,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             topic: result.topic,
             learned: String(item.learned || "").slice(0, 3500),
             source: "reciprocal_council_learning",
+            round: item.round || 1,
+            peerInformed: item.peerInformed === true,
+            learnedFrom: Array.isArray(item.learnedFrom) ? item.learnedFrom : [],
             correlationId,
             createdAt: new Date().toISOString(),
             verification: "reflection_only_pending_source_or_test"
