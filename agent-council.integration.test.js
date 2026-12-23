@@ -67,7 +67,7 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.equal(messages.length, 11);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
-  assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(category,content)")));
+  assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'council',$2)") && q.params[0]));
   const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
   assert.equal(learningWrites.length, 4);
   assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));

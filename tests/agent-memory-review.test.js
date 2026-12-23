@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
+import { readFile } from "node:fs/promises";
 import { registerAgent } from "../agent.js";
 
 test("agent memory exposes verification state and owner can verify or reject pending lessons", async t => {
@@ -24,8 +25,8 @@ test("agent memory exposes verification state and owner can verify or reject pen
       if (sql.includes("INSERT INTO agent_audit") && failAudit) throw new Error("audit unavailable");
       const statement = String(sql);
       queries.push({ sql: statement, params });
-      if (statement.includes("SELECT id,category,content,verification_status,created_at FROM agent_memory")) {
-        return { rows: [{ id: "7", category: "learning", content: "Lesson", verification_status: "pending_review" }], rowCount: 1 };
+      if (statement.includes("SELECT id,category,content,source_task_id,verification_status,created_at FROM agent_memory")) {
+        return { rows: [{ id: "7", category: "learning", content: "Lesson", source_task_id: "task-42", verification_status: "pending_review", created_at: "2026-12-23T05:00:00.000Z" }], rowCount: 1 };
       }
       if (statement.includes("UPDATE agent_memory SET verification_status=")) {
         const current = memoryStatuses.get(params[0]);
@@ -66,7 +67,10 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(list.status, 200);
   const memory = await list.json();
   assert.equal(memory.memories[0].verification_status, "pending_review");
-  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,verification_status")).sql, /verification_status/);
+  assert.equal(memory.memories[0].source_task_id, "task-42");
+  assert.equal(memory.memories[0].created_at, "2026-12-23T05:00:00.000Z");
+  assert.ok(queries.some(q => q.sql.includes("SELECT id,category,content") && q.sql.includes("source_task_id")), "memory API query must include provenance");
+  assert.ok(queries.some(q => q.sql.includes("SELECT id,category,content,source_task_id,verification_status") && q.sql.includes("created_at")), "memory API query must include verification and timestamp");
 
   const invalid = await fetch(base + "/api/agent/memory/7/verification", {
     method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "approved" })
@@ -97,4 +101,23 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(auditFailure.status, 500);
   assert.equal(memoryStatuses.get("8"), "pending_review", "audit failure must roll back the verification update");
   assert.ok(queries.some(q => q.sql === "ROLLBACK"), "audit failure must roll back the transaction");
+});
+
+
+test("owner memory panel displays verification state and exposes explicit verify/reject actions", async () => {
+  const ui = await readFile(new URL("../public/agent-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /pending_review: "Oczekuje na Twoją ocenę"/);
+  assert.match(ui, /Zatwierdź do pamięci Mózgu/);
+  assert.match(ui, /Odrzuć wniosek/);
+  assert.match(ui, /Pochodzenie:/);
+  assert.match(ui, /JSON\.parse\(String\(item\.content\|\|""\)\)/);
+  assert.match(ui, /structured\.learned\|\|structured\.summary/);
+  assert.match(ui, /Rola: /);
+  assert.match(ui, /Temat: /);
+  assert.match(ui, /source_task_id/);
+  assert.match(ui, /toLocaleString\("pl-PL"\)/);
+  assert.match(ui, /\/memory\/"\+encodeURIComponent\(item\.id\)\+"\/verification/);
+  assert.match(ui, /JSON\.stringify\(\{status:"verified"\}\)/);
+  assert.match(ui, /JSON\.stringify\(\{status:"rejected"\}\)/);
+  assert.doesNotMatch(ui, /innerHTML/);
 });
