@@ -22,8 +22,14 @@ test("chat sends only owner-verified project memory to the configured model cont
   const port = await freePort();
   const baseUrl = "http://127.0.0.1:" + port;
   const marker = "E2E_VERIFIED_MEMORY_MARKER_" + randomUUID().replaceAll("-", "");
+  const excludedMarkers = [
+    "E2E_PENDING_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
+    "E2E_UNVERIFIED_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
+    "E2E_REJECTED_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
+    "E2E_LEGACY_MEMORY_MARKER_" + randomUUID().replaceAll("-", "")
+  ];
   const db = new Pool({ connectionString: databaseUrl, ssl: false });
-  let memoryId = null;
+  let memoryIds = [];
   const child = spawn(process.execPath, ["--import", resolve("tests/mock-groq-memory-fetch.js"), "server.js"], {
     cwd: process.cwd(),
     env: {
@@ -41,7 +47,7 @@ test("chat sends only owner-verified project memory to the configured model cont
   child.stderr.on("data", chunk => { logs += chunk; });
 
   t.after(async () => {
-    if (memoryId !== null) await db.query("DELETE FROM agent_memory WHERE id=$1", [memoryId]).catch(() => {});
+    if (memoryIds.length) await db.query("DELETE FROM agent_memory WHERE id = ANY($1::bigint[])", [memoryIds]).catch(() => {});
     await db.end();
     if (child.exitCode === null) {
       child.kill("SIGTERM");
@@ -81,17 +87,31 @@ test("chat sends only owner-verified project memory to the configured model cont
   assert.equal(memorySchemaReady, true, "agent_memory schema was not initialized: " + logs);
 
   const inserted = await db.query(
-    "INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'learning',$2,'verified') RETURNING id",
-    ["e2e-memory-" + randomUUID(), "Zweryfikowana wskazówka: srebrny kompas pamięci. " + marker]
+    `INSERT INTO agent_memory(source_task_id,category,content,verification_status)
+     VALUES
+       ($1,'learning',$2,'verified'),
+       ($3,'learning',$4,'pending_review'),
+       ($5,'learning',$6,'unverified'),
+       ($7,'learning',$8,'rejected'),
+       ($9,'learning',$10,NULL)
+     RETURNING id`,
+    [
+      "e2e-memory-" + randomUUID(), "Zweryfikowana wskazówka: srebrny kompas pamięci. " + marker,
+      "e2e-memory-" + randomUUID(), "Oczekująca wskazówka: srebrny kompas pamięci. " + excludedMarkers[0],
+      "e2e-memory-" + randomUUID(), "Niezweryfikowana wskazówka: srebrny kompas pamięci. " + excludedMarkers[1],
+      "e2e-memory-" + randomUUID(), "Odrzucona wskazówka: srebrny kompas pamięci. " + excludedMarkers[2],
+      "e2e-memory-" + randomUUID(), "Stara wskazówka bez statusu: srebrny kompas pamięci. " + excludedMarkers[3]
+    ]
   );
-  memoryId = inserted.rows[0].id;
+  memoryIds = inserted.rows.map(row => row.id);
+  assert.equal(memoryIds.length, 5, "all test memory states should be inserted");
 
   const response = await fetch(baseUrl + "/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       role: "brain",
-      message: "Przypomnij sobie srebrny kompas pamięci " + marker,
+      message: "Przypomnij sobie srebrny kompas pamięci",
       conversationId: "e2e_memory_" + randomUUID().replaceAll("-", ""),
       history: [],
       mode: "quick"
