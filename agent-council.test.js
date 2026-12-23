@@ -50,7 +50,10 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(calls[5][1].content, /Ocena Inżyniera/);
   assert.match(calls[6][0].content, /mierzalne kryterium zaliczenia/);
   assert.match(calls[6][1].content, /Ocena Inżyniera/);
-  assert.match(result.execution, /Nie uruchomiono kodu/);\n  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);\n  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);\n  for (const prompt of calls.slice(9, 13)) assert.match(prompt[1].content, /LEKCJA (BRAIN|ADVISOR|ENGINEER|SKEPTIC)/);
+  assert.match(result.execution, /Nie uruchomiono kodu/);
+  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
+  for (const prompt of calls.slice(9, 13)) assert.match(prompt[1].content, /LEKCJA (BRAIN|ADVISOR|ENGINEER|SKEPTIC)/);
 });
 
 test("deep dialogue also completes the four-agent peer teaching round", async () => {
