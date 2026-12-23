@@ -50,14 +50,12 @@ jobs:
         if: steps.clock.outputs.proceed == 'true'
         run: |
           if [ -z "${AGENT_SCHEDULE_TOKEN:-}" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::AGENT_SCHEDULE_TOKEN is not configured. Scheduled learning was safely skipped."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "::error::AGENT_SCHEDULE_TOKEN is not configured; no learning session can be authenticated."
+            exit 1
           fi
 
       - name: Wake the app and request one learning session
-        if: steps.clock.outputs.proceed == 'true' && steps.secret.outputs.configured == 'true'
+        if: steps.clock.outputs.proceed == 'true'
         run: |
           set -eu
           response_file="$(mktemp)"
