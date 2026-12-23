@@ -34,4 +34,5 @@ test("autonomous research and self-review memory retain their correlation proven
   assert.match(analysis, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'research',\$2\)/);
   assert.match(analysis, /INSERT INTO agent_memory\(source_task_id,category,content\) SELECT \$1,'research',\$2 WHERE NOT EXISTS/);
   assert.match(analysis, /\[correlationId, record, "%"/);
+  assert.match(analysis, /autonomous_public_research_completed"[\s\S]*?correlationId/);
 });
