@@ -17,15 +17,15 @@ test("opt-in deep dialogue records reciprocal replies with an intact parent chai
     onTurn: async message => messages.push(message)
   });
 
-  assert.equal(calls.length, 13, "deep dialogue adds two reciprocal exchanges to the nine-call baseline");
-  assert.equal(result.turns.length, 13);
+  assert.equal(calls.length, 17, "deep dialogue adds four reciprocal calls to the 13-call baseline");
+  assert.equal(result.turns.length, 17);
   assert.deepEqual(
     result.turns.filter(turn => ["reply_to_advisor", "reply_to_brain", "reply_to_skeptic", "reply_to_engineer"].includes(turn.stage))
       .map(turn => turn.stage),
     ["reply_to_advisor", "reply_to_brain", "reply_to_skeptic", "reply_to_engineer"]
   );
 
-  assert.equal(messages.length, 15);
+  assert.equal(messages.length, 19);
   assert.equal(new Set(messages.map(message => message.messageId)).size, messages.length);
   assert.ok(messages.every(message => message.correlationId === "deep-dialogue-test"));
 
@@ -47,6 +47,14 @@ test("opt-in deep dialogue records reciprocal replies with an intact parent chai
   assert.equal(messages[9].replyTo, messages[8].messageId);
   assert.equal(messages[10].replyTo, messages[9].messageId);
 
+  // The four peer-teaching messages form their own explicit reply chain.
+  assert.equal(messages[15].stage, "peer_teaching");
+  assert.equal(messages[15].replyTo, null);
+  for (let index = 16; index < 19; index += 1) {
+    assert.equal(messages[index].stage, "peer_teaching");
+    assert.equal(messages[index].replyTo, messages[index - 1].messageId);
+  }
+
   assert.match(calls[2][1].content, /WIADOMOŚĆ DORADCY/);
   assert.match(calls[3][1].content, /ODPOWIEDŹ MÓZGU/);
   assert.match(calls[6][1].content, /AUDYT SCEPTYKA/);
@@ -55,12 +63,17 @@ test("opt-in deep dialogue records reciprocal replies with an intact parent chai
 
 test("deep dialogue remains opt-in", async () => {
   const calls = [];
-  await runCognitiveCouncil({
+  const messages = [];
+  const result = await runCognitiveCouncil({
     topic: "Kontrola domyślnego trybu",
     ask: async () => {
       calls.push(true);
       return "Odpowiedź";
-    }
+    },
+    onTurn: async message => messages.push(message)
   });
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 13);
+  assert.equal(result.turns.length, 13);
+  assert.equal(messages.length, 15);
+  assert.ok(!result.turns.some(turn => ["reply_to_advisor", "reply_to_brain", "reply_to_skeptic", "reply_to_engineer"].includes(turn.stage)));
 });
