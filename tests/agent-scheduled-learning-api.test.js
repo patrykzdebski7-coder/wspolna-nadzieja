@@ -33,3 +33,31 @@ test("scheduled analysis reports disabled, busy and completed outcomes", () => {
   assert.match(runner, /status: "cooldown"/);
   assert.match(runner, /status: "completed"/);
 });
+
+
+test("autonomous analysis persists its cooldown marker before external research and context loading", () => {
+  const runnerStart = agent.lastIndexOf("async function runAutonomousAnalysis()");
+  const runnerEnd = agent.indexOf("async function runAutonomousPortfolio()", runnerStart);
+  const runner = agent.slice(runnerStart, runnerEnd);
+  const marker = runner.indexOf("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)");
+  const research = runner.indexOf("researchPublicSources(topic)");
+  const context = runner.indexOf("loadRepositorySnapshot()");
+  assert.ok(marker >= 0, "attempt marker must be persisted");
+  assert.ok(research > marker, "external research must happen after the attempt marker");
+  assert.ok(context > marker, "repository context loading must happen after the attempt marker");
+});
+
+test("early research and context failures are caught and durably marked failed", () => {
+  const runnerStart = agent.lastIndexOf("async function runAutonomousAnalysis()");
+  const runnerEnd = agent.indexOf("async function runAutonomousPortfolio()", runnerStart);
+  const runner = agent.slice(runnerStart, runnerEnd);
+  const marker = runner.indexOf("const memoryId = attempt.rows[0].id;");
+  const guard = runner.indexOf("try {", marker);
+  const audit = runner.indexOf('audit("autonomous_analysis_started"');
+  const research = runner.indexOf("researchPublicSources(topic)");
+  const catchBlock = runner.indexOf("catch (error)", research);
+  assert.ok(guard > marker && guard < audit && audit < research);
+  assert.ok(catchBlock > research);
+  assert.match(runner.slice(catchBlock), /UPDATE agent_memory SET content=\$2 WHERE id=\$1/);
+  assert.match(runner.slice(catchBlock), /autonomous_analysis_failed/);
+});
