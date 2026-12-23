@@ -22,7 +22,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
 
     // Empty or unmatched query: return recent notes instead of an empty memory.
     const recent = await pool.query(
-      `SELECT category, content, created_at, verification_status
+      `SELECT category, content, source_task_id, created_at, verification_status
        FROM agent_memory
        WHERE category IN (${MEMORY_CATEGORIES})
          AND verification_status = 'verified'
