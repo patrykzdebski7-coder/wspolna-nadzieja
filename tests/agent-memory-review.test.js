@@ -69,8 +69,8 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(memory.memories[0].verification_status, "pending_review");
   assert.equal(memory.memories[0].source_task_id, "task-42");
   assert.equal(memory.memories[0].created_at, "2026-12-23T05:00:00.000Z");
-  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content")).sql, /source_task_id/);
-  assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,source_task_id,verification_status")).sql, /verification_status/);
+  assert.ok(queries.some(q => q.sql.includes("SELECT id,category,content") && q.sql.includes("source_task_id")), "memory API query must include provenance");
+  assert.ok(queries.some(q => q.sql.includes("SELECT id,category,content,source_task_id,verification_status") && q.sql.includes("created_at")), "memory API query must include verification and timestamp");
 
   const invalid = await fetch(base + "/api/agent/memory/7/verification", {
     method: "POST", headers: ownerHeaders, body: JSON.stringify({ status: "approved" })
