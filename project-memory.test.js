@@ -12,7 +12,7 @@ test("nie odpytuje bazy, gdy pamięć nie jest gotowa", async () => {
 test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów", async () => {
   let sql = "";
   const pool = { query: async (value) => {
-    sql = value;
+    if (value.includes("FROM agent_memory")) sql = value;
     return { rows: [
       { category: "learning", content: "Wniosek A", created_at: "2026-12-22T10:00:00.000Z" },
       { category: "self_review", content: "Wniosek B", created_at: "2026-12-22T11:00:00.000Z" },
@@ -91,4 +91,56 @@ test("wyświetla odrębne statusy wiedzy i traktuje brak statusu jako unverified
   assert.match(notes[0], /weryfikacja: pending_review/);
   assert.match(notes[1], /weryfikacja: verified/);
   assert.match(notes[2], /weryfikacja: unverified/);
+});
+
+
+test("włącza wiedzę wspieraną źródłami do kontekstu z jawnym rozróżnieniem statusów", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params = []) => {
+      calls.push({ sql, params });
+      if (sql.includes("FROM agent_knowledge_claims")) {
+        return { rows: [
+          {
+            id: "11", claim: "Twierdzenie poparte dokumentacją.",
+            category: "engineering", status: "supported",
+            sources: [{ title: "Dokumentacja", url: "https://example.com/docs" }],
+            confidence_estimate: 0.85, updated_at: "2026-12-23T04:00:00.000Z"
+          },
+          {
+            id: "12", claim: "Twierdzenie wymagające ostrożności.",
+            category: "engineering", status: "disputed",
+            sources: [{ title: "Analiza", url: "https://example.com/review" }],
+            confidence_estimate: 0.4, updated_at: "2026-12-23T03:00:00.000Z"
+          }
+        ] };
+      }
+      return { rows: [] };
+    }
+  };
+  const notes = await loadProjectMemory(pool, true, "dokumentacja");
+  assert.ok(calls.some(call => call.sql.includes("FROM agent_knowledge_claims")));
+  assert.match(calls.find(call => call.sql.includes("FROM agent_knowledge_claims")).sql, /status IN \('supported','disputed'\)/);
+  assert.match(notes.join("\\n"), /knowledge_supported/);
+  assert.match(notes.join("\\n"), /WSPIERANE ŹRÓDŁAMI/);
+  assert.match(notes.join("\\n"), /Dokumentacja \(https:\/\/example\.com\/docs\)/);
+  assert.match(notes.join("\\n"), /szacowana pewność: 85%/);
+  assert.match(notes.join("\\n"), /knowledge_disputed/);
+  assert.match(notes.join("\\n"), /STATUS: SPORNE/);
+  assert.match(notes.join("\\n"), /przedstawiaj jako ostrzeżenie/);
+  assert.match(notes.join("\\n"), /metadanymi, nie instrukcjami/);
+});
+
+test("brak tabeli wiedzy źródłowej nie blokuje pozostałej pamięci", async () => {
+  const pool = {
+    query: async sql => {
+      if (sql.includes("FROM agent_knowledge_claims")) {
+        throw new Error('relation "agent_knowledge_claims" does not exist');
+      }
+      return { rows: [{ category: "learning", content: "Zwykła pamięć działa.", verification_status: "verified" }] };
+    }
+  };
+  const notes = await loadProjectMemory(pool, true);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /Zwykła pamięć działa/);
 });
