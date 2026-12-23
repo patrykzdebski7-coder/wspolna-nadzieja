@@ -12,7 +12,7 @@ test("nie odpytuje bazy, gdy pamięć nie jest gotowa", async () => {
 test("pobiera wnioski, przeglądy i analizy Rady oraz ogranicza liczbę wpisów", async () => {
   let sql = "";
   const pool = { query: async (value) => {
-    sql = value;
+    if (value.includes("FROM agent_memory")) sql = value;
     return { rows: [
       { category: "learning", content: "Wniosek A", created_at: "2026-12-22T10:00:00.000Z" },
       { category: "self_review", content: "Wniosek B", created_at: "2026-12-22T11:00:00.000Z" },
