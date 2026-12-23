@@ -92,7 +92,6 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
     loadEvidenceBackedKnowledge(pool, query, 8)
   ]);
   const rows = [
-    ...memoryRows,
     ...knowledgeRows.map(row => ({
       category: row.status === "disputed" ? "knowledge_disputed" : "knowledge_supported",
       content: row.claim,
@@ -101,7 +100,8 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
       source_task_id: null,
       evidence_sources: row.sources,
       confidence_estimate: row.confidence_estimate
-    }))
+    })),
+    ...memoryRows
   ];
   let remaining = 12000;
   const notes = [];
