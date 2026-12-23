@@ -16,7 +16,7 @@ async function freePort() {
   return port;
 }
 
-test("chat sends only owner-verified project memory to the configured model context", {
+test("chat sends verified memory, labels pending hypotheses and excludes unverified or rejected memory", {
   skip: !databaseUrl ? "TEST_DATABASE_URL is not configured" : false
 }, async t => {
   const port = await freePort();
@@ -117,6 +117,6 @@ test("chat sends only owner-verified project memory to the configured model cont
   const result = await response.json();
   assert.equal(response.status, 200, JSON.stringify(result));
   assert.equal(result.database, true);
-  assert.equal(result.answer, "MEMORY_CONTEXT_INCLUDED",
+  assert.equal(result.answer, "VERIFIED_MEMORY_WITH_LABELED_HYPOTHESIS",
     "the verified memory marker must be present in the actual model request; server logs: " + logs);
 });
