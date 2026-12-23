@@ -694,9 +694,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
     const validation = validateResearchQuery(req.body?.query);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const correlationId = crypto.randomUUID();
     try {
       const report = await researchPublicSources(validation.value);
       const memory = {
+        correlationId,
         query: report.query,
         searchedAt: report.searchedAt,
         sources: report.sources,
@@ -704,20 +706,22 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         limitations: report.limitations
       };
       await pool.query(
-        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
-        [JSON.stringify(memory).slice(0, 12000)]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'research',$2)",
+        [correlationId, JSON.stringify(memory).slice(0, 12000)]
       );
       await audit("public_research_completed", null, {
+        correlationId,
         query: report.query,
         sourceCount: report.sourceCount,
         failures: report.failures.length
       });
-      res.json({ ...report, savedToMemory: true });
+      res.json({ ...report, correlationId, savedToMemory: true });
     } catch (error) {
       await audit("public_research_failed", null, {
+        correlationId,
         message: String(error.message || "Błąd").slice(0, 240)
       }).catch(() => {});
-      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania." });
+      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania.", correlationId });
     }
   });
 
