@@ -17,3 +17,21 @@ test("research memory, API response and audit events share a correlation ID", ()
   assert.match(route, /res\.json\(\{ \.\.\.report, correlationId, savedToMemory: true \}\)/);
   assert.match(route, /error: error\.message \|\| "Nie udało się przeprowadzić badania\.", correlationId/);
 });
+
+test("autonomous research and self-review memory retain their correlation provenance", () => {
+  const reviewStart = agent.indexOf("async function runSelfReview()");
+  const reviewEnd = agent.indexOf("async function runAutonomousAnalysis()", reviewStart);
+  assert.ok(reviewStart >= 0 && reviewEnd > reviewStart, "self-review function must exist");
+  const review = agent.slice(reviewStart, reviewEnd);
+  assert.match(review, /const correlationId = crypto\.randomUUID\(\)/);
+  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'self_review',\$2\)/);
+  assert.match(review, /self_review_completed", null, \{ correlationId \}/);
+
+  const analysisStart = agent.indexOf("async function runAutonomousAnalysis()");
+  const analysisEnd = agent.indexOf("async function", analysisStart + 20);
+  assert.ok(analysisStart >= 0 && analysisEnd > analysisStart, "autonomous analysis function must exist");
+  const analysis = agent.slice(analysisStart, analysisEnd);
+  assert.match(analysis, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'research',\$2\)/);
+  assert.match(analysis, /INSERT INTO agent_memory\(source_task_id,category,content\) SELECT \$1,'research',\$2 WHERE NOT EXISTS/);
+  assert.match(analysis, /\[correlationId, record, "%"/);
+});
