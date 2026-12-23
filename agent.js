@@ -965,10 +965,29 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.delete("/api/agent/memory/:id", requireOwner, async (req, res) => {
-    const result = await pool.query("DELETE FROM agent_memory WHERE id=$1 RETURNING id", [req.params.id]);
-    if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono notatki." });
-    await audit("memory_deleted", null, { memoryId: req.params.id });
-    res.json({ deleted: true });
+    const id = String(req.params.id || "");
+    if (!isValidKnowledgeClaimId(id)) return res.status(400).json({ error: "Nieprawidłowe ID notatki pamięci." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query("DELETE FROM agent_memory WHERE id=$1 RETURNING id", [id]);
+      if (!result.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Nie znaleziono notatki." });
+      }
+      await client.query(
+        "INSERT INTO agent_audit(event,task_id,details) VALUES('memory_deleted',NULL,$1::jsonb)",
+        [JSON.stringify({ memoryId: result.rows[0].id })]
+      );
+      await client.query("COMMIT");
+      res.json({ deleted: true });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Agent memory deletion failed:", error.message);
+      res.status(500).json({ error: "Nie udało się bezpiecznie usunąć notatki pamięci." });
+    } finally {
+      client.release();
+    }
   });
 
   // Evidence ledger: model-generated claims remain unverified until the owner reviews them.
