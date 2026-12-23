@@ -10,7 +10,7 @@ test("ranks project memory against the current user message and returns bounded 
       captured = { sql, params };
       return {
         rows: [
-          { category: "learning", content: "PostgreSQL pamięć semantyczna", verification_status: "verified", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
+          { category: "learning", content: "PostgreSQL pamięć semantyczna", source_task_id: "council-123", verification_status: "verified", created_at: new Date("2026-12-20T10:00:00Z"), relevance: 0.8 },
           { category: "self_review", content: "Ogólne wnioski o testach", verification_status: "verified", created_at: new Date("2026-12-21T10:00:00Z"), relevance: 0.1 }
         ]
       };
@@ -24,6 +24,8 @@ test("ranks project memory against the current user message and returns bounded 
   assert.match(captured.sql, /LIMIT \$2/);
   assert.equal(notes.length, 2);
   assert.match(notes[0], /PostgreSQL pamięć semantyczna/);
+  assert.match(notes[0], /źródło: council-123/);
+  assert.match(captured.sql, /source_task_id/);
   assert.match(notes[1], /Ogólne wnioski o testach/);
 });
 
@@ -121,6 +123,8 @@ test("only owner-verified agent lessons enter chat or council memory context", a
     assert.match(call.sql, /verification_status = 'verified'/);
   }
   assert.match(calls[0].sql, /to_tsvector/);
+  assert.match(calls[0].sql, /source_task_id/);
+  assert.match(calls[1].sql, /source_task_id/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
 });
 
