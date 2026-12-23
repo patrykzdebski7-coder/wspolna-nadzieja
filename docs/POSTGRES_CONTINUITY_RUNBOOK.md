@@ -6,7 +6,7 @@
 
 ## Dlaczego to pilne
 
-Audyt Render z 2026-12-23 odnotował, że baza `wspolna-nadzieja-db` działa na planie Free, ma limit 1 GB, nie ma backupów zarządzanych, a panel zwraca datę wygaśnięcia **2027-01-21 02:45:51 UTC**. Datę trzeba ponownie potwierdzić w panelu Render przed planowaniem migracji.
+Odczyt bieżącego stanu Render 2026-12-23 potwierdził: baza `wspolna-nadzieja-db` (database `wspolna_nadzieja_db`), plan Free, region Frankfurt, PostgreSQL 18, status `available`, limit 1 GB, pusta IP allowlist i data wygaśnięcia **2027-01-21 02:45:51 UTC**. Audyt wskazuje brak backupów zarządzanych dla Free. Datę trzeba ponownie potwierdzić w panelu Render przed planowaniem migracji. Próba read-only SQL przez integrację Render nie powiodła się z powodu pustej allowlisty; nie dodano adresów integracji ani nie zmieniono zabezpieczeń. Wykonanie `pg_dump` z zewnątrz będzie wymagało czasowego dopuszczenia zaufanego adresu IP albo innej zatwierdzonej ścieżki dostępu.
 
 Zgodnie z dokumentacją Render darmowa baza PostgreSQL wygasa po 30 dniach. Po wygaśnięciu jest niedostępna; jest 14-dniowy okres na upgrade, po którym Render usuwa bazę wraz z danymi. Free nie obsługuje backupów ani point-in-time recovery. Nie należy traktować 14-dniowego okresu jako czasu na zaplanowaną migrację.
 
