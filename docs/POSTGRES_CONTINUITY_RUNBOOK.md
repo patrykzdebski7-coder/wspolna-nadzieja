@@ -1,0 +1,100 @@
+# Plan ciągłości PostgreSQL — WSPÓLNA NADZIEJA
+
+**Stan dokumentu:** instrukcja operacyjna; nie oznacza, że kopia została wykonana ani że baza została zmigrowana.  
+**Migawka audytu:** 2026-12-23.  
+**Zasada:** nie zmieniać produkcyjnego `DATABASE_URL`, nie usuwać starej bazy i nie ujawniać sekretów, dopóki kopia nie zostanie odtworzona i zweryfikowana.
+
+## Dlaczego to pilne
+
+Audyt Render z 2026-12-23 odnotował, że baza `wspolna-nadzieja-db` działa na planie Free, ma limit 1 GB, nie ma backupów zarządzanych, a panel zwraca datę wygaśnięcia **2027-01-21 02:45:51 UTC**. Datę trzeba ponownie potwierdzić w panelu Render przed planowaniem migracji.
+
+Zgodnie z dokumentacją Render darmowa baza PostgreSQL wygasa po 30 dniach. Po wygaśnięciu jest niedostępna; jest 14-dniowy okres na upgrade, po którym Render usuwa bazę wraz z danymi. Free nie obsługuje backupów ani point-in-time recovery. Nie należy traktować 14-dniowego okresu jako czasu na zaplanowaną migrację.
+
+Źródła:
+- https://render.com/docs/free
+- https://render.com/docs/postgresql-backups
+
+## Decyzja właściciela
+
+Przed terminem należy wybrać jedną ścieżkę:
+
+1. **Upgrade obecnej bazy** przed wygaśnięciem — zachowuje istniejącą instancję; sprawdzić aktualną cenę i warunki w panelu.
+2. **Migracja do nowej bazy PostgreSQL** — wykonać logiczny eksport, odtworzyć go do pustej bazy docelowej i przetestować aplikację przed przełączeniem.
+3. **Migracja do innego dostawcy** — zachować PostgreSQL i przeprowadzić ten sam cykl eksportu, odtworzenia oraz testów.
+
+Nie wybierać planu płatnego ani dostawcy bez świadomej decyzji właściciela. Nie usuwać starej bazy przed potwierdzeniem działania nowej.
+
+## Etap A — przygotowanie eksportu
+
+1. Otworzyć Render Dashboard i ponownie sprawdzić nazwę bazy, status, datę wygaśnięcia, region, wersję PostgreSQL i wykorzystanie przestrzeni.
+2. Zainstalować klienta PostgreSQL zgodnego z główną wersją serwera; potrzebne są `pg_dump`, `pg_restore` i `psql`.
+3. W Render Dashboard pobrać **External Database URL**. Użyć go tylko lokalnie do wykonania eksportu. Nie wklejać go do czatu, issue, logów, repozytorium ani pliku konfiguracyjnego.
+4. Jeżeli połączenie zewnętrzne jest blokowane przez IP allowlist, dodać wyłącznie zaufany bieżący adres IP na czas eksportu. Nie otwierać bazy dla `0.0.0.0/0`; po zakończeniu usunąć tymczasowy wpis.
+5. W terminalu Bash wykonać:
+
+```bash
+read -rsp "External DATABASE URL: " DATABASE_URL
+echo
+pg_dump --dbname="$DATABASE_URL" --format=custom --no-owner --no-acl \
+  --file="wspolna-nadzieja-$(date -u +%Y%m%dT%H%M%SZ).dump"
+unset DATABASE_URL
+```
+
+6. Sprawdzić, czy plik istnieje i nie ma zerowego rozmiaru. Zweryfikować, że archiwum jest czytelne:
+
+```bash
+pg_restore --list wspolna-nadzieja-YYYYMMDDTHHMMSSZ.dump
+sha256sum wspolna-nadzieja-YYYYMMDDTHHMMSSZ.dump
+```
+
+Zachować plik i sumę SHA-256 w bezpiecznym miejscu poza Render. Nie przechowywać jedynej kopii na efemerycznym dysku usługi.
+
+> Jeśli `pg_dump` zgłasza błąd, nie uznawać eksportu za wykonany. Zachować komunikat bez danych połączenia, poprawić przyczynę i powtórzyć eksport.
+
+## Etap B — odtworzenie próbne
+
+1. Utworzyć pustą bazę docelową w wybranym planie/dostawcy. Nie odtwarzać do bazy zawierającej ważne dane.
+2. Wykonać odtworzenie bez opcji czyszczących istniejące obiekty:
+
+```bash
+read -rsp "Target DATABASE URL: " TARGET_DATABASE_URL
+echo
+pg_restore --dbname="$TARGET_DATABASE_URL" --verbose --no-owner --no-acl \
+  wspolna-nadzieja-YYYYMMDDTHHMMSSZ.dump
+unset TARGET_DATABASE_URL
+```
+
+3. Jeśli odtworzenie nie powiedzie się, nie przełączać aplikacji. Zdiagnozować wersję PostgreSQL, rozszerzenia, uprawnienia i błędy odtworzenia.
+4. Zweryfikować bazę docelową: obecność tabel i indeksów, liczbę rekordów w kluczowych tabelach, dostępność schematu agenta, pamięci, zadań, wiadomości i audytu. Porównać wyniki ze starą bazą, o ile nadal jest dostępna.
+5. Przetestować odtworzenie aplikacji na kopii/środowisku testowym. Sprawdzić co najmniej `/health`, `/api/status`, odczyt pamięci oraz bezpieczny test zapisu/odczytu. Nie uruchamiać testów destrukcyjnych na bazie produkcyjnej.
+
+## Etap C — przełączenie aplikacji
+
+Dopiero po pozytywnym odtworzeniu i testach:
+
+1. W Render Dashboard zaktualizować `DATABASE_URL` usługi do **Internal Database URL** nowej bazy, jeśli usługa i baza są w tym samym regionie i Render dopuszcza połączenie prywatne. W innym przypadku użyć właściwego adresu zgodnie z konfiguracją dostawcy.
+2. Nie zmieniać ani nie ujawniać `GROQ_API_KEY`, `OWNER_ACCESS_TOKEN` ani `AGENT_SCHEDULE_TOKEN`. Jeżeli są w linked environment group, zachować istniejące powiązanie.
+3. Wykonać kontrolowany deploy/restart i sprawdzić logi startowe, `/health`, `/api/status`, rozmowę oraz odczyt pamięci.
+4. Potwierdzić, że nowe wpisy trafiają do nowej bazy, a audyt zapisuje zdarzenia.
+5. Zachować starą bazę i kopię eksportu do czasu zakończenia weryfikacji. Nie usuwać starej instancji automatycznie ani w ramach tego runbooka.
+
+## Kryteria zakończenia
+
+- [ ] Data wygaśnięcia potwierdzona w panelu.
+- [ ] Eksport wykonany bez błędów.
+- [ ] Archiwum sprawdzone przez `pg_restore --list`; suma SHA-256 zapisana.
+- [ ] Kopia znajduje się poza Render i jest dostępna do odczytu.
+- [ ] Odtworzenie do pustej bazy zakończone sukcesem.
+- [ ] Kluczowe tabele, indeksy i dane zweryfikowane.
+- [ ] Aplikacja przetestowana na bazie docelowej.
+- [ ] `DATABASE_URL` przełączony świadomie i aplikacja działa.
+- [ ] Tymczasowy wpis IP allowlist usunięty, jeśli był dodany.
+- [ ] Stara baza nie została usunięta przed potwierdzeniem nowej.
+
+## Granice i bezpieczeństwo
+
+- Ten dokument nie wykonuje eksportu, migracji, zmiany sekretów ani deployu.
+- Nigdy nie zapisuj connection stringów, tokenów ani haseł w repozytorium lub logach.
+- Nie wykonuj `pg_restore --clean` ani `--if-exists` na bazie zawierającej dane, które mają zostać zachowane.
+- Nie traktuj zielonego statusu CI jako dowodu, że kopia produkcyjnej bazy istnieje lub jest odtwarzalna.
+- Kopia jest wiarygodna dopiero po próbnym odtworzeniu i weryfikacji danych.
