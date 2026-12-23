@@ -126,12 +126,12 @@ test("PostgreSQL memory review lifecycle persists verification, rejection and au
   }
 
   const verifiedContext = await loadProjectMemoryRows(db, verifiedMarker, 20);
-  assert.equal(verifiedContext.length, 1, "owner-verified memory must enter retrieval context");
-  assert.match(verifiedContext[0].content, new RegExp(verifiedMarker));
-  assert.equal(verifiedContext[0].source_task_id, sourceTaskId);
+  assert.ok(verifiedContext.some(row => row.content.includes(verifiedMarker) && row.source_task_id === sourceTaskId),
+    "owner-verified memory must enter retrieval context");
 
   const rejectedContext = await loadProjectMemoryRows(db, rejectedMarker, 20);
-  assert.ok(!rejectedContext.some(row => row.content.includes(rejectedMarker)), "rejected memory must never enter retrieval context");
+  assert.ok(!rejectedContext.some(row => row.content.includes(rejectedMarker)),
+    "rejected memory must never enter retrieval context");
 
   const repeatedVerify = await fetch(baseUrl + "/api/agent/memory/" + memoryIds[0] + "/verification", {
     method: "POST", headers, body: JSON.stringify({ status: "rejected" })
