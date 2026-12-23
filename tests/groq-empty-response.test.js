@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
 import { resolve } from "node:path";
+import { randomUUID } from "node:crypto";
 
 async function freePort() {
   const server = net.createServer();
@@ -63,7 +64,7 @@ test("Groq empty completion is retried once, then fails clearly if still empty",
     body: JSON.stringify({
       role: "brain",
       message,
-      conversationId: "groq_empty_" + Math.random().toString(36).slice(2),
+      conversationId: "groq_empty_" + randomUUID().replaceAll("-", ""),
       history: [],
       mode: "quick"
     })
