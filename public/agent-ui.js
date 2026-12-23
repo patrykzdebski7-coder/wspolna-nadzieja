@@ -195,9 +195,33 @@
       auditList.replaceChildren();
       for(const event of audit.events){const line=document.createElement("p");line.textContent=new Date(event.created_at).toLocaleString()+" — "+event.event+(event.task_id?" — "+event.task_id:"");auditList.append(line);}
       memoryList.replaceChildren();
+      const memoryStatuses = {
+        pending_review: "Oczekuje na Twoją ocenę",
+        unverified: "Niezweryfikowana",
+        verified: "Zatwierdzona — może wejść do pamięci Mózgu",
+        rejected: "Odrzucona — nie trafia do pamięci Mózgu"
+      };
       for(const item of memory.memories){
         const row=document.createElement("div");row.className="answer";
         const p=document.createElement("p");p.textContent="["+item.category+"] "+item.content;row.append(p);
+        const state=document.createElement("p");state.className="foot";
+        state.textContent="Status: "+(memoryStatuses[item.verification_status]||item.verification_status||"Nieznany");
+        row.append(state);
+        if(item.verification_status==="pending_review"||item.verification_status==="unverified"){
+          const verify=document.createElement("button");verify.type="button";verify.textContent="Zatwierdź do pamięci Mózgu";
+          verify.addEventListener("click",async()=>{
+            verify.disabled=true;
+            try{await api("/memory/"+encodeURIComponent(item.id)+"/verification",{method:"POST",body:JSON.stringify({status:"verified"})});statusBox.textContent="Notatka #"+item.id+" została zatwierdzona.";await refresh();}
+            catch(error){statusBox.textContent=error.message;verify.disabled=false;}
+          });
+          const reject=document.createElement("button");reject.type="button";reject.textContent="Odrzuć wniosek";
+          reject.addEventListener("click",async()=>{
+            reject.disabled=true;
+            try{await api("/memory/"+encodeURIComponent(item.id)+"/verification",{method:"POST",body:JSON.stringify({status:"rejected"})});statusBox.textContent="Notatka #"+item.id+" została odrzucona.";await refresh();}
+            catch(error){statusBox.textContent=error.message;reject.disabled=false;}
+          });
+          row.append(verify,reject);
+        }
         const del=document.createElement("button");del.type="button";del.textContent="Usuń notatkę";del.addEventListener("click",async()=>{if(!confirm("Usunąć tę notatkę pamięci?"))return;await api("/memory/"+item.id,{method:"DELETE"});await refresh();});
         row.append(del);memoryList.append(row);
       }
