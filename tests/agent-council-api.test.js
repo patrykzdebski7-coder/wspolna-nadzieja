@@ -23,3 +23,10 @@ test("initial and incremental message history both expose replyTo", () => {
   const route = agent.slice(start, end);
   assert.equal((route.match(/reply_to AS "replyTo"/g) || []).length, 2);
 });
+
+
+test("council and autonomous learning both receive evidence-backed knowledge", () => {
+  assert.match(agent, /loadEvidenceBackedKnowledge/);
+  assert.match(agent, /const councilMemory = \[\.\.\.toKnowledgeMemoryRows\(evidenceKnowledge\), \.\.\.memoryResult\]/);
+  assert.match(agent, /recentMemory: \[\.\.\.toKnowledgeMemoryRows\(evidenceKnowledge\), \.\.\.memories\.rows\]/);
+});
