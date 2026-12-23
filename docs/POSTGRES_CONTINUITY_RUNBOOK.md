@@ -22,7 +22,7 @@ Przed terminem należy wybrać jedną ścieżkę:
 2. **Migracja do nowej bazy PostgreSQL** — wykonać logiczny eksport, odtworzyć go do pustej bazy docelowej i przetestować aplikację przed przełączeniem.
 3. **Migracja do innego dostawcy** — zachować PostgreSQL i przeprowadzić ten sam cykl eksportu, odtworzenia oraz testów.
 
-Nie wybierać planu płatnego ani dostawcy bez świadomej decyzji właściciela. Nie usuwać starej bazy przed potwierdzeniem działania nowej.
+Nie wybierać planu płatnego ani dostawcy bez świadomej decyzji właściciela. Nie usuwać starej bazy przed potwierdzeniem działania nowej. Render dopuszcza tylko jedną aktywną darmową bazę Postgres na workspace; dlatego druga darmowa baza w tym samym workspace nie jest ścieżką migracji równoległej. Jeśli stara baza ma pozostać dostępna do czasu testów, nowy cel musi spełniać aktualne ograniczenia Render (np. właściwy plan) albo być poza tym limitem. Nie usuwaj starej bazy po to, by obejść limit, zanim eksport i jego próbne odtworzenie zostaną potwierdzone.
 
 ## Etap A — przygotowanie eksportu
 
