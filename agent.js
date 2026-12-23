@@ -1281,7 +1281,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         );
       }
       await audit("autonomous_public_research_completed", null, {
-        topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
+        topic, correlationId, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
       });
 
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
