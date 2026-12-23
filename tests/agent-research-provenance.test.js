@@ -10,7 +10,6 @@ test("research memory, API response and audit events share a correlation ID", ()
   assert.ok(start >= 0 && end > start, "research route must exist");
   const route = agent.slice(start, end);
   assert.match(route, /const correlationId = crypto\.randomUUID\(\)/);
-  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
   assert.match(route, /\[correlationId, JSON\.stringify\(memory\)/);
   assert.match(route, /public_research_completed"[\s\S]*?correlationId/);
   assert.match(route, /public_research_failed"[\s\S]*?correlationId/);
@@ -24,7 +23,7 @@ test("autonomous research and self-review memory retain their correlation proven
   assert.ok(reviewStart >= 0 && reviewEnd > reviewStart, "self-review function must exist");
   const review = agent.slice(reviewStart, reviewEnd);
   assert.match(review, /const correlationId = crypto\.randomUUID\(\)/);
-  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'self_review',\$2\)/);
+  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
   assert.match(review, /self_review_completed", null, \{ correlationId \}/);
 
   const analysisStart = agent.indexOf("async function runAutonomousAnalysis()");
