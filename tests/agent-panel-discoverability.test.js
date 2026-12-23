@@ -28,3 +28,14 @@ test("Autonomous settings cannot be changed until the owner API connection succe
   assert.match(ui, /Sprawdzam bezpieczne połączenie/);
   assert.match(ui, /Nie udało się połączyć z panelem właściciela/);
 });
+
+test("Owner settings remain usable when the optional identity lookup is slow or unavailable", () => {
+  const refreshStart = ui.indexOf("async function refresh()");
+  const refreshEnd = ui.indexOf("async function refreshRepairProposals()", refreshStart);
+  const refresh = ui.slice(refreshStart, refreshEnd);
+  const requiredRequests = refresh.slice(0, refresh.indexOf("setOwnerControlsEnabled(true)"));
+  assert.match(requiredRequests, /api\("\/status"\)/);
+  assert.doesNotMatch(requiredRequests, /api\("\/identity"\)/);
+  assert.ok(refresh.indexOf("setOwnerControlsEnabled(true)") < refresh.indexOf('api("/identity")'));
+  assert.match(refresh, /Tożsamość Mózgu chwilowo niedostępna/);
+});
