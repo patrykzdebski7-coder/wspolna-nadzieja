@@ -126,7 +126,8 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
         }).filter(Boolean)
       : [];
     const evidence = sources.length ? " · źródła: " + sources.join("; ") : "";
-    const confidence = Number.isFinite(Number(row.confidence_estimate))
+    const confidence = row.confidence_estimate !== null && row.confidence_estimate !== undefined &&
+      row.confidence_estimate !== "" && Number.isFinite(Number(row.confidence_estimate))
       ? " · szacowana pewność: " + Math.round(Number(row.confidence_estimate) * 100) + "%"
       : "";
     const knowledgeTrust = row.category === "knowledge_supported"
