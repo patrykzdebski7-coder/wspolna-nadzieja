@@ -160,13 +160,20 @@
 
   async function refresh() {
     try {
-      const [status,tasks,memory,audit,identity] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit"),api("/identity")]);
+      const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
+      // Ustawienia właściciela nie mogą zależeć od wolnego lub chwilowo niedostępnego
+      // endpointu tożsamości, który może dodatkowo wywoływać model językowy.
       setOwnerControlsEnabled(true);
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
       statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
-      if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
+      try {
+        const identity = await api("/identity");
+        if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
+      } catch (identityError) {
+        statusBox.textContent += " Tożsamość Mózgu chwilowo niedostępna: " + identityError.message;
+      }
       await refreshRepairProposals();
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
