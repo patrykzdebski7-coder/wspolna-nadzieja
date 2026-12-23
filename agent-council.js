@@ -62,7 +62,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   const runId = correlationId || randomUUID();
   let messageSequence = 0;
   const emit = async (message, replyTo = null) => {
-    const envelope = { ...message, messageId: runId + ":" + (++messageSequence), replyTo, correlationId };
+    const envelope = { ...message, messageId: runId + ":" + (++messageSequence), replyTo, correlationId: runId };
     if (typeof onTurn === "function") await onTurn(envelope);
     return envelope;
   };
@@ -247,7 +247,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
 
   return {
     topic,
-    correlationId,
+    correlationId: runId,
     turns,
     summary: synthesis,
     learningExchange,
