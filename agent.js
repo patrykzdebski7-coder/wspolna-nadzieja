@@ -1239,6 +1239,16 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       }));
       const topic = topics.find(item => !recentTopics.has(item)) || topics[0];
 
+      // Trwały znacznik próby zapisujemy PRZED kosztownym researchem i budowaniem kontekstu.
+      // Awaria procesu na tych etapach nie może powodować nieograniczonych ponowień.
+      const correlationId = crypto.randomUUID();
+      const attempt = await client.query(
+        "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
+        [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
+      );
+      const memoryId = attempt.rows[0].id;
+      await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
+
       // Autonomiczna sesja gromadzi wyniki z sześciu publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
       const publicResearch = await researchPublicSources(topic).catch(error => ({
@@ -1288,14 +1298,6 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
       const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
-      const correlationId = crypto.randomUUID();
-      const attempt = await client.query(
-        "INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1) RETURNING id",
-        [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
-      );
-      const memoryId = attempt.rows[0].id;
-      await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
-
       try {
         const result = await runCognitiveCouncil({
           ask: (messages, options = {}) => askGroq(messages, {
