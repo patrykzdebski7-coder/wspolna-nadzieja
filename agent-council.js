@@ -51,7 +51,7 @@ function learningExcerpt(value, maxChars = 1100) {
 export async function runCognitiveCouncil({ ask, topic, context = "", memory = [], onTurn, correlationId = null, deepDialogue = false }) {
   if (typeof ask !== "function") throw new TypeError("Brak funkcji modelu AI.");
   const memoryText = Array.isArray(memory) && memory.length
-    ? "PAMIĘĆ PROJEKTU (materiał pomocniczy; sprawdź aktualność):\n" + JSON.stringify(memory).slice(0, 10000)
+    ? "PAMIĘĆ PROJEKTU (materiał pomocniczy; sprawdź aktualność):\\nWpisy ze statusem verified zostały wcześniej zatwierdzone. Wpisy pending_review są hipotezami/lekcjami oczekującymi na ocenę: wolno używać ich jako wskazówek do dalszego sprawdzania, ale nie wolno przedstawiać ich jako faktów ani opierać na nich nieodwracalnych decyzji. Zachowuj status i pochodzenie każdego wpisu.\\n" + JSON.stringify(memory).slice(0, 10000)
     : "Brak zapisanych notatek pamięci.";
   const shared = userMessage("TEMAT:", [
     topic,
