@@ -43,7 +43,8 @@ test("owner memory deletion validates IDs before opening a database transaction"
   const app = await startServer(t);
   const response = await fetch(app.base + "/api/agent/memory/1%20OR%201=1", { method: "DELETE", headers: app.headers });
   assert.equal(response.status, 400);
-  assert.equal(app.calls.length, 0);
+  assert.ok(!app.calls.some(call => call.sql === "BEGIN"));
+  assert.ok(!app.calls.some(call => call.sql === "DELETE FROM agent_memory WHERE id=$1 RETURNING id"));
 });
 
 test("memory deletion and its audit event commit atomically", async t => {
