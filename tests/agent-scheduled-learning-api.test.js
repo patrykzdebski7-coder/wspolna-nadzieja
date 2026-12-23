@@ -39,7 +39,7 @@ test("autonomous analysis persists its cooldown marker before external research 
   const runnerStart = agent.lastIndexOf("async function runAutonomousAnalysis()");
   const runnerEnd = agent.indexOf("async function runAutonomousPortfolio()", runnerStart);
   const runner = agent.slice(runnerStart, runnerEnd);
-  const marker = runner.indexOf("INSERT INTO agent_memory(category,content) VALUES('autonomous_analysis',$1)");
+  const marker = runner.indexOf("INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'autonomous_analysis',$2)");
   const research = runner.indexOf("researchPublicSources(topic)");
   const context = runner.indexOf("loadRepositorySnapshot()");
   assert.ok(marker >= 0, "attempt marker must be persisted");
