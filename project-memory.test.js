@@ -92,3 +92,29 @@ test("wyświetla odrębne statusy wiedzy i traktuje brak statusu jako unverified
   assert.match(notes[1], /weryfikacja: verified/);
   assert.match(notes[2], /weryfikacja: unverified/);
 });
+
+
+test("retrieves pending peer-learning notes as reviewable memory in both search paths", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [{
+        category: "learning",
+        content: JSON.stringify({ agent: "brain", learned: "Sprawdzaj hipotezy przed wdrożeniem." }),
+        verification_status: "pending_review",
+        created_at: new Date("2026-12-23T06:00:00.000Z")
+      }] };
+    }
+  };
+
+  const { loadProjectMemoryRows } = await import("./project-memory.js");
+  const searched = await loadProjectMemoryRows(pool, "hipotezy", 5);
+  assert.equal(searched[0].verification_status, "pending_review");
+  assert.match(calls[0].sql, /verification_status IN \\('verified', 'pending_review'\\)/);
+
+  calls.length = 0;
+  const recent = await loadProjectMemoryRows(pool, "", 5);
+  assert.equal(recent[0].verification_status, "pending_review");
+  assert.match(calls[0].sql, /verification_status IN \\('verified', 'pending_review'\\)/);
+});
