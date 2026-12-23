@@ -694,9 +694,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
     const validation = validateResearchQuery(req.body?.query);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const correlationId = crypto.randomUUID();
     try {
       const report = await researchPublicSources(validation.value);
       const memory = {
+        correlationId,
         query: report.query,
         searchedAt: report.searchedAt,
         sources: report.sources,
@@ -704,20 +706,22 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         limitations: report.limitations
       };
       await pool.query(
-        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
-        [JSON.stringify(memory).slice(0, 12000)]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'research',$2)",
+        [correlationId, JSON.stringify(memory).slice(0, 12000)]
       );
       await audit("public_research_completed", null, {
+        correlationId,
         query: report.query,
         sourceCount: report.sourceCount,
         failures: report.failures.length
       });
-      res.json({ ...report, savedToMemory: true });
+      res.json({ ...report, correlationId, savedToMemory: true });
     } catch (error) {
       await audit("public_research_failed", null, {
+        correlationId,
         message: String(error.message || "Błąd").slice(0, 240)
       }).catch(() => {});
-      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania." });
+      res.status(error.status || 502).json({ error: error.message || "Nie udało się przeprowadzić badania.", correlationId });
     }
   });
 
@@ -1194,8 +1198,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP },
         { role: "user", content: JSON.stringify(tasks.rows) }
       ]);
-      await client.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
-      await audit("self_review_completed");
+      const correlationId = crypto.randomUUID();
+      await client.query(
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'self_review',$2)",
+        [correlationId, reflection]
+      );
+      await audit("self_review_completed", null, { correlationId });
     });
   }
 
@@ -1282,19 +1290,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         limitations: ["Nie udało się pobrać publicznych źródeł w tej sesji."]
       }));
       await client.query(
-        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
-        [JSON.stringify(publicResearch).slice(0, 12000)]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'research',$2)",
+        [correlationId, JSON.stringify({ ...publicResearch, correlationId }).slice(0, 12000)]
       );
       // Osobne rekordy źródeł tworzą większą bazę i pozwalają wracać do pojedynczych publikacji.
       for (const source of publicResearch.sources || []) {
         const record = JSON.stringify({ ...source, query: topic, collectedAt: publicResearch.searchedAt, verification: "source_metadata_unverified" }).slice(0, 5000);
         await client.query(
-          "INSERT INTO agent_memory(category,content) SELECT 'research',$1 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $2)",
-          [record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
+          "INSERT INTO agent_memory(source_task_id,category,content) SELECT $1,'research',$2 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $3)",
+          [correlationId, record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
         );
       }
       await audit("autonomous_public_research_completed", null, {
-        topic, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
+        topic, correlationId, sourceCount: publicResearch.sourceCount, failures: publicResearch.failures.length
       });
 
       const [tasks, memories, counts, repositorySnapshot] = await Promise.all([
@@ -1435,13 +1443,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           failures: [{ source: "research_engine", error: String(error.message || "błąd").slice(0, 180) }],
           limitations: ["Brak potwierdzonych wyników z publicznych źródeł; raport nie jest badaniem rynku na żywo."]
         }));
+        const correlationId = crypto.randomUUID();
         const startedAt = new Date().toISOString();
         const attempt = await client.query(
-          "INSERT INTO agent_memory(category,content) VALUES($1,$2) RETURNING id",
-          [work.category, JSON.stringify({ title: work.title, status: "started", startedAt })]
+          "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,$2,$3) RETURNING id",
+          [correlationId, work.category, JSON.stringify({ title: work.title, status: "started", correlationId, startedAt })]
         );
         const memoryId = attempt.rows[0].id;
-        await audit("autonomous_workstream_started", null, { category: work.category, execution: "analysis_and_draft_only" });
+        await audit("autonomous_workstream_started", null, { category: work.category, correlationId, execution: "analysis_and_draft_only" });
 
         try {
           const result = await askGroq([
@@ -1459,7 +1468,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             }) }
           ], { maxTokens: 900 });
           const report = JSON.stringify({
-            title: work.title, status: "completed", result,
+            title: work.title, status: "completed", correlationId, result,
             research: { query: research.query, sourceCount: research.sourceCount || 0, sources: research.sources || [], limitations: research.limitations || [] },
             createdAt: new Date().toISOString(),
             execution: "analysis_and_draft_only",
@@ -1467,15 +1476,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             model
           }).slice(0, 20000);
           await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
-          await audit("autonomous_workstream_completed", null, { category: work.category, sourceCount: research.sourceCount || 0, externalActions: false });
+          await audit("autonomous_workstream_completed", null, { category: work.category, correlationId, sourceCount: research.sourceCount || 0, externalActions: false });
         } catch (error) {
           const failed = JSON.stringify({
-            title: work.title, status: "failed",
+            title: work.title, status: "failed", correlationId,
             error: String(error.message || "Błąd").slice(0, 300),
             createdAt: new Date().toISOString()
           });
           await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, failed]);
-          await audit("autonomous_workstream_failed", null, { category: work.category, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
+          await audit("autonomous_workstream_failed", null, { category: work.category, correlationId, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
         }
       }
     } finally {
