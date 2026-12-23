@@ -51,6 +51,7 @@
 
   <nav class="app-nav" aria-label="Główne moduły">
     <button type="button" data-tab="brain" class="active"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
+    <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="innovation"><span class="nav-icon">✧</span><span class="nav-label">Wynalazki</span></button>
     <button type="button" data-tab="advisor"><span class="nav-icon">☾</span><span class="nav-label">Doradca</span></button>
     <button type="button" data-tab="debate"><span class="nav-icon">⚖</span><span class="nav-label">Debata</span></button>
@@ -59,7 +60,6 @@
     <button type="button" data-tab="aihub"><span class="nav-icon">◇</span><span class="nav-label">Narzędzia</span></button>
     <button type="button" data-tab="business"><span class="nav-icon">✦</span><span class="nav-label">Zarobek</span></button>
     <button type="button" data-tab="center"><span class="nav-icon">✧</span><span class="nav-label">Centrum</span></button>
-    <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="avatar"><span class="nav-icon">☼</span><span class="nav-label">Awatar</span></button>
   </nav>
   <aside class="pupun-companion" id="pupunCompanion" aria-label="Pupun — stała towarzyszka Wspólnej Nadziei">
@@ -298,6 +298,13 @@
         <p class="foot">Klucz pozostaje wyłącznie w pamięci tej karty przeglądarki. Nie zapisujemy go w pamięci telefonu ani po ponownym otwarciu aplikacji.</p>
         <p id="agentStatus" class="foot" aria-live="polite">Połącz panel z serwerem.</p>
       </div>
+      <div class="business-card agent-settings-card" id="agent-settings">
+        <h3>Ustawienia autonomicznej nauki</h3>
+        <label><input id="agentSelfReview" type="checkbox"> Włącz codzienny przegląd własnych zadań i wniosków</label>
+        <label><input id="agentAutonomousAnalysis" type="checkbox"> Włącz samodzielne analizy Rady Agentów (maksymalnie 1 na 24 godziny)</label>
+        <p class="foot">Autonomiczna analiza uruchamia najwyżej jedną wewnętrzną sesję na 24 godziny. Wyniki są zapisywane w bazie. To nie jest trenowanie parametrów modelu. Zmiana wymaga połączenia z panelem właściciela.</p>
+        <p class="foot">Status zobaczysz po bezpiecznym połączeniu z serwerem.</p>
+      </div>
       <div class="business-card">
         <h3>Nowe zadanie</h3>
         <label for="agentTaskKind">Rodzaj zadania</label>
@@ -320,12 +327,6 @@
       <div class="business-card">
         <h3>Szybkie zatwierdzanie</h3>
         <p class="foot">Automatyczne zatwierdzanie jest wyłączone. Każde zadanie Agenta, również analiza, szkic i notatka, czeka na Twoją zgodę. Działania zewnętrzne zawsze wymagają osobnego zatwierdzenia z opisem zakresu, kosztów i ryzyka.</p>
-      </div>
-      <div class="business-card">
-        <h3>Samorozwój i przegląd pracy</h3>
-        <label><input id="agentSelfReview" type="checkbox"> Włącz codzienny przegląd własnych zadań i wniosków</label>
-        <label><input id="agentAutonomousAnalysis" type="checkbox"> Włącz samodzielne analizy Rady Agentów (maksymalnie 1 na 24 godziny)</label>
-        <p class="foot">To doskonalenie procedur i pamięci na podstawie zadań Agenta, a nie trenowanie parametrów modelu. Działa tylko, gdy serwer jest uruchomiony i ma dostęp do bazy.</p>
       </div>
       <div class="business-card"><h3>Zadania i zatwierdzenia</h3><button type="button" id="refreshAgent">Odśwież</button><div id="agentTaskList" aria-live="polite"></div></div>
       <div class="business-card"><h3>Pamięć Agenta</h3><div id="agentMemory"></div></div>

@@ -73,3 +73,11 @@ h2,h3,h4{letter-spacing:-.02em}
  .chat-composer #send{flex-basis:76px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Najważniejsze ustawienia Agenta są widoczne od razu po połączeniu właściciela. */
+#agent-settings{border:1px solid rgba(130,232,255,.42)!important;background:linear-gradient(135deg,rgba(20,66,82,.78),rgba(35,35,76,.88))!important;box-shadow:0 0 28px rgba(80,210,235,.09),inset 0 1px rgba(255,255,255,.06)!important}
+#agent-settings h3{color:#c9f5ff}
+#agent-settings input[type=checkbox]{accent-color:#72e6d0;min-width:20px;min-height:20px}
+#agent-settings label{display:flex;align-items:center;gap:10px;margin:12px 0}
+#agent-settings input:disabled{opacity:.55}

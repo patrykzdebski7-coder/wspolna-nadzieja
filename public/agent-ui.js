@@ -20,6 +20,10 @@
   const knowledgeStatus = document.querySelector("#agentKnowledgeStatus");
   const knowledgeFilter = document.querySelector("#agentKnowledgeFilter");
   let ownerToken = "";
+  function setOwnerControlsEnabled(enabled) {
+    [selfReview, autonomousAnalysis].filter(Boolean).forEach(control => { control.disabled = !enabled; });
+  }
+  setOwnerControlsEnabled(false);
   // Klucz właściciela istnieje wyłącznie w pamięci tej karty i nie jest utrwalany.
   const token = () => ownerToken;
   async function api(path, options={}) {
@@ -156,12 +160,20 @@
 
   async function refresh() {
     try {
-      const [status,tasks,memory,audit,identity] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit"),api("/identity")]);
+      const [status,tasks,memory,audit] = await Promise.all([api("/status"),api("/tasks"),api("/memory"),api("/audit")]);
+      // Ustawienia właściciela nie mogą zależeć od wolnego lub chwilowo niedostępnego
+      // endpointu tożsamości, który może dodatkowo wywoływać model językowy.
+      setOwnerControlsEnabled(true);
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
       statusBox.textContent += " Autonomiczne analizy Rady: " + (status.autonomousAnalysisEnabled ? "włączone (maks. 1/24 h)" : "wyłączone") + ".";
-      if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
+      try {
+        const identity = await api("/identity");
+        if (identity.identity) statusBox.textContent += " Imię Mózgu: " + identity.identity.name + " — " + identity.identity.meaning;
+      } catch (identityError) {
+        statusBox.textContent += " Tożsamość Mózgu chwilowo niedostępna: " + identityError.message;
+      }
       await refreshRepairProposals();
       taskList.replaceChildren();
       for (const task of tasks.tasks) {
@@ -190,7 +202,12 @@
         row.append(del);memoryList.append(row);
       }
       await refreshKnowledge();
-    } catch(error) { statusBox.textContent=error.message; }
+    } catch(error) {
+      setOwnerControlsEnabled(false);
+      statusBox.textContent = ownerToken
+        ? "Nie udało się połączyć z panelem właściciela: " + error.message + ". Sprawdź klucz i spróbuj ponownie."
+        : "Połącz panel kluczem właściciela, aby odczytać status i zmieniać ustawienia.";
+    }
   }
   async function refreshRepairProposals() {
     if (!repairProposalList) return;
@@ -242,7 +259,7 @@
   });
   // Nawigacją zarządza główny kontroler public/app.js; moduł Agenta tylko odświeża dane.
   tab.addEventListener("click", refresh);
-  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();tokenInput.value="";if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}refresh();});
+  document.querySelector("#saveAgentToken").addEventListener("click",()=>{ownerToken=tokenInput.value.trim();tokenInput.value="";if(!ownerToken){statusBox.textContent="Wpisz klucz właściciela.";return;}statusBox.textContent="Sprawdzam bezpieczne połączenie…";refresh();});
   document.querySelector("#createAgentTask").addEventListener("click",async()=>{
     try{
       const created = await api("/tasks",{method:"POST",body:JSON.stringify({kind:taskKind.value,title:taskTitle.value,description:taskDescription.value})});
