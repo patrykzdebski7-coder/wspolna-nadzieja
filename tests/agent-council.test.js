@@ -131,3 +131,38 @@ test("council receives pending-review memory as hypotheses rather than verified 
   assert.match(sharedContext, /są hipotezami do sprawdzenia, nie faktami/);
   assert.match(sharedContext, /Wniosek z poprzedniej debaty/);
 });
+
+
+test("council treats supported knowledge as sourced and disputed knowledge as a caution", async () => {
+  let firstMessages;
+  await runCognitiveCouncil({
+    topic: "Ocena wiedzy z dowodami",
+    memory: [
+      {
+        category: "knowledge_supported",
+        content: "Twierdzenie z dokumentacją.",
+        verification_status: "supported",
+        sources: [{ title: "Dokumentacja", url: "https://example.com/docs" }],
+        confidence_estimate: 0.9
+      },
+      {
+        category: "knowledge_disputed",
+        content: "Twierdzenie sporne.",
+        verification_status: "disputed",
+        sources: [{ title: "Kontrargument", url: "https://example.com/review" }]
+      }
+    ],
+    ask: async messages => {
+      if (!firstMessages) firstMessages = messages;
+      return "Odpowiedź testowa";
+    }
+  });
+  const sharedContext = firstMessages.map(message => String(message.content || "")).join("\\n");
+  assert.match(sharedContext, /knowledge_supported/);
+  assert.match(sharedContext, /status supported/);
+  assert.match(sharedContext, /nie są nieomylne/);
+  assert.match(sharedContext, /https:\/\/example\.com\/docs/);
+  assert.match(sharedContext, /knowledge_disputed/);
+  assert.match(sharedContext, /sporami\/ostrzeżeniami/);
+  assert.match(sharedContext, /https:\/\/example\.com\/review/);
+});
