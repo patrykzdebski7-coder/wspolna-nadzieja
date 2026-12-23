@@ -258,6 +258,9 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     const peers = firstRoundLearning
       .filter(item => item.agent !== peer.agent)
       .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 850));
+    const priorPeerRevisions = peerTeaching.map(item =>
+      "WCZEŚNIEJSZA ODPOWIEDŹ " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 700)
+    );
     const revised = await ask([
       {
         role: "system",
@@ -268,6 +271,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
         content: userMessage("DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:", [
           "TWOJA PIERWSZA LEKCJA:\n" + learningExcerpt(peer.own, 1100),
           ...peers,
+          ...priorPeerRevisions,
           "SYNTEZA DEBATY:\n" + learningExcerpt(synthesis, 900),
           "Przekaż konkretną korektę własnego rozumowania po wysłuchaniu wszystkich pozostałych agentów."
         ])
