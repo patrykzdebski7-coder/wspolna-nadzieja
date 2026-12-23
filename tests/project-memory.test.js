@@ -158,7 +158,7 @@ test("deduplicates verified and pending-review memory before applying ranked and
   assert.equal(calls.length, 2);
   assert.match(calls[0].sql, /WITH deduplicated AS/);
   assert.match(calls[0].sql, /SELECT DISTINCT ON \(category, content\)/);
-  assert.match(calls[0].sql, /ORDER BY category, content, created_at DESC, id DESC/);
+  assert.match(calls[0].sql, /ORDER BY category, content, \\(verification_status = 'verified'\\) DESC, created_at DESC, id DESC/);
   assert.match(calls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
   assert.match(calls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
