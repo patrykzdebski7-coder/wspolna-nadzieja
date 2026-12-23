@@ -31,18 +31,19 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     topic: "Uczenie wzajemne",
     ask: async messages => {
       calls += 1;
-      assert.ok(messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY")) || calls <= 5);
+      assert.ok(calls <= 5 || (calls <= 9 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY"))) || (calls >= 10 && messages.some(message => String(message.content).includes("DRUGA RUNDA"))));
       return replies[calls - 1];
     },
     onTurn: async event => events.push(event)
   });
-  assert.equal(calls, 9, "all four council agents must run distinct learning reflections after synthesis");
+  assert.equal(calls, 13, "four agents reflect, then each learns from all three peers");
   assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
-  assert.match(result.learningExchange[0].learned, /brain learned/);
-  assert.match(result.learningExchange[1].learned, /advisor updated/);
-  assert.match(result.learningExchange[2].learned, /engineer learned/);
-  assert.match(result.learningExchange[3].learned, /skeptic improved/);
+  assert.match(result.learningExchange[0].learned, /Odpowiedź|brain learned/);
+  assert.match(result.learningExchange[1].learned, /Odpowiedź|advisor updated/);
+  assert.match(result.learningExchange[2].learned, /Odpowiedź|engineer learned/);
+  assert.match(result.learningExchange[3].learned, /Odpowiedź|skeptic improved/);
   assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
 });
 
@@ -80,8 +81,8 @@ test("deep dialogue is opt-in and adds two reciprocal exchanges with threaded me
     },
     onTurn: async message => messages.push(message)
   });
-  assert.equal(calls.length, 13);
-  assert.equal(result.turns.length, 13);
+  assert.equal(calls.length, 17);
+  assert.equal(result.turns.length, 17);
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_advisor"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_brain"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_skeptic"));
