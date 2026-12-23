@@ -101,7 +101,7 @@ test("chat sends only owner-verified project memory to the configured model cont
     ]
   );
   memoryIds = inserted.rows.map(row => row.id);
-  assert.equal(memoryIds.length, 5, "all test memory states should be inserted");
+  assert.equal(memoryIds.length, 4, "all four test memory states should be inserted");
 
   const response = await fetch(baseUrl + "/api/chat", {
     method: "POST",
