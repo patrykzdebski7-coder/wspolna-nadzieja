@@ -27,3 +27,10 @@ test("scheduled learning workflow keeps the intended Warsaw time window and sepa
 test("scheduled learning workflow does not automatically retry a POST with side effects", () => {
   assert.doesNotMatch(workflow, /--retry(?:-delay|-connrefused|\s)/);
 });
+
+test("scheduled learning workflow fails visibly when its authentication secret is missing", () => {
+  assert.match(workflow, /AGENT_SCHEDULE_TOKEN is not configured/);
+  assert.match(workflow, /if \[ -z "\$\{AGENT_SCHEDULE_TOKEN:-\}" \]; then[\s\S]*?exit 1/);
+  assert.doesNotMatch(workflow, /configured=false/);
+  assert.doesNotMatch(workflow, /configured=true/);
+});
