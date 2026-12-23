@@ -110,6 +110,10 @@ test("owner memory panel displays verification state and exposes explicit verify
   assert.match(ui, /Zatwierdź do pamięci Mózgu/);
   assert.match(ui, /Odrzuć wniosek/);
   assert.match(ui, /Pochodzenie:/);
+  assert.match(ui, /JSON\.parse\(String\(item\.content\|\|""\)\)/);
+  assert.match(ui, /structured\.learned\|\|structured\.summary/);
+  assert.match(ui, /Rola: /);
+  assert.match(ui, /Temat: /);
   assert.match(ui, /source_task_id/);
   assert.match(ui, /toLocaleString\("pl-PL"\)/);
   assert.match(ui, /\/memory\/"\+encodeURIComponent\(item\.id\)\+"\/verification/);
