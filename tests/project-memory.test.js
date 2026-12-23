@@ -145,3 +145,22 @@ test("unverified, pending-review, rejected and legacy NULL lessons stay out of m
     assert.match(call.sql, /verification_status = 'verified'/);
   }
 });
+
+test("deduplicates verified memory in SQL before applying ranked and recent limits", async () => {
+  const calls = [];
+  const pool = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      return { rows: [] };
+    }
+  };
+  await loadProjectMemory(pool, true, "temat");
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /WITH deduplicated AS/);
+  assert.match(calls[0].sql, /SELECT DISTINCT ON \(category, content\)/);
+  assert.match(calls[0].sql, /ORDER BY category, content, created_at DESC/);
+  assert.match(calls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
+  assert.match(calls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
+  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+  for (const call of calls) assert.match(call.sql, /verification_status = 'verified'/);
+});
