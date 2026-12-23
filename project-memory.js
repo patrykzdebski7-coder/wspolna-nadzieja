@@ -15,7 +15,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
            WHERE category IN (${MEMORY_CATEGORIES})
              AND verification_status IN ('verified','pending_review')
              AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
-           ORDER BY category, content, created_at DESC, id DESC
+           ORDER BY category, content, (verification_status = 'verified') DESC, created_at DESC, id DESC
          )
          SELECT category, content, source_task_id, created_at, verification_status, relevance
          FROM deduplicated
@@ -34,7 +34,7 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
          FROM agent_memory
          WHERE category IN (${MEMORY_CATEGORIES})
            AND verification_status IN ('verified','pending_review')
-         ORDER BY category, content, created_at DESC, id DESC
+         ORDER BY category, content, (verification_status = 'verified') DESC, created_at DESC, id DESC
        )
        SELECT category, content, source_task_id, created_at, verification_status
        FROM deduplicated
