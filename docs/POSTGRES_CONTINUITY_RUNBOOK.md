@@ -33,6 +33,7 @@ Nie wybierać planu płatnego ani dostawcy bez świadomej decyzji właściciela.
 5. W terminalu Bash wykonać:
 
 ```bash
+umask 077
 read -rsp "External DATABASE URL: " DATABASE_URL
 echo
 pg_dump --dbname="$DATABASE_URL" --format=custom --no-owner --no-acl \
