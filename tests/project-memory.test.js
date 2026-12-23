@@ -146,7 +146,7 @@ test("unverified, rejected and legacy NULL lessons stay out of model context whi
   }
 });
 
-test("deduplicates verified memory in SQL before applying ranked and recent limits", async () => {
+test("deduplicates verified and pending-review memory before applying ranked and recent limits", async () => {
   const calls = [];
   const pool = {
     query: async (sql, params) => {
