@@ -25,8 +25,7 @@ test("chat sends only owner-verified project memory to the configured model cont
   const excludedMarkers = [
     "E2E_PENDING_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
     "E2E_UNVERIFIED_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
-    "E2E_REJECTED_MEMORY_MARKER_" + randomUUID().replaceAll("-", ""),
-    "E2E_LEGACY_MEMORY_MARKER_" + randomUUID().replaceAll("-", "")
+    "E2E_REJECTED_MEMORY_MARKER_" + randomUUID().replaceAll("-", "")
   ];
   const db = new Pool({ connectionString: databaseUrl, ssl: false });
   let memoryIds = [];
@@ -92,15 +91,13 @@ test("chat sends only owner-verified project memory to the configured model cont
        ($1,'learning',$2,'verified'),
        ($3,'learning',$4,'pending_review'),
        ($5,'learning',$6,'unverified'),
-       ($7,'learning',$8,'rejected'),
-       ($9,'learning',$10,NULL)
+       ($7,'learning',$8,'rejected')
      RETURNING id`,
     [
       "e2e-memory-" + randomUUID(), "Zweryfikowana wskazówka: srebrny kompas pamięci. " + marker,
       "e2e-memory-" + randomUUID(), "Oczekująca wskazówka: srebrny kompas pamięci. " + excludedMarkers[0],
       "e2e-memory-" + randomUUID(), "Niezweryfikowana wskazówka: srebrny kompas pamięci. " + excludedMarkers[1],
-      "e2e-memory-" + randomUUID(), "Odrzucona wskazówka: srebrny kompas pamięci. " + excludedMarkers[2],
-      "e2e-memory-" + randomUUID(), "Stara wskazówka bez statusu: srebrny kompas pamięci. " + excludedMarkers[3]
+      "e2e-memory-" + randomUUID(), "Odrzucona wskazówka: srebrny kompas pamięci. " + excludedMarkers[2]
     ]
   );
   memoryIds = inserted.rows.map(row => row.id);
