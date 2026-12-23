@@ -25,7 +25,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
-  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit"];
+  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers"];
   let calls = 0;
   const result = await runCognitiveCouncil({
     topic: "Uczenie wzajemne",
@@ -38,10 +38,10 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
   });
   assert.equal(calls, 13, "four agents reflect, then each learns from all three peers");
   assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
-  assert.match(result.learningExchange[0].learned, /Odpowiedź|brain learned/);
-  assert.match(result.learningExchange[1].learned, /Odpowiedź|advisor updated/);
-  assert.match(result.learningExchange[2].learned, /Odpowiedź|engineer learned/);
-  assert.match(result.learningExchange[3].learned, /Odpowiedź|skeptic improved/);
+  assert.match(result.learningExchange[0].learned, /brain revised/);
+  assert.match(result.learningExchange[1].learned, /advisor revised/);
+  assert.match(result.learningExchange[2].learned, /engineer revised/);
+  assert.match(result.learningExchange[3].learned, /skeptic revised/);
   assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
