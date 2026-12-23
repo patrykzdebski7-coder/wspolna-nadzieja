@@ -26,10 +26,12 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
   const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers"];
+  const prompts = [];
   let calls = 0;
   const result = await runCognitiveCouncil({
     topic: "Uczenie wzajemne",
     ask: async messages => {
+      prompts.push(messages);
       calls += 1;
       assert.ok(calls <= 5 || (calls <= 9 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY"))) || (calls >= 10 && messages.some(message => String(message.content).includes("DRUGA RUNDA"))));
       return replies[calls - 1];
@@ -44,6 +46,15 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
   assert.match(result.learningExchange[3].learned, /skeptic revised/);
   assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
+  const advisorPeerPrompt = prompts[10].map(message => String(message.content || "")).join("\\n");
+  const engineerPeerPrompt = prompts[11].map(message => String(message.content || "")).join("\\n");
+  const skepticPeerPrompt = prompts[12].map(message => String(message.content || "")).join("\\n");
+  assert.match(advisorPeerPrompt, /brain revised after peers/);
+  assert.match(engineerPeerPrompt, /brain revised after peers/);
+  assert.match(engineerPeerPrompt, /advisor revised after peers/);
+  assert.match(skepticPeerPrompt, /brain revised after peers/);
+  assert.match(skepticPeerPrompt, /advisor revised after peers/);
+  assert.match(skepticPeerPrompt, /engineer revised after peers/);
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
 });
 
