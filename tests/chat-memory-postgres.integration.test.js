@@ -68,6 +68,18 @@ test("chat sends only owner-verified project memory to the configured model cont
   }
   assert.equal(ready, true, "server did not become ready with PostgreSQL: " + logs);
 
+  let memorySchemaReady = false;
+  const schemaDeadline = Date.now() + 10000;
+  while (Date.now() < schemaDeadline) {
+    const schema = await db.query("SELECT to_regclass('public.agent_memory') AS table_name").catch(() => null);
+    if (schema?.rows?.[0]?.table_name) {
+      memorySchemaReady = true;
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(memorySchemaReady, true, "agent_memory schema was not initialized: " + logs);
+
   const inserted = await db.query(
     "INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'learning',$2,'verified') RETURNING id",
     ["e2e-memory-" + randomUUID(), "Zweryfikowana wskazówka: srebrny kompas pamięci. " + marker]
