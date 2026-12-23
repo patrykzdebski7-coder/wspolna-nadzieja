@@ -126,3 +126,20 @@ test("generated council correlation ID is shared by all emitted messages when ca
   assert.ok(messages.every(message => message.correlationId === result.correlationId));
   assert.ok(messages.every(message => message.messageId.startsWith(result.correlationId + ":")));
 });
+
+
+test("council receives pending-review memory as hypotheses rather than verified facts", async () => {
+  let firstMessages;
+  await runCognitiveCouncil({
+    topic: "Bezpieczne użycie pamięci",
+    memory: [{ category: "learning", content: "Wniosek z poprzedniej debaty", verification_status: "pending_review" }],
+    ask: async messages => {
+      if (!firstMessages) firstMessages = messages;
+      return "Odpowiedź testowa";
+    }
+  });
+  const sharedContext = firstMessages.map(message => String(message.content || "")).join("\\n");
+  assert.match(sharedContext, /verification_status=pending_review/);
+  assert.match(sharedContext, /są hipotezami do sprawdzenia, nie faktami/);
+  assert.match(sharedContext, /Wniosek z poprzedniej debaty/);
+});

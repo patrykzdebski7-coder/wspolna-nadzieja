@@ -24,7 +24,7 @@ test("autonomous research and self-review memory retain their correlation proven
   assert.ok(reviewStart >= 0 && reviewEnd > reviewStart, "self-review function must exist");
   const review = agent.slice(reviewStart, reviewEnd);
   assert.match(review, /const correlationId = crypto\.randomUUID\(\)/);
-  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,'self_review',\$2\)/);
+  assert.match(review, /INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
   assert.match(review, /self_review_completed", null, \{ correlationId \}/);
 
   const analysisStart = agent.indexOf("async function runAutonomousAnalysis()");

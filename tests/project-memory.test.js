@@ -111,7 +111,7 @@ test("autonomous research rotates across broad topics instead of alternating bet
 });
 
 
-test("only owner-verified agent lessons enter chat or council memory context", async () => {
+test("owner-verified and pending-review lessons enter context with explicit trust labels", async () => {
   const calls = [];
   const pool = {
     query: async (sql, params) => {
@@ -122,7 +122,7 @@ test("only owner-verified agent lessons enter chat or council memory context", a
   await loadProjectMemory(pool, true, "nowy temat");
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.match(call.sql, /verification_status = 'verified'/);
+    assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
   assert.match(calls[0].sql, /to_tsvector/);
   assert.match(calls[0].sql, /source_task_id/);
@@ -131,7 +131,7 @@ test("only owner-verified agent lessons enter chat or council memory context", a
 });
 
 
-test("unverified, pending-review, rejected and legacy NULL lessons stay out of model context", async () => {
+test("unverified, rejected and legacy NULL lessons stay out of model context while pending-review is admitted as a hypothesis", async () => {
   const calls = [];
   const pool = {
     query: async (sql, params) => {
@@ -142,11 +142,11 @@ test("unverified, pending-review, rejected and legacy NULL lessons stay out of m
   await loadProjectMemory(pool, true, "temat");
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.match(call.sql, /verification_status = 'verified'/);
+    assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
   }
 });
 
-test("deduplicates verified memory in SQL before applying ranked and recent limits", async () => {
+test("deduplicates verified and pending-review memory before applying ranked and recent limits", async () => {
   const calls = [];
   const pool = {
     query: async (sql, params) => {
@@ -158,9 +158,24 @@ test("deduplicates verified memory in SQL before applying ranked and recent limi
   assert.equal(calls.length, 2);
   assert.match(calls[0].sql, /WITH deduplicated AS/);
   assert.match(calls[0].sql, /SELECT DISTINCT ON \(category, content\)/);
-  assert.match(calls[0].sql, /ORDER BY category, content, created_at DESC, id DESC/);
+  assert.match(calls[0].sql, /ORDER BY category, content, \(verification_status = 'verified'\) DESC, created_at DESC, id DESC/);
   assert.match(calls[0].sql, /ORDER BY relevance DESC, created_at DESC/);
   assert.match(calls[1].sql, /SELECT DISTINCT ON \(category, content\)/);
   assert.match(calls[1].sql, /ORDER BY created_at DESC/);
-  for (const call of calls) assert.match(call.sql, /verification_status = 'verified'/);
+  for (const call of calls) assert.match(call.sql, /verification_status IN \('verified','pending_review'\)/);
+});
+
+
+test("pending-review lessons are explicitly labelled as hypotheses, never facts", async () => {
+  const pool = { query: async () => ({ rows: [{ category: "learning", content: "Wniosek po debacie", verification_status: "pending_review", created_at: null }] }) };
+  const notes = await loadProjectMemory(pool, true, "temat");
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /HIPOTEZA DO WERYFIKACJI/);
+  assert.match(notes[0], /weryfikacja: pending_review/);
+});
+
+ 
+test("self-review reflections enter reusable memory as pending-review hypotheses", () => {
+  const agent = readFileSync(new URL("../agent.js", import.meta.url), "utf8");
+  assert.ok(agent.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'self_review',$2,'pending_review')"));
 });

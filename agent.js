@@ -1203,7 +1203,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ]);
       const correlationId = crypto.randomUUID();
       await client.query(
-        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'self_review',$2)",
+        "INSERT INTO agent_memory(source_task_id,category,content,verification_status) VALUES($1,'self_review',$2,'pending_review')",
         [correlationId, reflection]
       );
       await audit("self_review_completed", null, { correlationId });

@@ -13,9 +13,9 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
                   ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', $1)) AS relevance
            FROM agent_memory
            WHERE category IN (${MEMORY_CATEGORIES})
-             AND verification_status = 'verified'
+             AND verification_status IN ('verified','pending_review')
              AND to_tsvector('simple', content) @@ plainto_tsquery('simple', $1)
-           ORDER BY category, content, created_at DESC, id DESC
+           ORDER BY category, content, (verification_status = 'verified') DESC, created_at DESC, id DESC
          )
          SELECT category, content, source_task_id, created_at, verification_status, relevance
          FROM deduplicated
@@ -33,8 +33,8 @@ export async function loadProjectMemoryRows(pool, query = "", limit = 12) {
                 category, content, source_task_id, created_at, verification_status
          FROM agent_memory
          WHERE category IN (${MEMORY_CATEGORIES})
-           AND verification_status = 'verified'
-         ORDER BY category, content, created_at DESC, id DESC
+           AND verification_status IN ('verified','pending_review')
+         ORDER BY category, content, (verification_status = 'verified') DESC, created_at DESC, id DESC
        )
        SELECT category, content, source_task_id, created_at, verification_status
        FROM deduplicated
@@ -69,7 +69,8 @@ export async function loadProjectMemory(pool, dbReady, query = "") {
     const verification = String(row.verification_status || "unverified");
     const sourceTaskId = String(row.source_task_id || "").trim();
     const provenance = sourceTaskId ? " · źródło: " + sourceTaskId : "";
-    const note = "[" + String(row.category || "memory") + " · weryfikacja: " + verification + provenance + (createdAt ? " · " + createdAt : "") + "] " + content;
+    const trustNote = verification === "pending_review" ? " · HIPOTEZA DO WERYFIKACJI — nie traktuj jako faktu" : "";
+    const note = "[" + String(row.category || "memory") + " · weryfikacja: " + verification + trustNote + provenance + (createdAt ? " · " + createdAt : "") + "] " + content;
     const clippedNote = note.slice(0, remaining);
     if (!clippedNote.trim()) continue;
     notes.push(clippedNote);

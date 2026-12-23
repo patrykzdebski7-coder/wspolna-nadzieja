@@ -10,6 +10,6 @@ test("autonomous self-review uses a dedicated PostgreSQL advisory lock", () => {
   const review = agent.slice(start, end);
   assert.match(agent, /import \{ withPgAdvisoryLock \} from "\.\/pg-advisory-lock\.js"/);
   assert.match(review, /withPgAdvisoryLock\(pool, 731202614, async client =>/);
-  assert.match(review, /client\.query\([\s\S]*?INSERT INTO agent_memory\(source_task_id,category,content\) VALUES\(\$1,\'self_review\',\$2\)/);
+  assert.match(review, /client\.query\([\s\S]*?INSERT INTO agent_memory\(source_task_id,category,content,verification_status\) VALUES\(\$1,'self_review',\$2,'pending_review'\)/);
   assert.doesNotMatch(review, /pool\.query\(/);
 });
