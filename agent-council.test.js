@@ -53,6 +53,31 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(result.execution, /Nie uruchomiono kodu/);\n  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);\n  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);\n  for (const prompt of calls.slice(9, 13)) assert.match(prompt[1].content, /LEKCJA (BRAIN|ADVISOR|ENGINEER|SKEPTIC)/);
 });
 
+test("deep dialogue also completes the four-agent peer teaching round", async () => {
+  const calls = [];
+  const messages = [];
+  const result = await runCognitiveCouncil({
+    topic: "Sprawdzenie rozszerzonej Rady",
+    deepDialogue: true,
+    ask: async prompt => {
+      calls.push(prompt);
+      return "Etap " + calls.length;
+    },
+    onTurn: async message => messages.push(message)
+  });
+  assert.equal(calls.length, 17);
+  assert.equal(result.turns.length, 17);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
+  assert.equal(result.learningExchange.length, 4);
+  assert.equal(messages.length, 19);
+  const peerMessages = messages.slice(-4);
+  assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(peerMessages[0].replyTo, null);
+  for (let index = 1; index < peerMessages.length; index++) {
+    assert.equal(peerMessages[index].replyTo, peerMessages[index - 1].messageId);
+  }
+});
+
 test("rejects a missing model adapter", async () => {
   await assert.rejects(() => runCognitiveCouncil({ topic: "Test" }), /Brak funkcji modelu/);
 });
