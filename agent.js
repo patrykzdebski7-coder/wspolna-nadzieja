@@ -1177,8 +1177,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         { role: "system", content: "Przeprowadź ostrożny przegląd własnych ostatnich zadań. Wskaż powtarzające się błędy, dobre praktyki, niepewności i konkretne ulepszenia sposobu pracy. Nie twierdź, że trenujesz model ani zmieniasz kod. Nie wykonuj działań zewnętrznych." + "\n\n" + AI_COLLABORATION_BOOTSTRAP },
         { role: "user", content: JSON.stringify(tasks.rows) }
       ]);
-      await client.query("INSERT INTO agent_memory(category,content) VALUES('self_review',$1)", [reflection]);
-      await audit("self_review_completed");
+      const correlationId = crypto.randomUUID();
+      await client.query(
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'self_review',$2)",
+        [correlationId, reflection]
+      );
+      await audit("self_review_completed", null, { correlationId });
     });
   }
 
@@ -1265,15 +1269,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         limitations: ["Nie udało się pobrać publicznych źródeł w tej sesji."]
       }));
       await client.query(
-        "INSERT INTO agent_memory(category,content) VALUES('research',$1)",
-        [JSON.stringify(publicResearch).slice(0, 12000)]
+        "INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'research',$2)",
+        [correlationId, JSON.stringify({ ...publicResearch, correlationId }).slice(0, 12000)]
       );
       // Osobne rekordy źródeł tworzą większą bazę i pozwalają wracać do pojedynczych publikacji.
       for (const source of publicResearch.sources || []) {
         const record = JSON.stringify({ ...source, query: topic, collectedAt: publicResearch.searchedAt, verification: "source_metadata_unverified" }).slice(0, 5000);
         await client.query(
-          "INSERT INTO agent_memory(category,content) SELECT 'research',$1 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $2)",
-          [record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
+          "INSERT INTO agent_memory(source_task_id,category,content) SELECT $1,'research',$2 WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE category='research' AND content LIKE $3)",
+          [correlationId, record, "%" + source.url.replace(/[%_\\]/g, "") + "%"]
         );
       }
       await audit("autonomous_public_research_completed", null, {
