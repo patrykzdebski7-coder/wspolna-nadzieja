@@ -32,13 +32,13 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
       return "Odpowiedź etapu " + calls.length;
     }
   });
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 13);
   assert.deepEqual(result.roles, ["brain", "advisor", "engineer", "skeptic"]);
-  assert.equal(result.turns.length, 9);
+  assert.equal(result.turns.length, 13);
   assert.equal(result.summary, "Odpowiedź etapu 5");
   assert.equal(result.correlationId, "test-correlation");
-  assert.equal(messages.length, 11);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain", "skeptic", "brain", "brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(messages.length, 15);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain", "skeptic", "brain", "brain", "advisor", "engineer", "skeptic", "brain", "advisor", "engineer", "skeptic"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
@@ -51,6 +51,34 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.match(calls[6][0].content, /mierzalne kryterium zaliczenia/);
   assert.match(calls[6][1].content, /Ocena Inżyniera/);
   assert.match(result.execution, /Nie uruchomiono kodu/);
+  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
+  for (const prompt of calls.slice(9, 13)) assert.match(prompt[1].content, /LEKCJA (BRAIN|ADVISOR|ENGINEER|SKEPTIC)/);
+});
+
+test("deep dialogue also completes the four-agent peer teaching round", async () => {
+  const calls = [];
+  const messages = [];
+  const result = await runCognitiveCouncil({
+    topic: "Sprawdzenie rozszerzonej Rady",
+    deepDialogue: true,
+    ask: async prompt => {
+      calls.push(prompt);
+      return "Etap " + calls.length;
+    },
+    onTurn: async message => messages.push(message)
+  });
+  assert.equal(calls.length, 17);
+  assert.equal(result.turns.length, 17);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
+  assert.equal(result.learningExchange.length, 4);
+  assert.equal(messages.length, 19);
+  const peerMessages = messages.slice(-4);
+  assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(peerMessages[0].replyTo, null);
+  for (let index = 1; index < peerMessages.length; index++) {
+    assert.equal(peerMessages[index].replyTo, peerMessages[index - 1].messageId);
+  }
 });
 
 test("rejects a missing model adapter", async () => {
