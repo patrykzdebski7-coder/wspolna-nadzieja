@@ -25,7 +25,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
-  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit"];
+  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers"];
   let calls = 0;
   const result = await runCognitiveCouncil({
     topic: "Uczenie wzajemne",
@@ -36,14 +36,16 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     },
     onTurn: async event => events.push(event)
   });
-  assert.equal(calls, 9, "all four council agents must run distinct learning reflections after synthesis");
+  assert.equal(calls, 13, "all four council agents must learn from peers after synthesis");
   assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
-  assert.match(result.learningExchange[0].learned, /brain learned/);
-  assert.match(result.learningExchange[1].learned, /advisor updated/);
-  assert.match(result.learningExchange[2].learned, /engineer learned/);
-  assert.match(result.learningExchange[3].learned, /skeptic improved/);
+  assert.match(result.learningExchange[0].learned, /brain revised/);
+  assert.match(result.learningExchange[1].learned, /advisor revised/);
+  assert.match(result.learningExchange[2].learned, /engineer revised/);
+  assert.match(result.learningExchange[3].learned, /skeptic revised/);
   assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
+  assert.equal(events.filter(event => event.stage === "peer_teaching").length, 4);
 });
 
 
@@ -80,8 +82,8 @@ test("deep dialogue is opt-in and adds two reciprocal exchanges with threaded me
     },
     onTurn: async message => messages.push(message)
   });
-  assert.equal(calls.length, 13);
-  assert.equal(result.turns.length, 13);
+  assert.equal(calls.length, 17);
+  assert.equal(result.turns.length, 17);
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_advisor"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_brain"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_skeptic"));
