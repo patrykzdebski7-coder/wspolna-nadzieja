@@ -1247,7 +1247,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         [JSON.stringify({ topic, status: "started", correlationId, createdAt: new Date().toISOString() })]
       );
       const memoryId = attempt.rows[0].id;
-      await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
+      try {
+        await audit("autonomous_analysis_started", null, { topic, correlationId, execution: "analysis_only" });
 
       // Autonomiczna sesja gromadzi wyniki z sześciu publicznych API.
       // W razie awarii źródeł analiza nadal działa, ale jawnie widzi brak danych.
@@ -1298,7 +1299,6 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
       const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
-      try {
         const result = await runCognitiveCouncil({
           ask: (messages, options = {}) => askGroq(messages, {
             maxTokens: options.maxTokens || 450,
