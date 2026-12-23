@@ -26,7 +26,7 @@ test("agent memory exposes verification state and owner can verify or reject pen
       const statement = String(sql);
       queries.push({ sql: statement, params });
       if (statement.includes("SELECT id,category,content,source_task_id,verification_status,created_at FROM agent_memory")) {
-        return { rows: [{ id: "7", category: "learning", content: "Lesson", verification_status: "pending_review" }], rowCount: 1 };
+        return { rows: [{ id: "7", category: "learning", content: "Lesson", source_task_id: "task-42", verification_status: "pending_review", created_at: "2026-12-23T05:00:00.000Z" }], rowCount: 1 };
       }
       if (statement.includes("UPDATE agent_memory SET verification_status=")) {
         const current = memoryStatuses.get(params[0]);
@@ -67,6 +67,8 @@ test("agent memory exposes verification state and owner can verify or reject pen
   assert.equal(list.status, 200);
   const memory = await list.json();
   assert.equal(memory.memories[0].verification_status, "pending_review");
+  assert.equal(memory.memories[0].source_task_id, "task-42");
+  assert.equal(memory.memories[0].created_at, "2026-12-23T05:00:00.000Z");
   assert.match(queries.find(q => q.sql.includes("SELECT id,category,content")).sql, /source_task_id/);
   assert.match(queries.find(q => q.sql.includes("SELECT id,category,content,source_task_id,verification_status")).sql, /verification_status/);
 
@@ -107,6 +109,9 @@ test("owner memory panel displays verification state and exposes explicit verify
   assert.match(ui, /pending_review: "Oczekuje na Twoją ocenę"/);
   assert.match(ui, /Zatwierdź do pamięci Mózgu/);
   assert.match(ui, /Odrzuć wniosek/);
+  assert.match(ui, /Pochodzenie:/);
+  assert.match(ui, /source_task_id/);
+  assert.match(ui, /toLocaleString\("pl-PL"\)/);
   assert.match(ui, /\/memory\/"\+encodeURIComponent\(item\.id\)\+"\/verification/);
   assert.match(ui, /JSON\.stringify\(\{status:"verified"\}\)/);
   assert.match(ui, /JSON\.stringify\(\{status:"rejected"\}\)/);
