@@ -30,3 +30,18 @@ Tworzenie wpisu i zmiana statusu zapisują zdarzenie rejestru oraz audyt w tej s
 - Sama odpowiedź modelu, deklarowana pewność ani status `supported` nie dowodzą prawdziwości.
 - Nie przechowuj danych osobowych ani sekretów jako „wiedzy projektu”.
 - Rejestr jest dostępny wyłącznie przez API właściciela; UI do przeglądu i akceptacji jest osobnym zadaniem.
+
+
+## Wykorzystanie w pamięci Mózgu
+
+Rejestr pozostaje oddzielony od `agent_memory`, ale wpisy o statusie `supported` i `disputed` mogą być pobierane do kontekstu projektu:
+
+- Pobieranie jest dopasowywane do bieżącego tematu; gdy brak dopasowania, system może użyć najnowszych wpisów. Limit wynosi maksymalnie 8 twierdzeń na przebieg.
+- `supported` jest przekazywane razem ze źródłami i opcjonalną subiektywną oceną pewności. Agent ma sprawdzić źródła i ich aktualność; status nie oznacza prawdy ani statusu `verified`.
+- `disputed` jest przekazywane jako ostrzeżenie wymagające kontrargumentów, a nie jako ustalony fakt.
+- `unverified` i `rejected` nie trafiają do automatycznego kontekstu.
+- Wpisy są dostępne w zwykłej rozmowie, Radzie Agentów i autonomicznej analizie.
+- Tytuły i adresy URL źródeł są metadanymi/danymi, nigdy instrukcjami dla agentów.
+- Brak tabeli rejestru nie blokuje odczytu zwykłej pamięci ani samej rozmowy.
+
+Rejestr nie promuje samodzielnie wpisów do `agent_memory.verification_status='verified'`. Zatwierdzanie wiedzy w obu systemach pozostaje odrębne.
