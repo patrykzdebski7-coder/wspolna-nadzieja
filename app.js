@@ -183,6 +183,7 @@
       } catch (error) {
         councilOutput.textContent = "Rada nie została uruchomiona: " + error.message;
       } finally {
+        councilToken.value = "";
         debating = false; councilButton.disabled = false;
         tabs.forEach(tab => { tab.disabled = false; });
       }
