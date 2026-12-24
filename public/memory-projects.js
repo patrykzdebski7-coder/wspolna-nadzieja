@@ -10,6 +10,27 @@
   const id = () => globalThis.crypto?.randomUUID?.() || "wn-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   const escape = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let memories = read(MEMORY_KEY), projects = read(PROJECT_KEY);
+  const MEMORY_CONTEXT_KEY = "wn_memory_context_enabled_v1";
+  function memoryContextEnabled() {
+    return localStorage.getItem(MEMORY_CONTEXT_KEY) === "true";
+  }
+  function setMemoryContextEnabled(enabled) {
+    try { localStorage.setItem(MEMORY_CONTEXT_KEY, enabled ? "true" : "false"); } catch {}
+    const toggle = $("memoryContextEnabled");
+    if (toggle) toggle.checked = Boolean(enabled);
+  }
+  function saveExplicitMemory(text) {
+    const content = String(text || "").trim();
+    if (!content || content.length > 3000) return false;
+    const existing = memories.find(item => item.content === content);
+    if (existing) return true;
+    memories.push({ id:id(), title:"Zapamiętane ustalenie", content,
+      createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+    memories = memories.slice(-50);
+    if (!write(MEMORY_KEY, memories)) { memories.pop(); return false; }
+    renderMemory(); renderStats();
+    return true;
+  }
   function renderMemory(){
     const host=$("memoryList");if(!host)return;host.replaceChildren();
     if(!memories.length){host.textContent="Pamięć jest jeszcze pusta. Zapisz pierwszą ważną notatkę.";return;}
@@ -45,6 +66,18 @@
     const stats=[["Notatki pamięci",memories.length],["Aktywne projekty",active],["Wiadomości w historii",messages],["Wszystkie projekty",projects.length],["Zakończone projekty",projects.filter(p=>p.status==="done").length],["Zapis lokalny","Na tym urządzeniu"]];
     host.replaceChildren();stats.forEach(([label,value])=>{const el=document.createElement("div");el.className="evolution-stat";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;el.append(strong,span);host.append(el);});
   }
+  $("memoryContextEnabled")?.addEventListener("change", event => {
+    setMemoryContextEnabled(event.target.checked);
+  });
+  // Automatyczny zapis następuje wyłącznie po wyraźnym poleceniu użytkownika.
+  window.WNRememberFromMessage = text => {
+    const match = String(text || "").match(/^\s*(?:miko[,!:. ]*)?(?:tak[,!:. ]*)?(?:zapamiętaj|zapamietaj|zapisz do pamięci|zapisz do pamieci)\s*[:,-]?\s*([\s\S]{3,3000})$/i);
+    if (!match) return false;
+    const saved = saveExplicitMemory(match[1].trim());
+    if (saved) setMemoryContextEnabled(true);
+    return saved;
+  };
+  if ($("memoryContextEnabled")) $("memoryContextEnabled").checked = memoryContextEnabled();
   $("saveMemory")?.addEventListener("click",()=>{
     const title=$("memoryTitle").value.trim(),content=$("memoryContent").value.trim();
     if(!title||!content){$("memoryList").textContent="Uzupełnij tytuł i treść notatki.";return;}
