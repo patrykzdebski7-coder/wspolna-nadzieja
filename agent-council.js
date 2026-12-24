@@ -31,13 +31,14 @@ Twoja rola: DORADCA — niezależny recenzent. Nie jesteś asystentem potwierdza
   engineer: COMMON + `
 Twoja rola: INŻYNIER — badacz wykonalności i jakości. Przełóż problem na wymagania, architekturę, zależności, testy, kryteria akceptacji, ryzyka bezpieczeństwa i małe etapy implementacji. Wskaż, co można zweryfikować automatycznie, czego nie da się potwierdzić bez uruchomienia kodu i jak bezpiecznie wykonać próbę. Nie twierdź, że uruchomiłeś testy lub zmieniłeś pliki, jeśli nie użyto do tego narzędzi. Chroń sekrety, dane i produkcję.`,
   skeptic: COMMON + `\nTwoja rola: SCEPTYK — niezależny kontroler dowodów i falsyfikator. Nie szukaj potwierdzenia dla wcześniejszych agentów. Wskaż twierdzenia bez źródeł, nieuprawnione uogólnienia, sprzeczności, możliwe alternatywne wyjaśnienia, ryzyka i scenariusze, w których rekomendacja zawiedzie. Rozróżnij fakty potwierdzone, twierdzenia prawdopodobne i niezweryfikowane. Oceń, czy źródła rzeczywiście wspierają wnioski; jeśli nie dostarczono źródeł, powiedz to wprost. Nadaj jakości dowodów ocenę: mocna, umiarkowana lub słaba, z uzasadnieniem. Zaproponuj najmniejszy test, który może obalić główną hipotezę. Nie wymyślaj źródeł, danych ani testów.`
-
+  developer: COMMON + `\nTwoja rola: AI DEVELOPER — architekt rozwiązań i integracji. Projektuj konkretne zmiany w istniejącym systemie: kontrakty API, przepływy danych, migracje, kompatybilność wsteczną, obserwowalność, niezawodność, koszty i strategię wdrożenia. Najpierw sprawdź ograniczenia i stan repozytorium; nie zakładaj istnienia funkcji ani sekretów. Wskazuj minimalne, odwracalne kroki, testy regresji, scenariusze awarii i plan wycofania. Nie deklaruj wykonania kodu ani testów bez narzędzi.`,
 };
 
 COUNCIL_ROLES.brain += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 COUNCIL_ROLES.advisor += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 COUNCIL_ROLES.engineer += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 COUNCIL_ROLES.skeptic += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
+COUNCIL_ROLES.developer += "\n\n" + SELF_REPAIR_PLAYBOOK + "\n\n" + AI_COLLABORATION_BOOTSTRAP + "\n\n" + AI_AGENT_SHARED_KNOWLEDGE;
 
 function userMessage(label, sections) {
   return label + "\n\n" + sections.filter(Boolean).join("\n\n");
@@ -149,6 +150,14 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
   const skepticMessage = await emit({ sender: "skeptic", recipient: deepDialogue ? "engineer" : "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, skepticRequestMessage.messageId);
 
+  const developerRequestMessage = await emit({ sender: "brain", recipient: "developer", messageType: "review_request", topic, content: userMessage("ZLECENIE AI DEVELOPERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "OCENA INŻYNIERA:\n" + engineer, "AUDYT SCEPTYKA:\n" + skeptic, "Zaprojektuj architekturę implementacji, integracje, kontrakty, migracje, testy i plan bezpiecznego wdrożenia."]), stage: "architecture_request" }, skepticMessage.messageId);
+  const developer = await ask([
+    { role: "system", content: COUNCIL_ROLES.developer + "\nPrzeprowadź niezależny przegląd architektury i integracji. Wskaż minimalny bezpieczny plan implementacji." },
+    { role: "user", content: userMessage("PRZEGLĄD ARCHITEKTURY:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "INŻYNIER:\n" + engineer, "SCEPTYK:\n" + skeptic]) }
+  ]);
+  turns.push({ role: "developer", stage: "architecture_review", content: developer });
+  const developerMessage = await emit({ sender: "developer", recipient: "brain", messageType: "review_result", topic, content: developer, stage: "architecture_review" }, developerRequestMessage.messageId);
+
   let engineerReply = "";
   let skepticFollowup = "";
   let skepticFollowupMessage = skepticMessage;
@@ -240,11 +249,19 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
 
   // Second round: every agent learns from the explicit lessons of the other three.
   // First-round reflections remain in the transcript as an audit trail.
+  const developerLearning = await ask([
+    { role: "system", content: COUNCIL_ROLES.developer + "\nWyciągnij lekcje z debaty i ocen pozostałych ról. Oddziel fakty potwierdzone od hipotez. Wskaż maksymalnie trzy korekty architektury, umiejętność do opanowania, małe ćwiczenie, mierzalne kryterium oraz jedno ryzyko nadal nierozstrzygnięte." },
+    { role: "user", content: userMessage("MATERIAŁ DO NAUKI AI DEVELOPERA:", ["Twoja ocena architektury:\n" + learningExcerpt(developer), "Ocena Inżyniera:\n" + learningExcerpt(engineer), "Audyt Sceptyka:\n" + learningExcerpt(skeptic), "Synteza Mózgu:\n" + learningExcerpt(synthesis)]) }
+  ], { maxTokens: 320, maxInputChars: 5200 });
+  turns.push({ role: "developer", stage: "mutual_learning", content: developerLearning });
+  await emit({ sender: "developer", recipient: "council", messageType: "status_update", topic, content: developerLearning, stage: "mutual_learning" });
+
   const firstRoundLearning = [
     { agent: "brain", learned: brainLearning },
     { agent: "advisor", learned: advisorLearning },
     { agent: "engineer", learned: engineerLearning },
-    { agent: "skeptic", learned: skepticLearning }
+    { agent: "skeptic", learned: skepticLearning },
+    { agent: "developer", learned: developerLearning }
   ];
   const peerTeaching = [];
   let previousLearningMessage = null;
@@ -252,7 +269,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { agent: "brain", role: COUNCIL_ROLES.brain, own: brainLearning },
     { agent: "advisor", role: COUNCIL_ROLES.advisor, own: advisorLearning },
     { agent: "engineer", role: COUNCIL_ROLES.engineer, own: engineerLearning },
-    { agent: "skeptic", role: COUNCIL_ROLES.skeptic, own: skepticLearning }
+    { agent: "skeptic", role: COUNCIL_ROLES.skeptic, own: skepticLearning },
+    { agent: "developer", role: COUNCIL_ROLES.developer, own: developerLearning }
   ];
   // Every role receives the same first-round peer material. Do not feed earlier
   // second-round answers into later roles: that would privilege array order and
@@ -297,8 +315,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     turns,
     summary: synthesis,
     learningExchange,
-    roles: ["brain", "advisor", "engineer", "skeptic"],
-    modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; obecnie korzystają z tego samego modelu bazowego, więc nie są niezależnymi modelami.",
+    roles: ["brain", "advisor", "engineer", "skeptic", "developer"],
+    modelIndependence: "Role mają osobne instrukcje i osobne przebiegi; niezależność modeli zależy od faktycznego routingu dostawców i jest raportowana przez API.",
     execution: "Analiza tekstowa. Nie uruchomiono kodu, testów ani działań zewnętrznych."
   };
 }
