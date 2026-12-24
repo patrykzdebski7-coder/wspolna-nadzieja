@@ -93,12 +93,41 @@ async function getTree(repository, ref, token, fetchImpl) {
   return value;
 }
 
+async function getRawFallbackIndex(repository, ref, fetchImpl) {
+  // GitHub REST API may rate-limit unauthenticated requests (HTTP 403).
+  // Keep repository intelligence useful for public repositories without requiring a token.
+  const candidates = [
+    "package.json", "server.js", "agent.js", "agent-council.js",
+    "repository-intelligence.js", "project-memory.js", "agent-scheduler.js",
+    "SELF_MAINTENANCE.md", "README_PL.txt"
+  ];
+  const files = [];
+  await Promise.all(candidates.map(async path => {
+    try {
+      const url = "https://raw.githubusercontent.com/" + repository + "/" + encodeURIComponent(ref) + "/" + path.split("/").map(encodeURIComponent).join("/");
+      const response = await fetchImpl(url, { headers: { "User-Agent": "Wspolna-Nadzieja-Repository-Intelligence" }, signal: AbortSignal.timeout(7000) });
+      if (response.ok) {
+        const source = await response.text();
+        if (source.length <= MAX_FILE_BYTES) files.push({ path, sha: "raw-ref:" + ref, size: source.length });
+      }
+    } catch { /* An unavailable optional file must not break the fallback index. */ }
+  }));
+  if (!files.length) throw new Error("GitHub API is rate-limited and raw-file fallback found no accessible project files.");
+  return { repository, ref, commit: ref, truncated: false, files };
+}
+
 export async function buildRepositoryContext({ message, repository = process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja", ref = process.env.GITHUB_REPO_REF || "main", token = process.env.GITHUB_TOKEN || "", fetchImpl = fetch, maxChars = 6200 } = {}) {
   const repo = safeRepo(repository);
   if (!repo || !/^[A-Za-z0-9_.\/-]{1,120}$/.test(String(ref))) return { context: "", provenance: null, warnings: ["Nieprawidłowa konfiguracja repozytorium lub ref."] };
   const warnings = [];
   try {
-    const index = await getTree(repo, ref, token, fetchImpl);
+    let index;
+    try {
+      index = await getTree(repo, ref, token, fetchImpl);
+    } catch (error) {
+      warnings.push(String(error.message || "GitHub API unavailable").slice(0, 180) + "; użyto awaryjnego odczytu plików publicznych.");
+      index = await getRawFallbackIndex(repo, ref, fetchImpl);
+    }
     const terms = termsFor(message);
     const ranked = index.files.map(file => ({ ...file, score: scorePath(file.path, terms) }))
       .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
