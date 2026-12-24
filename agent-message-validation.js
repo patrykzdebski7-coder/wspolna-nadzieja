@@ -7,7 +7,6 @@ const MESSAGE_TYPES = new Set([
   "improvement_proposal",
   "status_update",
   "learning_revision"
-]);  "status_update"
 ]);
 
 export function validateAgentMessage(input) {
