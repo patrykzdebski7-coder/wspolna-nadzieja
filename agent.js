@@ -607,8 +607,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const result = await runCognitiveCouncil({
         ask: async (messages, options = {}) => {
           const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
-          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
-          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK|AI DEVELOPER)/);
+          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic", "AI DEVELOPER": "developer" }[roleMatch?.[1]] || "brain");
           const selectedProvider = resolveRoleProvider(role);
           if (!selectedProvider) {
             const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
@@ -659,7 +659,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             source: "reciprocal_council_learning",
             round: Number.isInteger(item.round) ? item.round : 1,
             peerInformed: item.peerInformed === true,
-            learnedFrom: Array.isArray(item.learnedFrom) ? item.learnedFrom.filter(name => ["brain", "advisor", "engineer", "skeptic"].includes(name) && name !== item.agent) : [],
+            learnedFrom: Array.isArray(item.learnedFrom) ? item.learnedFrom.filter(name => ["brain", "advisor", "engineer", "skeptic", "developer"].includes(name) && name !== item.agent) : [],
             correlationId,
             createdAt: new Date().toISOString(),
             verification: "reflection_only_pending_source_or_test"
