@@ -38,8 +38,8 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.equal(result.turns.length, 16);
   assert.equal(result.summary, "Odpowiedź etapu 6");
   assert.equal(result.correlationId, "test-correlation");
-  assert.equal(messages.length, 16);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer", "brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer", "skeptic", "developer"]);
+  assert.equal(messages.length, 17);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
@@ -74,7 +74,7 @@ test("deep dialogue also completes the five-agent peer teaching round", async ()
   assert.equal(result.turns.length, 20);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
   assert.equal(result.learningExchange.length, 5);
-  assert.equal(messages.length, 20);
+  assert.equal(messages.length, 21);
   const peerMessages = messages.slice(-5);
   assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(peerMessages[0].replyTo, null);
