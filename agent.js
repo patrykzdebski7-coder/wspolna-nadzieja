@@ -256,6 +256,9 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         read_at TIMESTAMPTZ
       );
+      ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_message_type_check;
+      ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_message_type_check
+        CHECK (message_type IN ('analysis_request','analysis_result','review_request','review_result','improvement_proposal','status_update','learning_revision'));
       ALTER TABLE agent_messages DROP CONSTRAINT IF EXISTS agent_messages_sender_check;
       ALTER TABLE agent_messages ADD CONSTRAINT agent_messages_sender_check
         CHECK (sender IN ('brain','advisor','engineer','skeptic','system'));
