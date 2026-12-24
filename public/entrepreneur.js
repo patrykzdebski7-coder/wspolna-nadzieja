@@ -51,12 +51,16 @@
   function exportSalesPipeline(){
     const items=getSalesLeads();
     if(!items.length){setOutput("salesPipelineMetrics","Brak wpisów do eksportu.");return;}
-    const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
+    const quote=value=>{
+      const raw=String(value??"");
+      const safe=/^[\\s]*[=+@-]/.test(raw)?"'"+raw:raw;
+      return '"'+safe.replaceAll('"','""')+'"';
+    };
     const rows=[["Klient / firma","Usługa / oferta","Wartość PLN","Etap","Data dodania"],...items.map(item=>[item.name,item.offer,item.value,salesStages.find(stage=>stage.value===item.stage)?.label||item.stage,item.createdAt||""])];
     const csv="\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a");link.href=url;link.download="wspolna-nadzieja-lejek-"+new Date().toISOString().slice(0,10)+".csv";
-    document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   $("exportSalesPipeline")?.addEventListener("click",exportSalesPipeline);
   function renderSalesPipeline(){
