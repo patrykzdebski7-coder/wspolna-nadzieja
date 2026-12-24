@@ -638,6 +638,20 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             modelUsage[role].push(entry);
             modelUsage.calls.push(entry);
             return response.content;
+          }
+          const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000, temperature: 0.2 });
+          const entry = {
+            role, provider: response.provider,
+            model: response.reportedModel || response.model,
+            requestedModel: response.model,
+            modelVerification: response.modelVerification || "request_configured",
+            fallback: response.fallback,
+            usage: response.usage
+          };
+          modelUsage[role] ||= [];
+          modelUsage[role].push(entry);
+          modelUsage.calls.push(entry);
+          return response.content;
         },
         correlationId,
         onTurn: async (message) => {
