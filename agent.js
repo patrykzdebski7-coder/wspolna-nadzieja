@@ -1352,11 +1352,42 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
       const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
+        // Track the actual provider/model used by every autonomous council call.
+        // Role prompts alone do not establish model independence.
+        const modelUsage = { calls: [] };
         const result = await runCognitiveCouncil({
-          ask: (messages, options = {}) => askGroq(messages, {
-            maxTokens: options.maxTokens || 450,
-            maxInputChars: options.maxInputChars || 4000
-          }),
+          ask: async (messages, options = {}) => {
+            const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
+            const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
+            const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+            const selectedProvider = resolveRoleProvider(role);
+            if (!selectedProvider) {
+              const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
+              modelUsage[role] ||= [];
+              modelUsage[role].push(entry);
+              modelUsage.calls.push(entry);
+              return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+            }
+            if (selectedProvider.name === "groq") {
+              const entry = { role, provider: "groq", model: selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+              modelUsage[role] ||= [];
+              modelUsage[role].push(entry);
+              modelUsage.calls.push(entry);
+              // Keep the established Groq prompt budget, queue and rate-limit cooldown.
+              return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+            }
+            const response = await councilModelRouter.ask({
+              role, messages,
+              maxTokens: options.maxTokens || 450,
+              maxInputChars: options.maxInputChars || 4000,
+              temperature: 0.2
+            });
+            const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
+            return response.content;
+          },
           correlationId,
           topic,
           context: councilContext,
@@ -1391,11 +1422,18 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             }).slice(0, 5000)]
           );
         }
+        result.modelUsage = modelUsage;
+        const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
+        result.modelIndependence = usedProviders.length > 1
+          ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
+          : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
         const report = JSON.stringify({
           topic,
           status: "completed",
           summary: result.summary,
           roles: result.roles,
+          modelUsage,
+          modelIndependence: result.modelIndependence,
           correlationId,
           execution: "analysis_only",
           createdAt: new Date().toISOString()
@@ -1403,9 +1441,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
         await audit("autonomous_analysis_completed", null, {
           topic, correlationId, turns: result.turns.length,
+          modelIndependence: result.modelIndependence,
+          modelCalls: modelUsage.calls.length,
           execution: "analysis_only", externalActions: false
         });
-        return { status: "completed", topic, correlationId, roles: result.roles, turns: result.turns.length };
+        return {
+          status: "completed", topic, correlationId, roles: result.roles,
+          turns: result.turns.length, modelUsage, modelIndependence: result.modelIndependence
+        };
       } catch (error) {
         const failed = JSON.stringify({
           topic,
