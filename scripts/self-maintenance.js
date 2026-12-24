@@ -155,7 +155,9 @@ async function main() {
   const files = sourceContext();
   const repositoryContext = files.map(file => "===== " + file.path + " =====\n" + file.content).join("\n\n");
   console.log("Mózg: niezależna analiza architektury, ryzyk i materiałów do nauki (" + brainModel + ").");
-  const brainReview = await askModel([
+  let brainReview;
+  try {
+    brainReview = await askModel([
     {
       role: "system",
       content: [
@@ -168,6 +170,12 @@ async function main() {
     },
     { role: "user", content: "Przeprowadź niezależny przegląd repozytorium i materiałów nauki.\n\n" + repositoryContext }
   ], brainModel);
+    console.log("Mózg zakończył niezależny przegląd. Wnioski przekazuję Inżynierowi.");
+  } catch (error) {
+    brainReview = "NIEZALEŻNY PRZEGLĄD MÓZGU NIEDOSTĘPNY: " + String(error.message || "nieznany błąd").slice(0, 500) +
+      ". Inżynier kontynuuje na podstawie migawki repozytorium; brak recenzji Mózgu nie oznacza akceptacji zmian.";
+    console.warn("Mózg nie odpowiedział; kontynuuję audyt Inżyniera z jawnym ostrzeżeniem:", error.message);
+  }
   if (process.env.GITHUB_STEP_SUMMARY) {
     const fs = await import("node:fs");
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Niezależny przegląd Mózgu\n\n" + brainReview + "\n\n");
