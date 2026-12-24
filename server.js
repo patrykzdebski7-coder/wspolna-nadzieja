@@ -215,9 +215,11 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
     max_tokens: Math.max(200, Math.min(4000, Number(maxTokens) || 900))
   });
 
-  // Groq może chwilowo odrzucić żądanie po przekroczeniu TPM.
-  // Odczytujemy Retry-After lub czas z komunikatu i ponawiamy najwyżej raz.
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  // Osobny, ograniczony budżet ponowień dla 429 i pustej odpowiedzi.
+  // Łącznie maksymalnie trzy żądania: pierwotne + po jednym retry na każdy przypadek.
+  let rateLimitRetried = false;
+  let emptyCompletionRetried = false;
+  while (true) {
     await waitForGroqCooldown();
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -233,7 +235,8 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
       throw error;
     }
 
-    if (response.status === 429 && attempt === 0) {
+    if (response.status === 429 && !rateLimitRetried) {
+      rateLimitRetried = true;
       const message = String(data.error?.message || "");
       const waitMs = getGroqRetryDelayMs(response.headers, message);
       groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + waitMs);
@@ -256,7 +259,8 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
     }
     const answer = data.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) {
-      if (attempt === 0) {
+      if (!emptyCompletionRetried) {
+        emptyCompletionRetried = true;
         console.warn("Groq zwrócił pustą odpowiedź; ponawiam żądanie jeden raz.");
         continue;
       }
@@ -267,9 +271,6 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
     return cleanPlainText(answer);
   }
 
-  const error = new Error("Groq chwilowo ogranicza liczbę tokenów. Spróbuj ponownie za chwilę.");
-  error.status = 429;
-  throw error;
 }
 
 
