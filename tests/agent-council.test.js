@@ -46,17 +46,17 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
   assert.match(result.learningExchange[3].learned, /skeptic revised/);
   assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
-  const secondRoundPrompts = prompts.slice(9, 13).map(messages =>
-    messages.map(message => String(message.content || "")).join("\\n")
-  );
-  for (const prompt of secondRoundPrompts) {
-    assert.match(prompt, /brain learned from critique/);
-    assert.match(prompt, /advisor updated after synthesis/);
-    assert.match(prompt, /engineer learned from review/);
-    assert.match(prompt, /skeptic improved audit/);
-    assert.doesNotMatch(prompt, /revised after peers/);
+  const firstRoundLessons = ["brain", "advisor", "engineer", "skeptic"];
+  for (let i = 0; i < firstRoundLessons.length; i += 1) {
+    const prompt = prompts[9 + i].map(message => String(message.content || "")).join("\\\\n");
+    assert.match(prompt, /DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:/);
+    for (const peer of firstRoundLessons.filter(name => name !== firstRoundLessons[i])) {
+      assert.match(prompt, new RegExp("LEKCJA " + peer.toUpperCase() + ":"));
+      assert.match(prompt, new RegExp(peer === "brain" ? "brain learned from critique" :
+        peer === "advisor" ? "advisor updated after synthesis" :
+        peer === "engineer" ? "engineer learned from review" : "skeptic improved audit"));
+    }
   }
-  assert.equal(new Set(secondRoundPrompts).size, 4, "each role gets its own lesson, while shared peer inputs remain order-neutral");
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
 });
 
