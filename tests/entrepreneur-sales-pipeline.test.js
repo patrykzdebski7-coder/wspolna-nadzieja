@@ -28,6 +28,8 @@ test("sales pipeline stores only locally, validates values and separates active 
   assert.match(script, /Potwierdzone wygrane|Potwierdzone/);
   assert.match(script, /function exportSalesPipeline/);
   assert.match(script, /text\/csv;charset=utf-8/);
+  assert.match(script, /\^\\\\s\*\[=\+@-\]/);
+  assert.match(script, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),30000\)/);
 });
 
 test("service worker invalidates old installed app shell and never caches API responses", async () => {
