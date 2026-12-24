@@ -75,3 +75,34 @@ test("selects relevant lines deep inside a file instead of only its opening", as
   assert.match(result.context, /  70:/);
   assert.doesNotMatch(result.context, /const filler0 = true/);
 });
+
+
+test("falls back to public raw files when GitHub API returns 403", async () => {
+  clearRepositoryIntelligenceCache();
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    calls.push(target);
+    if (target.includes("api.github.com")) return { ok: false, status: 403, json: async () => ({ message: "rate limit" }), text: async () => "" };
+    if (target.endsWith("/server.js")) return { ok: true, status: 200, text: async () => 'app.post("/api/chat", handler);' };
+    if (target.endsWith("/agent.js")) return { ok: true, status: 200, text: async () => "export class Advisor {}" };
+    if (target.endsWith("/package.json")) return { ok: true, status: 200, text: async () => '{"scripts":{"test":"node --test"}}' };
+    return { ok: false, status: 404, text: async () => "" };
+  };
+  const result = await buildRepositoryContext({ message: "chat agent", repository: "owner/repo", ref: "main", fetchImpl });
+  assert.match(result.context, /\/api\/chat/);
+  assert.match(result.context, /Advisor/);
+  assert.equal(result.provenance.commit, "main");
+  assert.ok(result.provenance.files.length >= 2);
+  assert.match(result.warnings.join(" "), /HTTP 403/);
+  assert.ok(calls.some(url => url.includes("raw.githubusercontent.com")));
+});
+
+test("returns a warning instead of throwing when API and raw fallback are unavailable", async () => {
+  clearRepositoryIntelligenceCache();
+  const fetchImpl = async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => "" });
+  const result = await buildRepositoryContext({ message: "repository", repository: "owner/repo", ref: "main", fetchImpl });
+  assert.equal(result.context, "");
+  assert.equal(result.provenance, null);
+  assert.match(result.warnings.join(" "), /raw-file fallback found no accessible project files/);
+});

@@ -9,6 +9,20 @@ on:
     paths:
       - "server.js"
       - "agent.js"
+      - "agent-council.js"
+      - "ai-model-router.js"
+      - "self-repair.js"
+      - "agent-scheduler.js"
+      - "agent-task-*.js"
+      - "agent-concurrency.js"
+      - "integration-security.js"
+      - "knowledge-memory.js"
+      - "research-engine.js"
+      - "repository-intelligence.js"
+      - "repository-ref.js"
+      - "groq-*.js"
+      - "pg-advisory-lock.js"
+      - "platform-access.js"
       - "app.js"
       - "index.html"
       - "styles.css"
@@ -54,6 +68,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: openai/gpt-oss-120b
+          GROQ_BRAIN_MODEL: openai/gpt-oss-20b
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_REF_NAME: main
