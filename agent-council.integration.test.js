@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import { registerAgent } from "./agent.js";
 
+// Integration coverage for five council roles and upstream model metadata.
 test("council endpoint authenticates owner and persists council plus reciprocal learning messages", async t => {
   const previousToken = process.env.OWNER_ACCESS_TOKEN;
   process.env.OWNER_ACCESS_TOKEN = "test-owner-token";
