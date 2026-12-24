@@ -63,11 +63,11 @@ function git(args) {
   return result.stdout.trim();
 }
 
-async function askModel(messages) {
+async function askModel(messages, selectedModel = model) {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
-    body: JSON.stringify({ model, temperature: 0.1, max_tokens: 5000, messages }),
+    body: JSON.stringify({ model: selectedModel, temperature: 0.1, max_tokens: 5000, messages }),
     signal: AbortSignal.timeout(90000)
   });
   const raw = await response.text();
@@ -167,7 +167,7 @@ async function main() {
       ].join(" ")
     },
     { role: "user", content: "Przeprowadź niezależny przegląd repozytorium i materiałów nauki.\n\n" + repositoryContext }
-  ]);
+  ], brainModel);
   if (process.env.GITHUB_STEP_SUMMARY) {
     const fs = await import("node:fs");
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Niezależny przegląd Mózgu\n\n" + brainReview + "\n\n");
