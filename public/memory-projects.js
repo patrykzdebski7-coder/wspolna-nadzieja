@@ -71,7 +71,7 @@
   });
   // Automatyczny zapis następuje wyłącznie po wyraźnym poleceniu użytkownika.
   window.WNRememberFromMessage = text => {
-    const match = String(text || "").match(/^\s*(?:miko[,!:. ]*)?(?:tak[,!:. ]*)?(?:zapamiętaj|zapamietaj|zapisz do pamięci|zapisz do pamieci)\s*[:,-]?\s*([\s\S]{3,3000})$/i);
+    const match = String(text || "").match(/\b(?:zapamiętaj|zapamietaj|zapisz do pamięci|zapisz do pamieci)\b\s*[:, -]?\s*([\s\S]{3,3000})$/i);
     if (!match) return false;
     const saved = saveExplicitMemory(match[1].trim());
     if (saved) setMemoryContextEnabled(true);
