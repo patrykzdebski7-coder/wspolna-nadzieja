@@ -569,6 +569,125 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
+
+  // Stateless Streamable HTTP MCP endpoint for ChatGPT. Every request is authenticated
+  // with the same restricted bridge token; tool calls can only reach the integration API.
+  app.post("/mcp", requireIntegration, async (req, res) => {
+    const rpc = req.body;
+    const hasId = rpc && Object.prototype.hasOwnProperty.call(rpc, "id");
+    const id = hasId ? rpc.id : null;
+    const reply = (result) => res.status(200).type("application/json").json({ jsonrpc: "2.0", id, result });
+    const rpcError = (code, message) => res.status(200).type("application/json").json({
+      jsonrpc: "2.0", id, error: { code, message }
+    });
+
+    if (!rpc || rpc.jsonrpc !== "2.0" || typeof rpc.method !== "string") {
+      return rpcError(-32600, "Invalid JSON-RPC request.");
+    }
+    if (!hasId) return res.status(202).end();
+
+    if (rpc.method === "initialize") {
+      return reply({
+        protocolVersion: typeof rpc.params?.protocolVersion === "string" ? rpc.params.protocolVersion : "2025-03-26",
+        capabilities: { tools: {} },
+        serverInfo: { name: "wspolna-nadzieja", version: "1.0.0" }
+      });
+    }
+    if (rpc.method === "ping") return reply({});
+    if (rpc.method === "tools/list") {
+      return reply({ tools: [
+        {
+          name: "get_bridge_status",
+          description: "Sprawdza stan mostu i bezpieczne możliwości integracji.",
+          inputSchema: { type: "object", properties: {}, additionalProperties: false }
+        },
+        {
+          name: "ask_cognitive_council",
+          description: "Przekazuje temat Mózgowi i pięciu agentom Rady; zwraca ich analizę i syntezę.",
+          inputSchema: {
+            type: "object", required: ["topic"], additionalProperties: false,
+            properties: {
+              topic: { type: "string", minLength: 1, maxLength: 5000 },
+              context: { type: "string", maxLength: 12000 },
+              deepDialogue: { type: "boolean" }
+            }
+          }
+        },
+        {
+          name: "read_advisor_inbox",
+          description: "Odczytuje wiadomości oczekujące w skrzynce Doradcy.",
+          inputSchema: {
+            type: "object", additionalProperties: false,
+            properties: { limit: { type: "integer", minimum: 1, maximum: 20 } }
+          }
+        },
+        {
+          name: "acknowledge_advisor_message",
+          description: "Potwierdza odczyt konkretnej wiadomości ze skrzynki Doradcy.",
+          inputSchema: {
+            type: "object", required: ["id"], additionalProperties: false,
+            properties: { id: { type: "string", minLength: 1, maxLength: 100 } }
+          }
+        },
+        {
+          name: "send_advisor_message",
+          description: "Wysyła odpowiedź Doradcy do Mózgu; dozwolony jest wyłącznie typ review_result.",
+          inputSchema: {
+            type: "object", required: ["recipient", "type", "topic", "content"], additionalProperties: false,
+            properties: {
+              recipient: { type: "string", enum: ["brain"] },
+              type: { type: "string", enum: ["review_result"] },
+              topic: { type: "string", minLength: 1, maxLength: 300 },
+              content: { type: "string", minLength: 1, maxLength: 5000 },
+              correlationId: { type: "string", maxLength: 100 }
+            }
+          }
+        }
+      ] });
+    }
+    if (rpc.method !== "tools/call") return rpcError(-32601, "Method not found.");
+    const name = rpc.params?.name;
+    const args = rpc.params?.arguments && typeof rpc.params.arguments === "object" && !Array.isArray(rpc.params.arguments)
+      ? rpc.params.arguments : {};
+    const routes = {
+      get_bridge_status: { method: "GET", path: "/api/integration/status" },
+      ask_cognitive_council: { method: "POST", path: "/api/integration/council", body: args },
+      read_advisor_inbox: { method: "GET", path: "/api/integration/inbox?limit=" + encodeURIComponent(String(args.limit ?? 10)) },
+      acknowledge_advisor_message: { method: "POST", path: "/api/integration/inbox/" + encodeURIComponent(String(args.id ?? "")) + "/ack", body: {} },
+      send_advisor_message: { method: "POST", path: "/api/integration/messages", body: args }
+    };
+    const route = routes[name];
+    if (!route) {
+      return reply({ content: [{ type: "text", text: "Nieznane narzędzie." }], isError: true });
+    }
+
+    try {
+      const protocol = String(req.get("x-forwarded-proto") || req.protocol || "https").split(",")[0].trim();
+      const baseUrl = protocol + "://" + req.get("host");
+      const headers = { authorization: req.get("authorization") || "", accept: "application/json" };
+      if (route.body !== undefined) headers["content-type"] = "application/json";
+      const upstream = await fetch(baseUrl + route.path, {
+        method: route.method,
+        headers,
+        ...(route.body === undefined ? {} : { body: JSON.stringify(route.body) })
+      });
+      const raw = await upstream.text();
+      let payload;
+      try { payload = raw ? JSON.parse(raw) : {}; }
+      catch { payload = { error: "Nieprawidłowa odpowiedź mostu REST." }; }
+      return reply({
+        content: [{ type: "text", text: JSON.stringify(payload) }],
+        structuredContent: payload,
+        ...(upstream.ok ? {} : { isError: true })
+      });
+    } catch (error) {
+      return reply({
+        content: [{ type: "text", text: "Nie udało się wykonać operacji mostu." }],
+        isError: true
+      });
+    }
+  });
+
   app.use("/api/agent", async (_req, _res, next) => {
     try { await ensureSchema(); next(); }
     catch (error) { console.error("Agent schema:", error.message); _res.status(503).json({ error: "Nie udało się przygotować bazy Agenta." }); }
