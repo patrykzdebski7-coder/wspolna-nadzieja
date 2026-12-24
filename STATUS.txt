@@ -38,6 +38,16 @@ PRIORYTETY ROZWOJU
 4. Przenieść wartościowe elementy PR #12 na aktualny main w małych, testowanych PR-ach.
 5. Ponownie zaprojektować #23/#24/#26/#30 jako małe, aktualne zmiany zamiast scalać stare gałęzie.
 
+
+AUDYT RENDER — ODCZYT 2026-12-24 (PO ZGODZIE WŁAŚCICIELA)
+- Workspace: Patryk's workspace. Web service wspolna-nadzieja (srv-dckli9eq1p3s73a94r0g) jest not_suspended, maintenance mode off, region Frankfurt, plan Free, healthCheckPath /health, autoDeploy yes (commit), branch main.
+- Ostatni deploy dep-dcmd5sh5efls73apolrg jest LIVE dla SHA 616a82dfd12d620f267a5e621c12d29725192f56; event deploy_ended potwierdza succeeded. Start aplikacji potwierdził model openai/gpt-oss-20b, ustawiony klucz Groq, skonfigurowane PostgreSQL, gotową tabelę conversations i schemat zadań/pamięci/audytu agenta.
+- Bieżące logi poziomu error od 2026-12-24 08:00 UTC: brak wyników. Starsze błędy z 2026-12-22 obejmowały powtarzające się "Agent worker: syntax error at or near $" i puste odpowiedzi /api/debate; po najnowszym deployu nie potwierdzono ponownego wystąpienia w badanym oknie. To nie jest dowód pełnego testu funkcjonalnego.
+- Metryki usługi: próbki CPU i pamięci są niskie, ale niekompletne; http_request_count i http_latency zwróciły puste serie. Nie wyciągać z tego wniosku o braku ruchu ani o sprawności endpointów.
+- PostgreSQL wspolna-nadzieja-db (dpg-dcku8nugekts73bllt4g-a) jest available, not_suspended, plan Free, Frankfurt, PostgreSQL 18, bez IP allowlist wpisów, expiresAt 2027-01-21 02:45:51 UTC. Metryki ostatniej godziny: aktywne połączenia 0–1, CPU i pamięć na niskim poziomie.
+- Próba zapytania SQL z Render MCP została zablokowana przez pustą allowlistę IP bazy. Render wskazał trzy adresy źródłowe MCP do dodania w sekcji Networking: 216.24.60.108/32, 216.24.60.109/32, 216.24.60.110/32. Nie dodano ich, ponieważ zmiana allowlisty jest zmianą bezpieczeństwa i wymaga osobnej zgody właściciela. Bez SQL nie potwierdzono liczby tabel, rekordów, integralności ani możliwości odtworzenia danych.
+- Brak potwierdzenia aktualnej kopii zapasowej. Pilne: ustalić procedurę eksportu/backup przed 2027-01-21; nie zmieniać planu, allowlisty ani danych bez zgody.
+
 ZASADY BEZPIECZEŃSTWA
 - Każda zmiana przez osobną gałąź i PR; bez bezpośrednich zapisów do main.
 - Nie scalać PR, nie wdrażać produkcji, nie zmieniać sekretów, planów Render, danych ani uprawnień bez wyraźnej zgody właściciela.
