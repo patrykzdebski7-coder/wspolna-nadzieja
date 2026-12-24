@@ -301,7 +301,7 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
   const listBody = await listed.json();
   assert.deepEqual(
     listBody.result.tools.map(tool => tool.name),
-    ["get_bridge_status", "ask_cognitive_council", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
+    ["get_bridge_status", "ask_cognitive_council", "chat_with_agent", "send_agent_message", "read_agent_inbox", "acknowledge_agent_message", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
   );
   assert.ok(listBody.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
 
