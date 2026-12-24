@@ -247,6 +247,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { agent: "skeptic", learned: skepticLearning }
   ];
   const peerTeaching = [];
+  let previousLearningMessage = null;
   const peerRoles = [
     { agent: "brain", role: COUNCIL_ROLES.brain, own: brainLearning },
     { agent: "advisor", role: COUNCIL_ROLES.advisor, own: advisorLearning },
@@ -276,7 +277,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       }
     ], { maxTokens: 380, maxInputChars: 6200 });
     turns.push({ role: peer.agent, stage: "peer_teaching", content: revised });
-    await emit({
+    const envelope = await emit({
       sender: peer.agent,
       recipient: "council",
       messageType: "learning_revision",
@@ -284,6 +285,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       content: revised,
       stage: "peer_teaching"
     });
+    }, previousLearningMessage?.messageId || null);
+    previousLearningMessage = envelope;
     peerTeaching.push({ agent: peer.agent, learned: revised, round: 2, peerInformed: true, learnedFrom: firstRoundLearning.filter(item => item.agent !== peer.agent).map(item => item.agent) });
   }
 
