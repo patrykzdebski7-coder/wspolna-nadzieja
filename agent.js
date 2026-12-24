@@ -1369,7 +1369,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
               return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
             }
             if (selectedProvider.name === "groq") {
-              const entry = { role, provider: "groq", model: selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+              const entry = { role, provider: "groq", model: model || selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
               modelUsage[role] ||= [];
               modelUsage[role].push(entry);
               modelUsage.calls.push(entry);
