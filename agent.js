@@ -1422,11 +1422,18 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             }).slice(0, 5000)]
           );
         }
+        result.modelUsage = modelUsage;
+        const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
+        result.modelIndependence = usedProviders.length > 1
+          ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
+          : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
         const report = JSON.stringify({
           topic,
           status: "completed",
           summary: result.summary,
           roles: result.roles,
+          modelUsage,
+          modelIndependence: result.modelIndependence,
           correlationId,
           execution: "analysis_only",
           createdAt: new Date().toISOString()
@@ -1434,9 +1441,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         await client.query("UPDATE agent_memory SET content=$2 WHERE id=$1", [memoryId, report]);
         await audit("autonomous_analysis_completed", null, {
           topic, correlationId, turns: result.turns.length,
+          modelIndependence: result.modelIndependence,
+          modelCalls: modelUsage.calls.length,
           execution: "analysis_only", externalActions: false
         });
-        return { status: "completed", topic, correlationId, roles: result.roles, turns: result.turns.length };
+        return {
+          status: "completed", topic, correlationId, roles: result.roles,
+          turns: result.turns.length, modelUsage, modelIndependence: result.modelIndependence
+        };
       } catch (error) {
         const failed = JSON.stringify({
           topic,
