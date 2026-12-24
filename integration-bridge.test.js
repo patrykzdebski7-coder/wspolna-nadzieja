@@ -89,7 +89,7 @@ test("restricted bridge authenticates, limits inbox scope, acknowledges and acce
   const statusBody = await status.json();
   assert.equal(statusBody.status, "ready");
   assert.equal(statusBody.inboxPending, 2);
-  assert.deepEqual(statusBody.capabilities, ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply"]);
+  assert.deepEqual(statusBody.capabilities, ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply", "run_cognitive_council"]);
   assert.ok(statusBody.restrictions.includes("no_merge"));
   assert.ok(statusBody.restrictions.includes("no_deploy"));
 
@@ -159,7 +159,6 @@ test("restricted bridge authenticates, limits inbox scope, acknowledges and acce
   assert.equal(inserts[0].params[2], "review_result");
 });
 
-
 test("restricted bridge rejects oversized and malformed advisor messages before database writes", async t => {
   const bridge = await startBridgeServer(t, "test-bridge-token");
   const before = bridge.pool.calls.length;
@@ -207,7 +206,6 @@ test("restricted bridge rejects oversized and malformed advisor messages before 
   );
 });
 
-
 test("restricted bridge rate-limits authenticated clients and reports database outages safely", async t => {
   const bridge = await startBridgeServer(t, "test-bridge-token");
 
@@ -240,4 +238,29 @@ test("restricted bridge rejects malformed JSON before any message is written", a
 
   const after = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages")).length;
   assert.equal(after, before);
+});
+
+test("restricted bridge exposes analysis-only council with bridge authentication", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+
+  const denied = await fetch(bridge.url + "/api/integration/council", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ topic: "Jak oceniasz rozwój Wspólnej Nadziei?" })
+  });
+  assert.equal(denied.status, 401);
+
+  const invalid = await fetch(bridge.url + "/api/integration/council", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ topic: "   " })
+  });
+  assert.equal(invalid.status, 400);
+  assert.match((await invalid.json()).error, /temat/i);
+
+  const status = await fetch(bridge.url + "/api/integration/status", { headers: bridge.headers });
+  const statusBody = await status.json();
+  assert.ok(statusBody.capabilities.includes("run_cognitive_council"));
+  assert.ok(statusBody.restrictions.includes("no_owner_access"));
+  assert.ok(statusBody.restrictions.includes("no_deploy"));
 });
