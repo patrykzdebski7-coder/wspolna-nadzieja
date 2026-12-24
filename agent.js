@@ -570,6 +570,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
 
+  // MCP bridge v1: stateless Streamable HTTP, restricted to integration-only operations.
   // Stateless Streamable HTTP MCP endpoint for ChatGPT. Every request is authenticated
   // with the same restricted bridge token; tool calls can only reach the integration API.
   app.post("/mcp", requireIntegration, async (req, res) => {
