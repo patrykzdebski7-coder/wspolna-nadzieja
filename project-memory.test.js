@@ -150,5 +150,5 @@ test("brak tabeli wiedzy źródłowej nie blokuje pozostałej pamięci", async (
 test("agent schema indexes evidence-backed claim full-text retrieval", async () => {
   const agent = await readFile(new URL("./agent.js", import.meta.url), "utf8");
   assert.match(agent, /CREATE INDEX IF NOT EXISTS agent_knowledge_claims_claim_search_idx/);
-  assert.match(agent, /ON agent_knowledge_claims USING GIN \\(to_tsvector\\('simple', claim\\)\\)/);
+  assert.ok(agent.includes("ON agent_knowledge_claims USING GIN (to_tsvector('simple', claim))"));
 });
