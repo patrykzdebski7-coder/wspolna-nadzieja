@@ -59,10 +59,12 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   const result = await response.json();
   assert.equal(modelCalls, 16);
   assert.equal(modelOptions.length, 16);
-  assert.deepEqual(modelOptions.slice(6, 11), Array(5).fill({ maxTokens: 320, maxInputChars: 5200 }));
-  assert.deepEqual(modelOptions.slice(11), Array(5).fill({ maxTokens: 380, maxInputChars: 6200 }));
+  assert.deepEqual(modelOptions.slice(6, 11), Array(5).fill({ maxTokens: 320, maxInputChars: 5200, returnMetadata: true }));
+  assert.deepEqual(modelOptions.slice(11), Array(5).fill({ maxTokens: 380, maxInputChars: 6200, returnMetadata: true }));
   assert.equal(result.turns.length, 16);
   assert.equal(result.roles.length, 5);
+  assert.equal(result.modelUsage.calls.length, 16);
+  assert.ok(result.modelUsage.calls.every(item => item.modelVerification === "request_configured"));
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
   assert.equal(messages.length, 17);
