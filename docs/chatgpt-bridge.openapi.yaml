@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Wspólna Nadzieja ChatGPT Bridge
+  version: 1.0.0
+  description: Restricted analysis and messaging only; no owner actions, approvals, code execution, merges, deployments or secret access.
+servers:
+  - url: https://wspolna-nadzieja.onrender.com
+security:
+  - BridgeBearer: []
+paths:
+  /api/integration/status:
+    get:
+      operationId: getBridgeStatus
+      summary: Check bridge health and safe capabilities
+      responses:
+        "200":
+          description: Bridge status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  capabilities: { type: array, items: { type: string } }
+                  restrictions: { type: array, items: { type: string } }
+        "401": { description: Unauthorized }
+        "503": { description: Unavailable }
+  /api/integration/council:
+    post:
+      operationId: askCognitiveCouncil
+      summary: Ask the Brain and five-agent Council; returns their exchange and synthesis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [topic]
+              properties:
+                topic: { type: string, minLength: 1, maxLength: 5000 }
+                context: { type: string, maxLength: 12000 }
+                deepDialogue: { type: boolean }
+      responses:
+        "200":
+          description: Council result
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400": { description: Invalid input }
+        "401": { description: Unauthorized }
+        "429": { description: Rate limit }
+        "502": { description: Council failure }
+  /api/integration/inbox:
+    get:
+      operationId: readAdvisorInbox
+      summary: Read queued messages for the advisor
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+      responses:
+        "200": { description: Advisor messages }
+        "401": { description: Unauthorized }
+  /api/integration/inbox/{id}/ack:
+    post:
+      operationId: acknowledgeAdvisorMessage
+      summary: Acknowledge an advisor message
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Acknowledged }
+        "401": { description: Unauthorized }
+        "404": { description: Not found }
+  /api/integration/messages:
+    post:
+      operationId: sendAdvisorMessage
+      summary: Send a restricted advisor reply to the Brain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [recipient, type, topic, content]
+              properties:
+                recipient: { type: string, enum: [brain] }
+                type: { type: string, enum: [review_result] }
+                topic: { type: string, minLength: 1, maxLength: 300 }
+                content: { type: string, minLength: 1, maxLength: 5000 }
+                correlationId: { type: string, maxLength: 100 }
+      responses:
+        "201": { description: Reply queued }
+        "400": { description: Invalid or disallowed message }
+        "401": { description: Unauthorized }
+components:
+  securitySchemes:
+    BridgeBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
