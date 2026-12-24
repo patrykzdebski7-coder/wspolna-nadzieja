@@ -241,3 +241,29 @@ test("restricted bridge rejects malformed JSON before any message is written", a
   const after = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages")).length;
   assert.equal(after, before);
 });
+
+
+test("restricted bridge exposes analysis-only council with bridge authentication", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+
+  const denied = await fetch(bridge.url + "/api/integration/council", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ topic: "Jak oceniasz rozwój Wspólnej Nadziei?" })
+  });
+  assert.equal(denied.status, 401);
+
+  const invalid = await fetch(bridge.url + "/api/integration/council", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ topic: "   " })
+  });
+  assert.equal(invalid.status, 400);
+  assert.match((await invalid.json()).error, /temat/i);
+
+  const status = await fetch(bridge.url + "/api/integration/status", { headers: bridge.headers });
+  const statusBody = await status.json();
+  assert.ok(statusBody.capabilities.includes("run_cognitive_council"));
+  assert.ok(statusBody.restrictions.includes("no_owner_access"));
+  assert.ok(statusBody.restrictions.includes("no_deploy"));
+});
