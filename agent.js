@@ -1369,12 +1369,24 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
               return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
             }
             if (selectedProvider.name === "groq") {
-              const entry = { role, provider: "groq", model: model || selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+              // Preserve the established Groq queue/cooldown while recording the upstream model field.
+              const response = await askGroq(messages, {
+                maxTokens: options.maxTokens || 450,
+                maxInputChars: options.maxInputChars || 4000,
+                returnMetadata: true
+              });
+              const entry = {
+                role, provider: "groq",
+                model: response.reportedModel || response.requestedModel || model || selectedProvider.model,
+                requestedModel: response.requestedModel || model || selectedProvider.model,
+                modelVerification: response.modelVerification || "request_configured",
+                fallback: selectedProvider.fallback,
+                usage: null
+              };
               modelUsage[role] ||= [];
               modelUsage[role].push(entry);
               modelUsage.calls.push(entry);
-              // Keep the established Groq prompt budget, queue and rate-limit cooldown.
-              return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+              return response.content;
             }
             const response = await councilModelRouter.ask({
               role, messages,
@@ -1382,7 +1394,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
               maxInputChars: options.maxInputChars || 4000,
               temperature: 0.2
             });
-            const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+            const entry = {
+              role, provider: response.provider,
+              model: response.reportedModel || response.model,
+              requestedModel: response.model,
+              modelVerification: response.modelVerification || "request_configured",
+              fallback: response.fallback,
+              usage: response.usage
+            };
             modelUsage[role] ||= [];
             modelUsage[role].push(entry);
             modelUsage.calls.push(entry);
@@ -1424,9 +1443,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         }
         result.modelUsage = modelUsage;
         const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
-        result.modelIndependence = usedProviders.length > 1
-          ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
-          : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
+        const allUpstreamReported = modelUsage.calls.length > 0
+          && modelUsage.calls.every(item => item.modelVerification === "upstream_reported");
+        result.modelIndependence = usedProviders.length > 1 && allUpstreamReported
+          ? "Odpowiedzi dostawców zgłosiły różne identyfikatory provider/model: " + usedProviders.join(", ")
+          : usedProviders.length > 1
+            ? "Konfiguracja kierowała role do różnych tras, ale nie wszystkie odpowiedzi potwierdziły model upstream: " + usedProviders.join(", ")
+            : allUpstreamReported
+              ? "Odpowiedzi upstream zgłosiły jeden provider/model: " + (usedProviders[0] || "brak danych")
+              : "Dostępna jest konfiguracja żądań, ale model upstream nie został potwierdzony we wszystkich wywołaniach. Różne instrukcje ról nie dowodzą niezależności.";
         const report = JSON.stringify({
           topic,
           status: "completed",
