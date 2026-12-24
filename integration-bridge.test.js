@@ -48,6 +48,7 @@ function createPool() {
 
 async function startBridgeServer(t, token) {
   const previous = process.env.CHATGPT_BRIDGE_TOKEN;
+  const previousBaseUrl = process.env.RENDER_EXTERNAL_URL;
   if (token === undefined) delete process.env.CHATGPT_BRIDGE_TOKEN;
   else process.env.CHATGPT_BRIDGE_TOKEN = token;
 
@@ -59,12 +60,16 @@ async function startBridgeServer(t, token) {
   t.after(() => {
     if (previous === undefined) delete process.env.CHATGPT_BRIDGE_TOKEN;
     else process.env.CHATGPT_BRIDGE_TOKEN = previous;
+    if (previousBaseUrl === undefined) delete process.env.RENDER_EXTERNAL_URL;
+    else process.env.RENDER_EXTERNAL_URL = previousBaseUrl;
     return new Promise(resolve => server.close(resolve));
   });
   await new Promise(resolve => server.once("listening", resolve));
+  const url = "http://127.0.0.1:" + server.address().port;
+  process.env.RENDER_EXTERNAL_URL = url;
   return {
     pool,
-    url: "http://127.0.0.1:" + server.address().port,
+    url,
     headers: { authorization: "Bearer " + (token || ""), "content-type": "application/json" }
   };
 }
