@@ -6,6 +6,7 @@
   const title = document.querySelector("#panelTitle");
   const chatPanel = document.querySelector("#chatPanel");
   const debatePanel = document.querySelector("#debatePanel");
+  const councilPanel = document.querySelector("#councilPanel");
   const studioPanel = document.querySelector("#studioPanel");
   const topic = document.querySelector("#topic");
   const debateOutput = document.querySelector("#debateOutput");
@@ -100,13 +101,14 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isStudio = role === "studio", isBusiness = role === "business";
-    chatPanel.hidden = isDebate || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    const isDebate = role === "debate", isCouncil = role === "council", isStudio = role === "studio", isBusiness = role === "business";
+    chatPanel.hidden = isDebate || isCouncil || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    if (councilPanel) councilPanel.hidden = !isCouncil;
     if (studioPanel) studioPanel.hidden = !isStudio;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isStudio && !isBusiness) renderHistory();
+    if (title && !isDebate && !isCouncil && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isDebate && !isCouncil && !isStudio && !isBusiness) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
@@ -136,6 +138,56 @@
     });
   }
 
+
+
+  // Full cognitive council: owner-gated endpoint; the token is never persisted.
+  const councilButton = document.querySelector("#runCouncil");
+  const councilToken = document.querySelector("#councilOwnerToken");
+  const councilTopic = document.querySelector("#councilTopic");
+  const councilContext = document.querySelector("#councilContext");
+  const councilDeep = document.querySelector("#councilDeep");
+  const councilOutput = document.querySelector("#councilOutput");
+  if (councilButton && councilToken && councilTopic && councilContext && councilOutput) {
+    councilButton.addEventListener("click", async () => {
+      if (debating || sending) return;
+      const ownerKey = councilToken.value.trim();
+      const topicText = councilTopic.value.trim();
+      if (!ownerKey) { councilOutput.textContent = "Wprowadź klucz właściciela."; return; }
+      if (!topicText) { councilOutput.textContent = "Wpisz temat dla Rady."; return; }
+      debating = true; councilButton.disabled = true;
+      tabs.forEach(tab => { tab.disabled = true; });
+      councilOutput.textContent = "Rada pracuje: analiza, recenzja, audyt i wzajemna nauka…";
+      try {
+        const data = await requestJSON("/api/agent/council", {
+          method: "POST",
+          headers: { "x-owner-token": ownerKey },
+          body: JSON.stringify({ topic: topicText, context: councilContext.value.trim(), deepDialogue: councilDeep?.checked === true })
+        });
+        councilOutput.replaceChildren();
+        const summary = document.createElement("article"); summary.className = "answer";
+        const heading = document.createElement("h3"); heading.textContent = "Synteza Mózgu";
+        const paragraph = document.createElement("p"); paragraph.textContent = data.summary || "Brak syntezy.";
+        summary.append(heading, paragraph); councilOutput.append(summary);
+        for (const turn of (Array.isArray(data.turns) ? data.turns : [])) {
+          const article = document.createElement("article"); article.className = "answer";
+          const h = document.createElement("h3");
+          h.textContent = [turn.role, turn.stage].filter(Boolean).join(" · ") || "Wypowiedź Rady";
+          const p = document.createElement("p"); p.textContent = turn.content || "";
+          article.append(h, p); councilOutput.append(article);
+        }
+        const note = document.createElement("p"); note.className = "foot";
+        note.textContent = (data.modelIndependence || "Niezależność modeli nie została potwierdzona.") +
+          (data.correlationId ? " Identyfikator sesji: " + data.correlationId : "");
+        councilOutput.append(note);
+        councilToken.value = "";
+      } catch (error) {
+        councilOutput.textContent = "Rada nie została uruchomiona: " + error.message;
+      } finally {
+        debating = false; councilButton.disabled = false;
+        tabs.forEach(tab => { tab.disabled = false; });
+      }
+    });
+  }
 
   // Studio: szkicownik, eksport obrazów i animacja z klatek.
   const canvas = document.querySelector("#drawingCanvas");
