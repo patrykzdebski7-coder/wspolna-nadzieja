@@ -588,7 +588,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
     if (rpc.method === "initialize") {
       return reply({
-        protocolVersion: rpc.params?.protocolVersion === "2025-03-26" ? "2025-03-26" : "2025-03-26",
+        protocolVersion: "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: { name: "wspolna-nadzieja", version: "1.0.0" }
       });
