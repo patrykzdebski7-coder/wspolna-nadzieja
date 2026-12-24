@@ -76,10 +76,10 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.deepEqual(persistedLearning.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.ok(persistedLearning.every(item => item.round === 2 && item.peerInformed === true));
   assert.deepEqual(persistedLearning.map(item => item.learnedFrom), [
-    ["advisor", "engineer", "skeptic"],
-    ["brain", "engineer", "skeptic"],
-    ["brain", "advisor", "skeptic"],
-    ["brain", "advisor", "engineer", "skeptic"] ,
+    ["advisor", "engineer", "skeptic", "developer"],
+    ["brain", "engineer", "skeptic", "developer"],
+    ["brain", "advisor", "skeptic", "developer"],
+    ["brain", "advisor", "engineer", "developer"],
     ["brain", "advisor", "engineer", "skeptic"]
   ]);
   assert.ok(persistedLearning.every(item => item.verification === "reflection_only_pending_source_or_test"));
