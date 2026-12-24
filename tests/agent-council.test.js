@@ -25,7 +25,7 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
-  const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers"];
+  const replies = ["brain", "advisor", "engineer", "skeptic", "developer", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "developer learned architecture", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers", "developer revised after peers"];
   const prompts = [];
   let calls = 0;
   const result = await runCognitiveCouncil({
@@ -33,7 +33,7 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     ask: async messages => {
       prompts.push(messages);
       calls += 1;
-      assert.ok(calls <= 5 || (calls <= 9 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI") || String(message.content).includes("NAUKI DORADCY"))) || (calls >= 10 && messages.some(message => String(message.content).includes("DRUGA RUNDA"))));
+      assert.ok(calls <= 5 || (calls <= 11 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI"))) || (calls >= 12 && messages.some(message => String(message.content).includes("DRUGA RUNDA"))));
       return replies[calls - 1];
     },
     onTurn: async event => events.push(event)
@@ -55,14 +55,14 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
       assert.match(prompt, new RegExp("LEKCJA " + peer.toUpperCase() + ":"));
       assert.match(prompt, new RegExp(peer === "brain" ? "brain learned from critique" :
         peer === "advisor" ? "advisor updated after synthesis" :
-        peer === "engineer" ? "engineer learned from review" : "skeptic improved audit"));
+        peer === "engineer" ? "engineer learned from review" : peer === "skeptic" ? "skeptic improved audit" : "developer learned architecture"));
     }
   }
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 5);
 });
 
 
-test("all four council roles receive the explicit GPT-6 handoff and shared work agreement", async () => {
+test("all five council roles receive the explicit GPT-6 handoff and shared work agreement", async () => {
   const systemPrompts = [];
   await runCognitiveCouncil({
     topic: "Kontrola przekazania wiedzy",
