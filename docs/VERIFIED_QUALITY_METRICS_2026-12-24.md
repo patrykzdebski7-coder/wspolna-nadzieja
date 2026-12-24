@@ -17,14 +17,14 @@ Zasada: raport zawiera wyłącznie wyniki odczytane z GitHub Actions i Render; b
   - `tests/agent-council-deep-dialogue.test.js`
   - `tests/agent-council.test.js`
 
-### CI
+### CI — odczytane podsumowania pełnych logów
 
-| Workflow | Run ID | Job | Wynik |
-|---|---:|---|---|
-| Agent implementation checks | 51663865507 | syntax-and-tests (159699422485) | SUCCESS |
-| CI | 51663865515 | test (159699422239) | SUCCESS |
+| Workflow | Run ID | Job | Testy | Wynik |
+|---|---:|---|---|---|
+| Agent implementation checks | 51663865507 | syntax-and-tests (159699422485) | 238: 232 PASS, 0 FAIL, 6 SKIPPED | SUCCESS |
+| CI | 51663865515 | test (159699422239) | 238: 238 PASS, 0 FAIL, 0 SKIPPED | SUCCESS |
 
-W obu jobach zakończyły się powodzeniem instalacja zależności, kontrola składni i `npm test`. Raport nie podaje liczby testów, ponieważ odczytane podsumowanie kroków nie zawiera licznika testów.
+W obu jobach zakończyły się powodzeniem instalacja zależności, kontrola składni i `npm test`. Czas samego kroku testów: około 10.6 s i 11.7 s. W logu CI występuje komunikat `simulated audit write failure` z testu awarii zapisu audytu — jest to celowo symulowany scenariusz testowy, a cały job zakończył się SUCCESS. W logach Actions jest też ostrzeżenie o deprecacji Node.js 20 w akcjach checkout/setup-node; nie przerwało ono przebiegu.
 
 ### Zakres zmian objęty testami
 
@@ -45,8 +45,9 @@ Ostatni zwrócony punkt metryk: 2026-12-24 20:45:38 UTC.
 - Pamięć: 39,579,650 bajtów w punkcie 20:45:38 UTC (około 37.7 MiB).
 - HTTP request count: brak punktów danych w tym odczycie.
 - HTTP latency: brak punktów danych w tym odczycie.
+- Logi request dla ścieżki `/health` w odczytanym zakresie: brak wpisów.
 
-Odczyt metryk nie jest testem obciążeniowym. Brak danych HTTP nie oznacza zerowej latencji ani potwierdzenia dostępności endpointów.
+Odczyt metryk nie jest testem obciążeniowym. Brak danych HTTP/logów nie oznacza zerowej latencji ani potwierdzenia dostępności endpointów.
 
 ## 3. Ostatni deploy
 
