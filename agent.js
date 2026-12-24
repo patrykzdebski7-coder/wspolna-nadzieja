@@ -1352,11 +1352,42 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
       const repositoryKnowledge = await buildRepositoryContext({ message: topic + " " + context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 3600 });
       const councilContext = [context, repositoryKnowledge.context].filter(Boolean).join("\n\n").slice(0, 15000);
+        // Track the actual provider/model used by every autonomous council call.
+        // Role prompts alone do not establish model independence.
+        const modelUsage = { calls: [] };
         const result = await runCognitiveCouncil({
-          ask: (messages, options = {}) => askGroq(messages, {
-            maxTokens: options.maxTokens || 450,
-            maxInputChars: options.maxInputChars || 4000
-          }),
+          ask: async (messages, options = {}) => {
+            const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
+            const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
+            const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+            const selectedProvider = resolveRoleProvider(role);
+            if (!selectedProvider) {
+              const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
+              modelUsage[role] ||= [];
+              modelUsage[role].push(entry);
+              modelUsage.calls.push(entry);
+              return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+            }
+            if (selectedProvider.name === "groq") {
+              const entry = { role, provider: "groq", model: selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
+              modelUsage[role] ||= [];
+              modelUsage[role].push(entry);
+              modelUsage.calls.push(entry);
+              // Keep the established Groq prompt budget, queue and rate-limit cooldown.
+              return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+            }
+            const response = await councilModelRouter.ask({
+              role, messages,
+              maxTokens: options.maxTokens || 450,
+              maxInputChars: options.maxInputChars || 4000,
+              temperature: 0.2
+            });
+            const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+            modelUsage[role] ||= [];
+            modelUsage[role].push(entry);
+            modelUsage.calls.push(entry);
+            return response.content;
+          },
           correlationId,
           topic,
           context: councilContext,
