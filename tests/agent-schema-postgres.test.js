@@ -49,6 +49,12 @@ test("agent PostgreSQL schema applies cleanly and is idempotent", {
     );
     assert.ok(knowledgeConstraint.rowCount >= 2, "knowledge status and confidence constraints were not created");
 
+    const messageTypeConstraint = await client.query(
+      "SELECT pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='agent_schema_test' AND t.relname='agent_messages' AND c.conname='agent_messages_message_type_check'"
+    );
+    assert.equal(messageTypeConstraint.rowCount, 1, "agent message type constraint must exist");
+    assert.match(messageTypeConstraint.rows[0].definition, /learning_revision/);
+
     const replyToColumn = await client.query(
       "SELECT 1 FROM information_schema.columns WHERE table_schema='agent_schema_test' AND table_name='agent_messages' AND column_name='reply_to'"
     );
