@@ -197,7 +197,7 @@ async function askGroq(messages, options = {}) {
   return run;
 }
 
-async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInputChars = 6000 } = {}) {
+async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInputChars = 6000, returnMetadata = false } = {}) {
   messages = limitGroqMessages([
     { role: "system", content: WRITING_STYLE_PROMPT },
     ...messages
@@ -268,7 +268,18 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
       error.status = 502;
       throw error;
     }
-    return cleanPlainText(answer);
+    const content = cleanPlainText(answer);
+    if (returnMetadata) {
+      const reportedModel = typeof data.model === "string" ? data.model.trim().slice(0, 160) : "";
+      return {
+        content,
+        provider: "groq",
+        requestedModel: MODEL,
+        reportedModel: reportedModel || null,
+        modelVerification: reportedModel ? "upstream_reported" : "request_configured"
+      };
+    }
+    return content;
   }
 
 }
