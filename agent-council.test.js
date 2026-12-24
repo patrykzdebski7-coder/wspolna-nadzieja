@@ -38,14 +38,14 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.equal(result.turns.length, 16);
   assert.equal(result.summary, "Odpowiedź etapu 6");
   assert.equal(result.correlationId, "test-correlation");
-  assert.equal(messages.length, 19);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer", "brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer"]);
+  assert.equal(messages.length, 16);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer", "brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
-  assert.match(calls[3][1].content, /RECENZJA DORADCY/);
+  assert.match(calls[3][1].content, /NIEZALEŻNY AUDYT KRYTYCZNY/);
   assert.match(calls[3][0].content, /falsyfikator/i);
-  assert.match(calls[3][1].content, /OCENA INŻYNIERA/);
+  assert.doesNotMatch(calls[3][1].content, /OCENA INŻYNIERA/);
   assert.match(calls[4][0].content, /AI DEVELOPER/);
   assert.match(calls[5][1].content, /PRZEGLĄD AI DEVELOPERA/);
   for (const prompt of calls.slice(6, 11)) {
@@ -74,7 +74,7 @@ test("deep dialogue also completes the five-agent peer teaching round", async ()
   assert.equal(result.turns.length, 20);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
   assert.equal(result.learningExchange.length, 5);
-  assert.equal(messages.length, 23);
+  assert.equal(messages.length, 20);
   const peerMessages = messages.slice(-5);
   assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(peerMessages[0].replyTo, null);
