@@ -29,3 +29,10 @@ test("sales pipeline stores only locally, validates values and separates active 
   assert.match(script, /function exportSalesPipeline/);
   assert.match(script, /text\/csv;charset=utf-8/);
 });
+
+test("service worker invalidates old installed app shell and never caches API responses", async () => {
+  const worker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(worker, /wspolna-nadzieja-shell-v18/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(worker, /request\.method !== "GET"/);
+});
