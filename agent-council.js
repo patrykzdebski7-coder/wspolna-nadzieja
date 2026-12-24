@@ -150,7 +150,8 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
   const skepticMessage = await emit({ sender: "skeptic", recipient: deepDialogue ? "engineer" : "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, skepticRequestMessage.messageId);
 
-  const developerRequestMessage = await emit({ sender: "brain", recipient: "developer", messageType: "review_request", topic, content: userMessage("ZLECENIE AI DEVELOPERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "OCENA INŻYNIERA:\n" + engineer, "AUDYT SCEPTYKA:\n" + skeptic, "Zaprojektuj architekturę implementacji, integracje, kontrakty, migracje, testy i plan bezpiecznego wdrożenia."]), stage: "architecture_request" }, skepticMessage.messageId);
+  const developerRequestMessage = await emit({ sender: "brain", recipient: "developer", messageType: "review_request", topic, content: userMessage("ZLECENIE AI DEVELOPERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "OCENA INŻYNIERA:\n" + engineer, "AUDYT SCEPTYKA:\n" + skeptic,
+      "PRZEGLĄD AI DEVELOPERA:\n" + developer, "Zaprojektuj architekturę implementacji, integracje, kontrakty, migracje, testy i plan bezpiecznego wdrożenia."]), stage: "architecture_request" }, skepticMessage.messageId);
   const developer = await ask([
     { role: "system", content: COUNCIL_ROLES.developer + "\nPrzeprowadź niezależny przegląd architektury i integracji. Wskaż minimalny bezpieczny plan implementacji." },
     { role: "user", content: userMessage("PRZEGLĄD ARCHITEKTURY:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "INŻYNIER:\n" + engineer, "SCEPTYK:\n" + skeptic]) }
