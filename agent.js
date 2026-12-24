@@ -612,11 +612,19 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           const selectedProvider = resolveRoleProvider(role);
           if (!selectedProvider || selectedProvider.name === "groq") {
             // Keep the established Groq queue/cooldown and collect the upstream model field.
-            const response = await askGroq(messages, {
+            const rawResponse = await askGroq(messages, {
               maxTokens: options.maxTokens || 450,
               maxInputChars: options.maxInputChars || 4000,
               returnMetadata: true
             });
+            const response = rawResponse && typeof rawResponse === "object"
+              ? rawResponse
+              : {
+                content: String(rawResponse ?? ""),
+                provider: "groq",
+                requestedModel: model || selectedProvider?.model || null,
+                modelVerification: "request_configured"
+              };
             const entry = {
               role,
               provider: response.provider || selectedProvider?.name || "groq",
@@ -1389,13 +1397,21 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             }
             if (selectedProvider.name === "groq") {
               // Preserve the established Groq queue/cooldown while recording the upstream model field.
-              const response = await askGroq(messages, {
+              const rawResponse = await askGroq(messages, {
                 maxTokens: options.maxTokens || 450,
                 maxInputChars: options.maxInputChars || 4000,
                 returnMetadata: true
               });
+              const response = rawResponse && typeof rawResponse === "object"
+                ? rawResponse
+                : {
+                  content: String(rawResponse ?? ""),
+                  provider: "groq",
+                  requestedModel: model || selectedProvider.model,
+                  modelVerification: "request_configured"
+                };
               const entry = {
-                role, provider: "groq",
+                role, provider: response.provider || "groq",
                 model: response.reportedModel || response.requestedModel || model || selectedProvider.model,
                 requestedModel: response.requestedModel || model || selectedProvider.model,
                 modelVerification: response.modelVerification || "request_configured",
