@@ -38,17 +38,18 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     },
     onTurn: async event => events.push(event)
   });
-  assert.equal(calls, 13, "four agents reflect, then each learns from all three peers");
-  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(calls, 16, "five agents reflect and then learn from all four peers");
+  assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.match(result.learningExchange[0].learned, /brain revised/);
   assert.match(result.learningExchange[1].learned, /advisor revised/);
   assert.match(result.learningExchange[2].learned, /engineer revised/);
   assert.match(result.learningExchange[3].learned, /skeptic revised/);
-  assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 4);
-  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
-  const firstRoundLessons = ["brain", "advisor", "engineer", "skeptic"];
+  assert.match(result.learningExchange[4].learned, /developer revised/);
+  assert.equal(result.turns.filter(turn => turn.stage === "mutual_learning").length, 5);
+  assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
+  const firstRoundLessons = ["brain", "advisor", "engineer", "skeptic", "developer"];
   for (let i = 0; i < firstRoundLessons.length; i += 1) {
-    const prompt = prompts[9 + i].map(message => String(message.content || "")).join("\\\\n");
+    const prompt = prompts[11 + i].map(message => String(message.content || "")).join("\\\\n");
     assert.match(prompt, /DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:/);
     for (const peer of firstRoundLessons.filter(name => name !== firstRoundLessons[i])) {
       assert.match(prompt, new RegExp("LEKCJA " + peer.toUpperCase() + ":"));
@@ -57,7 +58,7 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
         peer === "engineer" ? "engineer learned from review" : "skeptic improved audit"));
     }
   }
-  assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
+  assert.equal(events.filter(event => event.stage === "mutual_learning").length, 5);
 });
 
 
@@ -71,9 +72,9 @@ test("all four council roles receive the explicit GPT-6 handoff and shared work 
       return "Odpowiedź testowa";
     }
   });
-  const firstFour = systemPrompts.slice(0, 4);
-  assert.equal(firstFour.length, 4);
-  for (const prompt of firstFour) {
+  const firstFive = systemPrompts.slice(0, 5);
+  assert.equal(firstFive.length, 5);
+  for (const prompt of firstFive) {
     assert.match(prompt, /AKTUALNE PRZEKAZANIE PRACY OD GPT-6/);
     assert.match(prompt, /PODZIAŁ OBOWIĄZKÓW/);
     assert.match(prompt, /ZASADA UCZENIA SIĘ OD GPT-6 I OD SIEBIE/);
@@ -94,16 +95,18 @@ test("deep dialogue is opt-in and adds two reciprocal exchanges with threaded me
     },
     onTurn: async message => messages.push(message)
   });
-  assert.equal(calls.length, 17);
-  assert.equal(result.turns.length, 17);
+  assert.equal(calls.length, 20);
+  assert.equal(result.turns.length, 20);
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_advisor"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_brain"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_skeptic"));
   assert.ok(result.turns.some(turn => turn.stage === "reply_to_engineer"));
   assert.equal(new Set(messages.map(message => message.messageId)).size, messages.length);
+  assert.equal(messages[1].stage, "feasibility_request");
   assert.equal(messages[1].replyTo, messages[0].messageId);
-  assert.equal(messages[2].replyTo, messages[1].messageId);
-  assert.equal(messages[3].replyTo, messages[2].messageId);
+  assert.equal(messages[2].replyTo, messages[0].messageId);
+  assert.equal(messages[6].replyTo, messages[2].messageId);
+  assert.equal(messages[7].replyTo, messages[6].messageId);
   assert.ok(messages.every(message => message.messageId.startsWith("deep-test:")));
 });
 
