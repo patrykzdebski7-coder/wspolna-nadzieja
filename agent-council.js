@@ -186,6 +186,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
       advisorReply ? "ODPOWIEDŹ DORADCY:\n" + advisorReply : "",
       "INŻYNIER:\n" + engineer,
       "AUDYT SCEPTYKA:\n" + skeptic,
+      "PRZEGLĄD AI DEVELOPERA:\n" + developer,
       engineerReply ? "ODPOWIEDŹ INŻYNIERA:\n" + engineerReply : "",
       skepticFollowup ? "DALSZA OCENA SCEPTYKA:\n" + skepticFollowup : "",
       "Wskaż: uzgodnione fakty, nierozstrzygnięte spory, poprawione wnioski, siłę dowodów (mocna/umiarkowana/słaba), poziom niepewności, rekomendowany plan, ryzyka, brakujące dane i następny krok. Oddziel fakty od hipotez. Nie twierdź, że cokolwiek wdrożono."
@@ -247,7 +248,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "skeptic", stage: "mutual_learning", content: skepticLearning });
   await emit({ sender: "skeptic", recipient: "brain", messageType: "status_update", topic, content: skepticLearning, stage: "mutual_learning" });
 
-  // Second round: every agent learns from the explicit lessons of the other three.
+  // Second round: every agent learns from the explicit lessons of the other four.
   // First-round reflections remain in the transcript as an audit trail.
   const developerLearning = await ask([
     { role: "system", content: COUNCIL_ROLES.developer + "\nWyciągnij lekcje z debaty i ocen pozostałych ról. Oddziel fakty potwierdzone od hipotez. Wskaż maksymalnie trzy korekty architektury, umiejętność do opanowania, małe ćwiczenie, mierzalne kryterium oraz jedno ryzyko nadal nierozstrzygnięte." },
@@ -282,7 +283,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     const revised = await ask([
       {
         role: "system",
-        content: peer.role + "\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych trzech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
+        content: peer.role + "\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych czterech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
       },
       {
         role: "user",
