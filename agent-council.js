@@ -160,7 +160,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
 
   let engineerReply = "";
   let skepticFollowup = "";
-  let skepticFollowupMessage = skepticMessage;
+  let skepticFollowupMessage = developerMessage;
   if (deepDialogue) {
     engineerReply = await ask([
       { role: "system", content: COUNCIL_ROLES.engineer + "\nOdpowiedz bezpośrednio na krytykę Sceptyka. Sprawdź każdy zarzut, popraw ocenę tam, gdzie krytyka jest trafna, a pozostałe punkty uzasadnij." },
