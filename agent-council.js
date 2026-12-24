@@ -102,8 +102,9 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { role: "skeptic", stage: "evidence_audit", content: skeptic },
     { role: "developer", stage: "architecture_review", content: developer }
   );
+  const feasibilityRequest = await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("PRZEKAZANIE DO INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "Oceń wykonalność, testy, zależności i bezpieczny plan."]), stage: "feasibility_request" }, brainMessage.messageId);
   const advisorMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" }, brainMessage.messageId);
-  const engineerMessage = await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" }, brainMessage.messageId);
+  const engineerMessage = await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" }, feasibilityRequest.messageId);
   const skepticMessage = await emit({ sender: "skeptic", recipient: "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, brainMessage.messageId);
   const developerMessage = await emit({ sender: "developer", recipient: "brain", messageType: "review_result", topic, content: developer, stage: "architecture_review" }, brainMessage.messageId);
 
@@ -164,65 +165,73 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
 
   // Wzajemne uczenie: każdy agent osobno opisuje, co zmienił w swoim rozumowaniu
   // i czego powinien się douczyć. To zapis wiedzy kontekstowej, nie trening wag.
-  const brainLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.brain + "\nJesteś na etapie refleksji po debacie. Ucz się na krytyce Doradcy i Sceptyka. Nie powtarzaj podsumowania. Wskaż maksymalnie 3 konkretne korekty własnego stanowiska. Dla każdej lekcji rozdziel: (1) wniosek potwierdzony w dostarczonym kodzie/dowodach, (2) hipotezę wymagającą źródła lub testu, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal jest niepewne i jedno precyzyjne pytanie badawcze. Nie przedstawiaj hipotez jako faktów." },
-    { role: "user", content: userMessage("MATERIAŁ DO NAUKI MÓZGU:", [
-      "Twoja pierwsza analiza:\n" + learningExcerpt(brain),
-      "Niezależna recenzja Doradcy:\n" + learningExcerpt(advisor),
-      "Ocena Inżyniera:\n" + learningExcerpt(engineer),
-      "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
-      "Końcowa synteza:\n" + learningExcerpt(synthesis)
-    ]) }
-  ], { maxTokens: 320, maxInputChars: 5200 });
-  turns.push({ role: "brain", stage: "mutual_learning", content: brainLearning });
-  await emit({ sender: "brain", recipient: "advisor", messageType: "status_update", topic, content: brainLearning, stage: "mutual_learning" });
+  // Pięć niezależnych refleksji korzysta z identycznego zestawu wyników.
+  // Promise.all skraca czas oczekiwania bez faworyzowania kolejności agentów.
+  const [brainLearning, advisorLearning, engineerLearning, skepticLearning, developerLearning] = await Promise.all([
+    ask([
+      { role: "system", content: COUNCIL_ROLES.brain + "\nJesteś na etapie refleksji po debacie. Ucz się na krytyce Doradcy i Sceptyka. Nie powtarzaj podsumowania. Wskaż maksymalnie 3 konkretne korekty własnego stanowiska. Dla każdej lekcji rozdziel: (1) wniosek potwierdzony w dostarczonym kodzie/dowodach, (2) hipotezę wymagającą źródła lub testu, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal jest niepewne i jedno precyzyjne pytanie badawcze. Nie przedstawiaj hipotez jako faktów." },
+      { role: "user", content: userMessage("MATERIAŁ DO NAUKI MÓZGU:", [
+        "Twoja pierwsza analiza:\n" + learningExcerpt(brain),
+        "Niezależna recenzja Doradcy:\n" + learningExcerpt(advisor),
+        "Ocena Inżyniera:\n" + learningExcerpt(engineer),
+        "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
+        "Końcowa synteza:\n" + learningExcerpt(synthesis)
+      ]) }
+    ], { maxTokens: 320, maxInputChars: 5200 }),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.advisor + "\nJesteś na etapie wzajemnej nauki. Nie broń automatycznie swojej poprzedniej oceny. Wskaż maksymalnie 3 rzeczy, które zaktualizowałeś po debacie. Rozdziel: (1) wnioski potwierdzone dowodami, (2) hipotezy do sprawdzenia, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal kwestionujesz i jedno precyzyjne pytanie badawcze. Zachowaj niezależność." },
+      { role: "user", content: userMessage("MATERIAŁ DO NAUKI DORADCY:", [
+        "Twoja niezależna recenzja:\n" + learningExcerpt(advisor),
+        "Pierwsza analiza Mózgu:\n" + learningExcerpt(brain),
+        "Odpowiedź końcowa Mózgu:\n" + learningExcerpt(synthesis),
+        "Ocena Inżyniera:\n" + learningExcerpt(engineer),
+        "Audyt Sceptyka:\n" + learningExcerpt(skeptic)
+      ]) }
+    ], { maxTokens: 320, maxInputChars: 5200 }),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.engineer + "\nJesteś na etapie refleksji technicznej. Oceń, czego nauczyłeś się z recenzji Doradcy, audytu Sceptyka i syntezy Mózgu. Wskaż maksymalnie 3 konkretne lekcje: potwierdzone fakty, hipotezy do sprawdzenia, umiejętność do opanowania, małe ćwiczenie i mierzalne kryterium zaliczenia. Wskaż ryzyko techniczne, które nadal pozostaje nierozstrzygnięte. Nie twierdź, że uruchomiłeś testy." },
+      { role: "user", content: userMessage("MATERIAŁ DO NAUKI INŻYNIERA:", [
+        "Twoja ocena wykonalności:\n" + learningExcerpt(engineer),
+        "Recenzja Doradcy:\n" + learningExcerpt(advisor),
+        "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
+        "Synteza Mózgu:\n" + learningExcerpt(synthesis)
+      ]) }
+    ], { maxTokens: 320, maxInputChars: 5200 }),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.skeptic + "\nJesteś na etapie refleksji audytowej. Oceń, czy Twoja krytyka była trafna i czy przeoczyłeś istotne ryzyko. Wskaż maksymalnie 3 lekcje: twierdzenia potwierdzone, hipotezy wymagające testu, własny błąd lub ograniczenie (jeśli wystąpiło), umiejętność do opanowania oraz najmniejszy test falsyfikujący. Nie wymyślaj dowodów ani wyników." },
+      { role: "user", content: userMessage("MATERIAŁ DO NAUKI SCEPTYKA:", [
+        "Twój audyt:\n" + learningExcerpt(skeptic),
+        "Analiza Mózgu:\n" + learningExcerpt(brain),
+        "Recenzja Doradcy:\n" + learningExcerpt(advisor),
+        "Ocena Inżyniera:\n" + learningExcerpt(engineer),
+        "Synteza Mózgu:\n" + learningExcerpt(synthesis)
+      ]) }
+    ], { maxTokens: 320, maxInputChars: 5200 }),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.developer + "\nWyciągnij lekcje z debaty i ocen pozostałych ról. Oddziel fakty potwierdzone od hipotez. Wskaż maksymalnie trzy korekty architektury, umiejętność do opanowania, małe ćwiczenie, mierzalne kryterium oraz jedno ryzyko nadal nierozstrzygnięte." },
+      { role: "user", content: userMessage("MATERIAŁ DO NAUKI AI DEVELOPERA:", [
+        "Twoja ocena architektury:\n" + learningExcerpt(developer),
+        "Ocena Inżyniera:\n" + learningExcerpt(engineer),
+        "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
+        "Synteza Mózgu:\n" + learningExcerpt(synthesis)
+      ]) }
+    ], { maxTokens: 320, maxInputChars: 5200 })
+  ]);
 
-  const advisorLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.advisor + "\nJesteś na etapie wzajemnej nauki. Nie broń automatycznie swojej poprzedniej oceny. Wskaż maksymalnie 3 rzeczy, które zaktualizowałeś po debacie. Rozdziel: (1) wnioski potwierdzone dowodami, (2) hipotezy do sprawdzenia, (3) konkretną umiejętność do opanowania, (4) małe ćwiczenie na repozytorium i mierzalne kryterium zaliczenia. Uwzględnij ocenę Inżyniera. Wskaż, co nadal kwestionujesz i jedno precyzyjne pytanie badawcze. Zachowaj niezależność." },
-    { role: "user", content: userMessage("MATERIAŁ DO NAUKI DORADCY:", [
-      "Twoja niezależna recenzja:\n" + learningExcerpt(advisor),
-      "Pierwsza analiza Mózgu:\n" + learningExcerpt(brain),
-      "Odpowiedź końcowa Mózgu:\n" + learningExcerpt(synthesis),
-      "Ocena Inżyniera:\n" + learningExcerpt(engineer),
-      "Audyt Sceptyka:\n" + learningExcerpt(skeptic)
-    ]) }
-  ], { maxTokens: 320, maxInputChars: 5200 });
-  turns.push({ role: "advisor", stage: "mutual_learning", content: advisorLearning });
-  await emit({ sender: "advisor", recipient: "brain", messageType: "status_update", topic, content: advisorLearning, stage: "mutual_learning" });
-
-  const engineerLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.engineer + "\nJesteś na etapie refleksji technicznej. Oceń, czego nauczyłeś się z recenzji Doradcy, audytu Sceptyka i syntezy Mózgu. Wskaż maksymalnie 3 konkretne lekcje: potwierdzone fakty, hipotezy do sprawdzenia, umiejętność do opanowania, małe ćwiczenie i mierzalne kryterium zaliczenia. Wskaż ryzyko techniczne, które nadal pozostaje nierozstrzygnięte. Nie twierdź, że uruchomiłeś testy." },
-    { role: "user", content: userMessage("MATERIAŁ DO NAUKI INŻYNIERA:", [
-      "Twoja ocena wykonalności:\n" + learningExcerpt(engineer),
-      "Recenzja Doradcy:\n" + learningExcerpt(advisor),
-      "Audyt Sceptyka:\n" + learningExcerpt(skeptic),
-      "Synteza Mózgu:\n" + learningExcerpt(synthesis)
-    ]) }
-  ], { maxTokens: 320, maxInputChars: 5200 });
-  turns.push({ role: "engineer", stage: "mutual_learning", content: engineerLearning });
-  await emit({ sender: "engineer", recipient: "brain", messageType: "status_update", topic, content: engineerLearning, stage: "mutual_learning" });
-
-  const skepticLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.skeptic + "\nJesteś na etapie refleksji audytowej. Oceń, czy Twoja krytyka była trafna i czy przeoczyłeś istotne ryzyko. Wskaż maksymalnie 3 lekcje: twierdzenia potwierdzone, hipotezy wymagające testu, własny błąd lub ograniczenie (jeśli wystąpiło), umiejętność do opanowania oraz najmniejszy test falsyfikujący. Nie wymyślaj dowodów ani wyników." },
-    { role: "user", content: userMessage("MATERIAŁ DO NAUKI SCEPTYKA:", [
-      "Twój audyt:\n" + learningExcerpt(skeptic),
-      "Analiza Mózgu:\n" + learningExcerpt(brain),
-      "Recenzja Doradcy:\n" + learningExcerpt(advisor),
-      "Ocena Inżyniera:\n" + learningExcerpt(engineer),
-      "Synteza Mózgu:\n" + learningExcerpt(synthesis)
-    ]) }
-  ], { maxTokens: 320, maxInputChars: 5200 });
-  turns.push({ role: "skeptic", stage: "mutual_learning", content: skepticLearning });
-  await emit({ sender: "skeptic", recipient: "brain", messageType: "status_update", topic, content: skepticLearning, stage: "mutual_learning" });
-
-  // Second round: every agent learns from the explicit lessons of the other four.
-  // First-round reflections remain in the transcript as an audit trail.
-  const developerLearning = await ask([
-    { role: "system", content: COUNCIL_ROLES.developer + "\nWyciągnij lekcje z debaty i ocen pozostałych ról. Oddziel fakty potwierdzone od hipotez. Wskaż maksymalnie trzy korekty architektury, umiejętność do opanowania, małe ćwiczenie, mierzalne kryterium oraz jedno ryzyko nadal nierozstrzygnięte." },
-    { role: "user", content: userMessage("MATERIAŁ DO NAUKI AI DEVELOPERA:", ["Twoja ocena architektury:\n" + learningExcerpt(developer), "Ocena Inżyniera:\n" + learningExcerpt(engineer), "Audyt Sceptyka:\n" + learningExcerpt(skeptic), "Synteza Mózgu:\n" + learningExcerpt(synthesis)]) }
-  ], { maxTokens: 320, maxInputChars: 5200 });
-  turns.push({ role: "developer", stage: "mutual_learning", content: developerLearning });
-  await emit({ sender: "developer", recipient: "council", messageType: "status_update", topic, content: developerLearning, stage: "mutual_learning" });
+  turns.push(
+    { role: "brain", stage: "mutual_learning", content: brainLearning },
+    { role: "advisor", stage: "mutual_learning", content: advisorLearning },
+    { role: "engineer", stage: "mutual_learning", content: engineerLearning },
+    { role: "skeptic", stage: "mutual_learning", content: skepticLearning },
+    { role: "developer", stage: "mutual_learning", content: developerLearning }
+  );
+  await Promise.all([
+    emit({ sender: "brain", recipient: "advisor", messageType: "status_update", topic, content: brainLearning, stage: "mutual_learning" }),
+    emit({ sender: "advisor", recipient: "brain", messageType: "status_update", topic, content: advisorLearning, stage: "mutual_learning" }),
+    emit({ sender: "engineer", recipient: "brain", messageType: "status_update", topic, content: engineerLearning, stage: "mutual_learning" }),
+    emit({ sender: "skeptic", recipient: "brain", messageType: "status_update", topic, content: skepticLearning, stage: "mutual_learning" }),
+    emit({ sender: "developer", recipient: "council", messageType: "status_update", topic, content: developerLearning, stage: "mutual_learning" })
+  ]);
 
   const firstRoundLearning = [
     { agent: "brain", learned: brainLearning },
@@ -243,7 +252,7 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   // Every role receives the same first-round peer material. Do not feed earlier
   // second-round answers into later roles: that would privilege array order and
   // make the skeptic react to revisions the brain never saw.
-  for (const peer of peerRoles) {
+  const peerRevisions = await Promise.all(peerRoles.map(async peer => {
     const peers = firstRoundLearning
       .filter(item => item.agent !== peer.agent)
       .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 850));
@@ -262,6 +271,10 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
         ])
       }
     ], { maxTokens: 380, maxInputChars: 6200 });
+    return { peer, revised };
+  }));
+  // Model calls are parallel; transcript emission remains deterministic and threaded.
+  for (const { peer, revised } of peerRevisions) {
     turns.push({ role: peer.agent, stage: "peer_teaching", content: revised });
     const envelope = await emit({
       sender: peer.agent,
