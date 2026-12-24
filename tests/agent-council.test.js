@@ -33,7 +33,7 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
     ask: async messages => {
       prompts.push(messages);
       calls += 1;
-      assert.ok(calls <= 6 || (calls <= 11 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI"))) || (calls >= 12 && messages.some(message => String(message.content).includes("DRUGA RUNDA")));
+      assert.ok(calls <= 6 || (calls <= 11 && messages.some(message => String(message.content).includes("MATERIAŁ DO NAUKI"))) || (calls >= 12 && messages.some(message => String(message.content).includes("DRUGA RUNDA"))));
       return replies[calls - 1];
     },
     onTurn: async event => events.push(event)
