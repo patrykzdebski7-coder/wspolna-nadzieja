@@ -75,16 +75,37 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   turns.push({ role: "brain", stage: "initial_analysis", content: brain });
   const brainMessage = await emit({ sender: "brain", recipient: "advisor", messageType: "analysis_result", topic, content: brain, stage: "initial_analysis" });
 
-  const advisor = await ask([
-    { role: "system", content: COUNCIL_ROLES.advisor + "\nPrzeprowadź niezależną recenzję, nie ograniczaj się do zgody." },
-    { role: "user", content: userMessage("TEMAT I KONTEKST:", [
-      shared,
-      "WSTĘPNA ANALIZA MÓZGU:\n" + brain,
-      "Wskaż mocne i słabe strony, kontrargumenty, ryzyka oraz własny werdykt."
-    ]) }
+  // Niezależne przeglądy ruszają równolegle po wstępnej analizie Mózgu.
+  // Każdy ekspert otrzymuje ten sam kontekst bazowy, aby ograniczyć efekt konformizmu.
+  const [advisor, engineer, skeptic, developer] = await Promise.all([
+    ask([
+      { role: "system", content: COUNCIL_ROLES.advisor + "\nPrzeprowadź niezależną recenzję, nie ograniczaj się do zgody." },
+      { role: "user", content: userMessage("NIEZALEŻNA RECENZJA:", [shared, "WSTĘPNA ANALIZA MÓZGU:\n" + brain, "Wskaż mocne i słabe strony, kontrargumenty, ryzyka oraz własny werdykt."]) }
+    ]),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
+      { role: "user", content: userMessage("NIEZALEŻNA OCENA TECHNICZNA:", [shared, "WSTĘPNA ANALIZA MÓZGU:\n" + brain, "Przedstaw wykonalność, zależności, testy, kryteria akceptacji i bezpieczny pierwszy etap."]) }
+    ]),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.skeptic + "\nPrzeprowadź niezależny audyt. Priorytetem jest wykrywanie błędów, a nie uprzejma zgoda." },
+      { role: "user", content: userMessage("NIEZALEŻNY AUDYT KRYTYCZNY:", [shared, "WSTĘPNA ANALIZA MÓZGU:\n" + brain, "Znajdź możliwy błąd lub wyraźnie napisz, jeśli go nie znajdujesz. Sprawdź dowody, sprzeczności, założenia, niepewność i warunki obalenia rekomendacji."]) }
+    ]),
+    ask([
+      { role: "system", content: COUNCIL_ROLES.developer + "\nPrzeprowadź niezależny przegląd architektury i integracji. Wskaż minimalny bezpieczny plan implementacji." },
+      { role: "user", content: userMessage("NIEZALEŻNY PRZEGLĄD ARCHITEKTURY:", [shared, "WSTĘPNA ANALIZA MÓZGU:\n" + brain, "Zaprojektuj architekturę implementacji, integracje, kontrakty, migracje, testy i plan bezpiecznego wdrożenia."]) }
+    ])
   ]);
-  turns.push({ role: "advisor", stage: "independent_review", content: advisor });
+
+  turns.push(
+    { role: "advisor", stage: "independent_review", content: advisor },
+    { role: "engineer", stage: "feasibility_review", content: engineer },
+    { role: "skeptic", stage: "evidence_audit", content: skeptic },
+    { role: "developer", stage: "architecture_review", content: developer }
+  );
   const advisorMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisor, stage: "independent_review" }, brainMessage.messageId);
+  const engineerMessage = await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" }, brainMessage.messageId);
+  const skepticMessage = await emit({ sender: "skeptic", recipient: "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, brainMessage.messageId);
+  const developerMessage = await emit({ sender: "developer", recipient: "brain", messageType: "review_result", topic, content: developer, stage: "architecture_review" }, brainMessage.messageId);
 
   let brainReply = "";
   let advisorReply = "";
@@ -103,60 +124,6 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     turns.push({ role: "advisor", stage: "reply_to_brain", content: advisorReply });
     advisorReplyMessage = await emit({ sender: "advisor", recipient: "brain", messageType: "review_result", topic, content: advisorReply, stage: "reply_to_brain" }, brainReplyMessage.messageId);
   }
-
-  const engineerRequestMessage = await emit({ sender: "brain", recipient: "engineer", messageType: "review_request", topic, content: userMessage("ZLECENIE INŻYNIERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, brainReply ? "ODPOWIEDŹ MÓZGU:\n" + brainReply : "", advisorReply ? "ODPOWIEDŹ DORADCY:\n" + advisorReply : ""]), stage: "feasibility_request" }, advisorReplyMessage.messageId);
-
-  const engineer = await ask([
-    { role: "system", content: COUNCIL_ROLES.engineer + "\nNiezależnie oceń wykonalność i zaprojektuj weryfikowalny plan." },
-    { role: "user", content: userMessage("TEMAT I KONTEKST:", [
-      shared,
-      "ANALIZA MÓZGU:\n" + brain,
-      "RECENZJA DORADCY:\n" + advisor,
-      brainReply ? "ODPOWIEDŹ MÓZGU:\n" + brainReply : "",
-      advisorReply ? "ODPOWIEDŹ DORADCY:\n" + advisorReply : "",
-      "Przedstaw wykonalność, zależności, testy, kryteria akceptacji i bezpieczny pierwszy etap."
-    ]) }
-  ]);
-  turns.push({ role: "engineer", stage: "feasibility_review", content: engineer });
-  const engineerMessage = await emit({ sender: "engineer", recipient: "brain", messageType: "review_result", topic, content: engineer, stage: "feasibility_review" }, engineerRequestMessage.messageId);
-
-  const skepticRequestMessage = await emit({
-    sender: "brain",
-    recipient: "skeptic",
-    messageType: "review_request",
-    topic,
-    content: userMessage("ZLECENIE AUDYTU:", [
-      shared,
-      "ANALIZA MÓZGU:\n" + brain,
-      "RECENZJA DORADCY:\n" + advisor,
-      brainReply ? "ODPOWIEDŹ MÓZGU:\n" + brainReply : "",
-      advisorReply ? "ODPOWIEDŹ DORADCY:\n" + advisorReply : "",
-      "OCENA INŻYNIERA:\n" + engineer,
-      "Przeprowadź niezależną kontrolę dowodów, spróbuj obalić główne wnioski i wskaż brakujące testy."
-    ]),
-    stage: "evidence_audit_request"
-  }, engineerMessage.messageId);
-
-  const skeptic = await ask([
-    { role: "system", content: COUNCIL_ROLES.skeptic + "\nPrzeprowadź niezależny audyt wszystkich wcześniejszych etapów. Priorytetem jest wykrywanie błędów, a nie uprzejma zgoda." },
-    { role: "user", content: userMessage("AUDYT KRYTYCZNY:", [
-      shared,
-      "ANALIZA MÓZGU:\n" + brain,
-      "RECENZJA DORADCY:\n" + advisor,
-      "OCENA INŻYNIERA:\n" + engineer,
-      "Znajdź co najmniej jeden możliwy błąd lub wyraźnie napisz, jeśli go nie znajdujesz. Sprawdź dowody, sprzeczności, założenia, niepewność i warunki obalenia rekomendacji."
-    ]) }
-  ]);
-  turns.push({ role: "skeptic", stage: "evidence_audit", content: skeptic });
-  const skepticMessage = await emit({ sender: "skeptic", recipient: deepDialogue ? "engineer" : "brain", messageType: "review_result", topic, content: skeptic, stage: "evidence_audit" }, skepticRequestMessage.messageId);
-
-  const developerRequestMessage = await emit({ sender: "brain", recipient: "developer", messageType: "review_request", topic, content: userMessage("ZLECENIE AI DEVELOPERA:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "OCENA INŻYNIERA:\n" + engineer, "AUDYT SCEPTYKA:\n" + skeptic, "Zaprojektuj architekturę implementacji, integracje, kontrakty, migracje, testy i plan bezpiecznego wdrożenia."]), stage: "architecture_request" }, skepticMessage.messageId);
-  const developer = await ask([
-    { role: "system", content: COUNCIL_ROLES.developer + "\nPrzeprowadź niezależny przegląd architektury i integracji. Wskaż minimalny bezpieczny plan implementacji." },
-    { role: "user", content: userMessage("PRZEGLĄD ARCHITEKTURY:", [shared, "ANALIZA MÓZGU:\n" + brain, "RECENZJA DORADCY:\n" + advisor, "INŻYNIER:\n" + engineer, "SCEPTYK:\n" + skeptic]) }
-  ]);
-  turns.push({ role: "developer", stage: "architecture_review", content: developer });
-  const developerMessage = await emit({ sender: "developer", recipient: "brain", messageType: "review_result", topic, content: developer, stage: "architecture_review" }, developerRequestMessage.messageId);
 
   let engineerReply = "";
   let skepticFollowup = "";
