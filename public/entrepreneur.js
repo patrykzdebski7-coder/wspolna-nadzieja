@@ -53,7 +53,7 @@
     if(!items.length){setOutput("salesPipelineMetrics","Brak wpisów do eksportu.");return;}
     const quote=value=>{
       const raw=String(value??"");
-      const safe=/^[\\s]*[=+@-]/.test(raw)?"'"+raw:raw;
+      const safe=/^\s*[=+@-]/.test(raw)?"'"+raw:raw;
       return '"'+safe.replaceAll('"','""')+'"';
     };
     const rows=[["Klient / firma","Usługa / oferta","Wartość PLN","Etap","Data dodania"],...items.map(item=>[item.name,item.offer,item.value,salesStages.find(stage=>stage.value===item.stage)?.label||item.stage,item.createdAt||""])];
