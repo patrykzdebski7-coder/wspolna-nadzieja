@@ -25,13 +25,14 @@ test("engineer handoff uses real line breaks between brain and advisor reviews",
 
 test("Brain and Advisor exchange lessons after debate and return separate learning records", async () => {
   const events = [];
+  const prompts = [];
   const replies = ["brain", "advisor", "engineer", "skeptic", "synthesis", "brain learned from critique", "advisor updated after synthesis", "engineer learned from review", "skeptic improved audit", "brain revised after peers", "advisor revised after peers", "engineer revised after peers", "skeptic revised after peers"];
   let calls = 0;
   const result = await runCognitiveCouncil({
     topic: "Uczenie wzajemne",
     ask: async messages => {
+      prompts.push(messages);
       calls += 1;
-      assert.ok(messages.some(message => String(message.content).includes("LEKCJA ")) || calls <= 9);
       return replies[calls - 1];
     },
     onTurn: async event => events.push(event)
@@ -46,6 +47,18 @@ test("Brain and Advisor exchange lessons after debate and return separate learni
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 4);
   assert.equal(events.filter(event => event.stage === "mutual_learning").length, 4);
   assert.equal(events.filter(event => event.stage === "peer_teaching").length, 4);
+
+  const firstRoundLessons = ["brain", "advisor", "engineer", "skeptic"];
+  for (let i = 0; i < firstRoundLessons.length; i += 1) {
+    const prompt = prompts[9 + i].map(message => String(message.content || "")).join("\\n");
+    assert.match(prompt, /DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:/);
+    for (const peer of firstRoundLessons.filter(name => name !== firstRoundLessons[i])) {
+      assert.match(prompt, new RegExp("LEKCJA " + peer.toUpperCase() + ":"));
+      assert.match(prompt, new RegExp(peer === "brain" ? "brain learned from critique" :
+        peer === "advisor" ? "advisor updated after synthesis" :
+        peer === "engineer" ? "engineer learned from review" : "skeptic improved audit"));
+    }
+  }
 });
 
 
