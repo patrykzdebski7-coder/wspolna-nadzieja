@@ -322,5 +322,6 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
     })
   });
   assert.equal(unknown.status, 200);
-  assert.equal(unknownBody = (await unknown.json()).result.isError, true);
+  const unknownBody = await unknown.json();
+  assert.equal(unknownBody.result.isError, true);
 });
