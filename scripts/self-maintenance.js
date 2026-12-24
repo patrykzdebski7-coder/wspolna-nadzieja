@@ -180,7 +180,6 @@ async function main() {
     const fs = await import("node:fs");
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Niezależny przegląd Mózgu\n\n" + brainReview + "\n\n");
   }
-  console.log("Mózg zakończył niezależny przegląd. Wnioski przekazuję Inżynierowi.");
   const answer = await askModel([
     {
       role: "system",
