@@ -607,8 +607,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const result = await runCognitiveCouncil({
         ask: async (messages, options = {}) => {
           const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
-          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
-          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+          const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK|AI DEVELOPER)/);
+          const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic", "AI DEVELOPER": "developer" }[roleMatch?.[1]] || "brain");
           const selectedProvider = resolveRoleProvider(role);
           if (!selectedProvider || selectedProvider.name === "groq") {
             // Keep the established Groq queue/cooldown and collect the upstream model field.
@@ -1385,8 +1385,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         const result = await runCognitiveCouncil({
           ask: async (messages, options = {}) => {
             const systemPrompt = String(messages?.find(message => message.role === "system")?.content || "");
-            const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
-            const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
+            const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK|AI DEVELOPER)/);
+            const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic", "AI DEVELOPER": "developer" }[roleMatch?.[1]] || "brain");
             const selectedProvider = resolveRoleProvider(role);
             if (!selectedProvider) {
               const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
