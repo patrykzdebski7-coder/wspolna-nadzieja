@@ -247,46 +247,43 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
     { agent: "skeptic", learned: skepticLearning }
   ];
   const peerTeaching = [];
-  let previousLearningMessage = null;
   const peerRoles = [
     { agent: "brain", role: COUNCIL_ROLES.brain, own: brainLearning },
     { agent: "advisor", role: COUNCIL_ROLES.advisor, own: advisorLearning },
     { agent: "engineer", role: COUNCIL_ROLES.engineer, own: engineerLearning },
     { agent: "skeptic", role: COUNCIL_ROLES.skeptic, own: skepticLearning }
   ];
+  // Every role receives the same first-round peer material. Do not feed earlier
+  // second-round answers into later roles: that would privilege array order and
+  // make the skeptic react to revisions the brain never saw.
   for (const peer of peerRoles) {
     const peers = firstRoundLearning
       .filter(item => item.agent !== peer.agent)
-      .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 850));
-    const priorPeerRevisions = peerTeaching.map(item =>
-      "WCZEŚNIEJSZA ODPOWIEDŹ " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 700)
-    );
+      .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\\n" + learningExcerpt(item.learned, 850));
     const revised = await ask([
       {
         role: "system",
-        content: peer.role + "\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych trzech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
+        content: peer.role + "\\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych trzech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
       },
       {
         role: "user",
         content: userMessage("DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:", [
-          "TWOJA PIERWSZA LEKCJA:\n" + learningExcerpt(peer.own, 1100),
+          "TWOJA PIERWSZA LEKCJA:\\n" + learningExcerpt(peer.own, 1100),
           ...peers,
-          ...priorPeerRevisions,
-          "SYNTEZA DEBATY:\n" + learningExcerpt(synthesis, 900),
+          "SYNTEZA DEBATY:\\n" + learningExcerpt(synthesis, 900),
           "Przekaż konkretną korektę własnego rozumowania po wysłuchaniu wszystkich pozostałych agentów."
         ])
       }
     ], { maxTokens: 380, maxInputChars: 6200 });
     turns.push({ role: peer.agent, stage: "peer_teaching", content: revised });
-    const envelope = await emit({
+    await emit({
       sender: peer.agent,
       recipient: "council",
       messageType: "learning_revision",
       topic,
       content: revised,
       stage: "peer_teaching"
-    }, previousLearningMessage?.messageId || null);
-    previousLearningMessage = envelope;
+    });
     peerTeaching.push({ agent: peer.agent, learned: revised, round: 2, peerInformed: true, learnedFrom: firstRoundLearning.filter(item => item.agent !== peer.agent).map(item => item.agent) });
   }
 
