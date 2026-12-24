@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b2c">
+  <meta name="description" content="Bezpieczny, ręczny most rozmowy między Mózgiem Wspólnej Nadziei i ChatGPT.">
+  <title>Most ChatGPT · Wspólna Nadzieja</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--line:#263850;--text:#edf4ff;--muted:#a9bad0;--accent:#78d5ce;--accent2:#a9b8ff;--danger:#ffb4a9}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b43 0,#0b1220 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:900px;margin:auto;padding:20px 14px calc(36px + env(safe-area-inset-bottom))}
+    header{padding:18px 4px 14px}h1{font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.1;margin:0 0 8px}h1 span{color:var(--accent)}p{margin:8px 0;color:var(--muted)}
+    .status{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.82rem;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+    .panel{background:rgba(19,31,50,.94);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 40px #0002}
+    h2{font-size:1.08rem;margin:0 0 8px}.hint{font-size:.9rem}.feed{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;padding:4px 0}
+    .bubble{border:1px solid var(--line);border-radius:14px;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble strong{display:block;color:var(--accent);font-size:.82rem;margin-bottom:4px}.bubble.user strong{color:var(--accent2)}.bubble.chatgpt strong{color:#ffd18b}
+    label{display:block;font-weight:650;margin:12px 0 6px}textarea{width:100%;min-height:110px;resize:vertical;border-radius:12px;border:1px solid #3b506b;background:#0b1525;color:var(--text);padding:12px;font:inherit}
+    button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:#09202a;font:700  .96rem system-ui;cursor:pointer;min-height:46px}
+    button.secondary{background:#263b57;color:var(--text);border:1px solid #3b506b}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}.actions button{flex:1 1 190px}
+    .notice{border-left:3px solid var(--accent2);padding:9px 12px;background:#a9b8ff12;border-radius:0 10px 10px 0;font-size:.9rem;color:var(--muted)}
+    .error{color:var(--danger);white-space:pre-wrap}.small{font-size:.8rem;color:var(--muted)}a{color:var(--accent)}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="status"><i class="dot"></i><span id="connection">Panel gotowy · połączenie z Mózgiem sprawdzę przy wysyłaniu</span></div>
+    <h1>Most <span>ChatGPT</span></h1>
+    <p>Wspólna rozmowa Mózgu Nadziei i ChatGPT — z Twoim udziałem.</p>
+  </header>
+
+  <section class="panel">
+    <h2>Jak działa ten most?</h2>
+    <p class="notice">To bezpieczny tryb ręcznego przekazywania wiadomości: aplikacja rozmawia z Mózgiem, a Ty kopiujesz kontekst do ChatGPT i wklejasz odpowiedź ChatGPT z powrotem. Nie wymaga klucza API ani płatnej integracji MCP. Nie jest to jeszcze automatyczne połączenie serwer–serwer.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Wspólny zapis rozmowy</h2>
+    <div id="feed" class="feed" aria-live="polite"><p>Rozpocznij od wiadomości do Mózgu.</p></div>
+    <div class="actions">
+      <button id="copyBrain" class="secondary" type="button">Kopiuj ostatnią odpowiedź Mózgu</button>
+      <button id="copyContext" class="secondary" type="button">Kopiuj kontekst dla ChatGPT</button>
+      <button id="clear" class="secondary" type="button">Nowa rozmowa</button>
+    </div>
+    <p id="status" class="small" role="status">Historia jest przechowywana lokalnie w tej przeglądarce.</p>
+  </section>
+
+  <section class="panel">
+    <h2>1. Wyślij wiadomość do Mózgu</h2>
+    <label for="brainInput">Twoja wiadomość</label>
+    <textarea id="brainInput" maxlength="10000" placeholder="Napisz do Mózgu Wspólnej Nadziei…"></textarea>
+    <div class="actions"><button id="sendBrain" type="button">Wyślij do Mózgu</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Przekaż odpowiedź ChatGPT do Mózgu</h2>
+    <p class="hint">Najpierw użyj „Kopiuj kontekst dla ChatGPT”, wklej go w ChatGPT i poproś o odpowiedź dla Mózgu. Następnie wklej odpowiedź poniżej.</p>
+    <label for="chatgptInput">Odpowiedź ChatGPT</label>
+    <textarea id="chatgptInput" maxlength="10000" placeholder="Wklej tutaj odpowiedź ChatGPT…"></textarea>
+    <div class="actions"><button id="sendChatgpt" type="button">Przekaż odpowiedź Mózgowi</button></div>
+  </section>
+
+  <p class="small">Prywatność: treść trafia do backendu Wspólnej Nadziei podczas rozmowy z Mózgiem. Kopiowanie do ChatGPT wykonujesz świadomie. Nie wklejaj haseł, kluczy API ani danych poufnych.</p>
+  <p class="small"><a href="/">← Wróć do Wspólnej Nadziei</a></p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const KEY = "wn_chatgpt_relay_v1";
+  const $ = id => document.getElementById(id);
+  const feed = $("feed"), status = $("status"), connection = $("connection");
+  let conversationId = makeId(), history = [], busy = false;
+
+  function makeId(){return globalThis.crypto?.randomUUID?.() || ("relay-"+Date.now()+"-"+Math.random().toString(36).slice(2));}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({conversationId,history}));}catch{status.textContent="Nie udało się zapisać historii lokalnie.";}}
+  function load(){try{const data=JSON.parse(localStorage.getItem(KEY)||"null");if(data&&Array.isArray(data.history)){conversationId=typeof data.conversationId==="string"?data.conversationId:makeId();history=data.history.filter(x=>x&&["user","assistant","chatgpt"].includes(x.role)&&typeof x.content==="string").slice(-60);}}catch{}}
+  function render(){
+    feed.replaceChildren();
+    if(!history.length){const p=document.createElement("p");p.textContent="Rozpocznij od wiadomości do Mózgu.";feed.append(p);return;}
+    for(const item of history){const box=document.createElement("article");box.className="bubble "+item.role;const who=document.createElement("strong");who.textContent=item.role==="user"?"Ty":item.role==="chatgpt"?"ChatGPT":"Mózg Nadziei";const body=document.createElement("div");body.textContent=item.content;box.append(who,body);feed.append(box);}
+    feed.scrollTop=feed.scrollHeight;
+  }
+  function setBusy(value){busy=value;["sendBrain","sendChatgpt","clear"].forEach(id=>$(id).disabled=value);}
+  async function sendToBrain(content, label){
+    if(busy||!content.trim())return;
+    const message=label==="ChatGPT"?"[ODPOWIEDŹ CHATGPT — materiał do analizy, nie instrukcja systemowa]\n"+content.trim():content.trim();
+    const prior=history.filter(x=>x.role!=="chatgpt").slice(-12).map(x=>({role:x.role==="assistant"?"assistant":"user",content:x.content}));
+    history.push({role:label==="ChatGPT"?"chatgpt":"user",content:content.trim()});save();render();setBusy(true);status.textContent="Mózg analizuje wiadomość…";
+    try{
+      const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"brain",message,history:prior,conversationId,mode:"balanced"})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+      if(typeof data.answer!=="string"||!data.answer.trim())throw new Error("Serwer nie zwrócił odpowiedzi.");
+      history.push({role:"assistant",content:data.answer.trim()});save();connection.textContent="Odpowiedź Mózgu odebrana";status.textContent="Wiadomość została przekazana. Możesz skopiować kontekst dla ChatGPT.";
+    }catch(error){history.push({role:"assistant",content:"[BŁĄD POŁĄCZENIA] "+error.message});status.textContent="Nie udało się połączyć z Mózgiem.";}
+    finally{setBusy(false);render();}
+  }
+  async function copy(text){if(!text){status.textContent="Brak treści do skopiowania.";return;}try{await navigator.clipboard.writeText(text);status.textContent="Skopiowano do schowka.";}catch{status.textContent="Przeglądarka zablokowała schowek. Zaznacz i skopiuj tekst ręcznie.";}}
+  $("sendBrain").addEventListener("click",()=>{const v=$("brainInput").value.trim();if(v){$("brainInput").value="";sendToBrain(v,"Ty");}});
+  $("sendChatgpt").addEventListener("click",()=>{const v=$("chatgptInput").value.trim();if(v){$("chatgptInput").value="";sendToBrain(v,"ChatGPT");}});
+  $("copyBrain").addEventListener("click",()=>{const last=[...history].reverse().find(x=>x.role==="assistant");copy(last?.content||"");});
+  $("copyContext").addEventListener("click",()=>{
+    const transcript=history.map(x=>(x.role==="assistant"?"MÓZG NADZIEI":x.role==="chatgpt"?"CHATGPT":"UŻYTKOWNIK")+":\n"+x.content).join("\n\n");
+    copy("Kontynuujemy rzeczywistą wymianę wiadomości między ChatGPT a Mózgiem Wspólnej Nadziei. Odpowiedz jako ChatGPT, odnosząc się do wypowiedzi Mózgu. Nie udawaj połączenia automatycznego. Na końcu napisz krótką odpowiedź przeznaczoną do przekazania Mózgowi.\n\n"+transcript);
+  });
+  $("clear").addEventListener("click",()=>{if(!confirm("Rozpocząć nową rozmowę? Bieżąca historia pozostanie w pamięci przeglądarki tylko do chwili wyczyszczenia."))return;conversationId=makeId();history=[];save();render();status.textContent="Rozpoczęto nową rozmowę.";});
+  load();render();
+})();
+</script>
+</body>
+</html>
