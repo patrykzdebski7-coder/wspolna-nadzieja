@@ -90,6 +90,7 @@ export function createModelRouter({ env = process.env, fetchImpl = globalThis.fe
         throw error;
       }
       const data = await response.json();
+      const reportedModel = clean(data?.model, 160) || null;
       const text = data?.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim()) {
         const error = new Error("Dostawca " + selected.name + " zwrócił pustą lub nieprawidłową odpowiedź.");
@@ -100,6 +101,8 @@ export function createModelRouter({ env = process.env, fetchImpl = globalThis.fe
         content: text,
         provider: selected.name,
         model: selected.model,
+        reportedModel,
+        modelVerification: reportedModel ? "upstream_reported" : "request_configured",
         fallback: selected.fallback,
         usage: data.usage && typeof data.usage === "object" ? {
           promptTokens: Number.isFinite(data.usage.prompt_tokens) ? data.usage.prompt_tokens : null,
