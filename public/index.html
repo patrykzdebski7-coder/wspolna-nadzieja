@@ -243,6 +243,30 @@
         <textarea id="clientDraft" rows="5" placeholder="Tutaj pojawi się szkic wiadomości…"></textarea>
         <button type="button" id="copyClientDraft">Kopiuj szkic</button>
       </div>
+      <div class="business-card" id="salesPipeline">
+        <h3>Lejek sprzedaży — kontrola przychodów</h3>
+        <p class="muted">Zapis lokalny na tym urządzeniu. Nie dodawaj danych wrażliwych ani prywatnych danych kontaktowych. Wartości są planami lub kwotami podanymi przez Ciebie, nie potwierdzonymi wpływami.</p>
+        <form id="salesLeadForm">
+          <div class="business-fields">
+            <label for="salesLeadName">Klient / firma <input id="salesLeadName" maxlength="100" required placeholder="Nazwa firmy lub klienta"></label>
+            <label for="salesLeadOffer">Usługa / oferta <input id="salesLeadOffer" maxlength="160" required placeholder="Np. tekst na stronę"></label>
+            <label for="salesLeadValue">Wartość szacowana (zł) <input id="salesLeadValue" type="number" min="0" max="10000000" step="1" required placeholder="0"></label>
+            <label for="salesLeadStage">Etap
+              <select id="salesLeadStage">
+                <option value="lead">Nowy kontakt</option>
+                <option value="contacted">Kontakt nawiązany</option>
+                <option value="offer">Oferta wysłana</option>
+                <option value="won">Wygrana — płatność potwierdzona</option>
+                <option value="lost">Utracony</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">Dodaj do lejka</button>
+        </form>
+        <p id="salesPipelineMetrics" class="muted" aria-live="polite">Brak zapisanych szans sprzedaży.</p>
+        <button type="button" id="exportSalesPipeline">Eksportuj lejek do CSV</button>
+        <div id="salesLeadList" aria-live="polite"></div>
+      </div>
       <div class="business-card">
         <h3>Analiza meczów piłkarskich</h3>
         <p class="muted">To analiza ryzyka, nie sposób na pewny zarobek. Nie obstawiamy automatycznie i nie gonimy strat.</p>
