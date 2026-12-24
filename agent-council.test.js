@@ -36,28 +36,29 @@ test("runs analysis, critique, feasibility review, evidence audit and synthesis"
   assert.equal(calls.length, 16);
   assert.deepEqual(result.roles, ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(result.turns.length, 16);
-  assert.equal(result.summary, "Odpowiedź etapu 5");
+  assert.equal(result.summary, "Odpowiedź etapu 6");
   assert.equal(result.correlationId, "test-correlation");
-  assert.equal(messages.length, 23);
-  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain", "skeptic", "brain", "brain", "advisor", "engineer", "skeptic", "brain", "advisor", "engineer", "skeptic"]);
+  assert.equal(messages.length, 19);
+  assert.deepEqual(messages.map(message => message.sender), ["brain", "advisor", "brain", "engineer", "brain", "skeptic", "brain", "developer", "brain", "brain", "advisor", "engineer", "skeptic", "developer", "brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.ok(messages.every(message => message.correlationId === "test-correlation"));
   assert.match(calls[1][0].content, /niezależny recenzent/i);
   assert.match(calls[2][0].content, /wykonalności/i);
   assert.match(calls[3][1].content, /RECENZJA DORADCY/);
   assert.match(calls[3][0].content, /falsyfikator/i);
   assert.match(calls[3][1].content, /OCENA INŻYNIERA/);
-  assert.match(calls[4][1].content, /AUDYT SCEPTYKA/);
-  assert.match(calls[5][0].content, /mierzalne kryterium zaliczenia/);
-  assert.match(calls[5][1].content, /Ocena Inżyniera/);
-  assert.match(calls[6][0].content, /mierzalne kryterium zaliczenia/);
-  assert.match(calls[6][1].content, /Ocena Inżyniera/);
+  assert.match(calls[4][0].content, /AI DEVELOPER/);
+  assert.match(calls[5][1].content, /PRZEGLĄD AI DEVELOPERA/);
+  for (const prompt of calls.slice(6, 11)) {
+    assert.match(prompt[0].content, /mierzalne kryterium|lekcje|refleksji/i);
+  }
+  assert.match(calls[10][0].content, /AI DEVELOPER/);
   assert.match(result.execution, /Nie uruchomiono kodu/);
   assert.deepEqual(result.learningExchange.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
   for (const prompt of calls.slice(11, 16)) assert.match(prompt[1].content, /LEKCJA (BRAIN|ADVISOR|ENGINEER|SKEPTIC|DEVELOPER)/);
 });
 
-test("deep dialogue also completes the four-agent peer teaching round", async () => {
+test("deep dialogue also completes the five-agent peer teaching round", async () => {
   const calls = [];
   const messages = [];
   const result = await runCognitiveCouncil({
@@ -73,7 +74,7 @@ test("deep dialogue also completes the four-agent peer teaching round", async ()
   assert.equal(result.turns.length, 20);
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
   assert.equal(result.learningExchange.length, 5);
-  assert.equal(messages.length, 19);
+  assert.equal(messages.length, 23);
   const peerMessages = messages.slice(-5);
   assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(peerMessages[0].replyTo, null);
