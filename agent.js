@@ -588,7 +588,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
     if (rpc.method === "initialize") {
       return reply({
-        protocolVersion: typeof rpc.params?.protocolVersion === "string" ? rpc.params.protocolVersion : "2025-03-26",
+        protocolVersion: rpc.params?.protocolVersion === "2025-03-26" ? "2025-03-26" : "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: { name: "wspolna-nadzieja", version: "1.0.0" }
       });
@@ -663,7 +663,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
     try {
       const protocol = String(req.get("x-forwarded-proto") || req.protocol || "https").split(",")[0].trim();
-      const baseUrl = protocol + "://" + req.get("host");
+      const baseUrl = String(process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === "test" ? protocol + "://" + req.get("host") : "https://wspolna-nadzieja.onrender.com")).replace(/\\/+$/, "");
       const headers = { authorization: req.get("authorization") || "", accept: "application/json" };
       if (route.body !== undefined) headers["content-type"] = "application/json";
       const upstream = await fetch(baseUrl + route.path, {
