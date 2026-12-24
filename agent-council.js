@@ -259,18 +259,18 @@ export async function runCognitiveCouncil({ ask, topic, context = "", memory = [
   for (const peer of peerRoles) {
     const peers = firstRoundLearning
       .filter(item => item.agent !== peer.agent)
-      .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\\n" + learningExcerpt(item.learned, 850));
+      .map(item => "LEKCJA " + item.agent.toUpperCase() + ":\n" + learningExcerpt(item.learned, 850));
     const revised = await ask([
       {
         role: "system",
-        content: peer.role + "\\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych trzech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
+        content: peer.role + "\nJesteś w drugiej rundzie wzajemnego nauczania. Przeczytaj własną lekcję i lekcje pozostałych trzech agentów. Nie streszczaj ich bezrefleksyjnie: wskaż, czego konkretnie nauczyłeś się od każdego, co korygujesz, z czym się nie zgadzasz i dlaczego. Zwróć końcową, krótką lekcję dla przyszłych sesji. Oddziel fakty potwierdzone od hipotez. Dodaj jedno małe ćwiczenie i mierzalne kryterium zaliczenia. Nie zatwierdzaj samodzielnie twierdzeń jako verified."
       },
       {
         role: "user",
         content: userMessage("DRUGA RUNDA — UCZENIE SIĘ OD CAŁEJ RADY:", [
-          "TWOJA PIERWSZA LEKCJA:\\n" + learningExcerpt(peer.own, 1100),
+          "TWOJA PIERWSZA LEKCJA:\n" + learningExcerpt(peer.own, 1100),
           ...peers,
-          "SYNTEZA DEBATY:\\n" + learningExcerpt(synthesis, 900),
+          "SYNTEZA DEBATY:\n" + learningExcerpt(synthesis, 900),
           "Przekaż konkretną korektę własnego rozumowania po wysłuchaniu wszystkich pozostałych agentów."
         ])
       }
