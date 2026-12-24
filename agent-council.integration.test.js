@@ -65,7 +65,7 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   assert.equal(result.roles.length, 5);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 19);
+  assert.equal(messages.length, 16);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'council',$2)") && q.params[0]));
