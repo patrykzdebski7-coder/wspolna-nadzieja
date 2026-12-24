@@ -129,6 +129,8 @@
     const text = message.value.trim(); if (!text) return;
     const currentRole = role, chat = getChat(currentRole);
     const userItem = { role: "user", content: text };
+    // Jawne polecenie „zapamiętaj” zapisuje notatkę lokalnie przed wysłaniem wiadomości.
+    window.WNRememberFromMessage?.(text);
     chat.history.push(userItem); saveChats(); renderHistory(); message.value = "";
     setBusy(true);
     const loading = document.createElement("p"); loading.className = "foot";
