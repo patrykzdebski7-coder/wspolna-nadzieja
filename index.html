@@ -20,6 +20,7 @@
       <button type="button" data-tab="brain" class="active">Mózg</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
+      <button type="button" data-tab="council">Rada AI</button>
       <button type="button" data-tab="studio">Studio</button>
       <button type="button" data-tab="business">Zarobek AI</button>
     </nav>
@@ -34,6 +35,17 @@
       <textarea id="topic" rows="3" placeholder="Wpisz temat do wspólnej debaty…" aria-label="Temat debaty"></textarea>
       <button type="button" id="startDebate">Rozpocznij debatę</button>
       <div id="debateOutput" aria-live="polite"></div>
+    </section>
+    <section id="councilPanel" hidden>
+      <h2>Rada Wspólnej Nadziei</h2>
+      <p class="muted">Pełna analiza Mózgu, Doradcy, Inżyniera i Sceptyka, z krytyką oraz wzajemnym uczeniem. Dostęp wymaga klucza właściciela.</p>
+      <label for="councilOwnerToken">Klucz właściciela (nie jest zapisywany) <input id="councilOwnerToken" type="password" autocomplete="off" spellcheck="false" placeholder="Wprowadź OWNER_ACCESS_TOKEN"></label>
+      <label for="councilTopic">Temat Rady <textarea id="councilTopic" rows="3" maxlength="5000" placeholder="Nad czym Rada ma pracować?"></textarea></label>
+      <label for="councilContext">Kontekst i ograniczenia <textarea id="councilContext" rows="4" maxlength="12000" placeholder="Wklej istotne informacje, cele i ograniczenia…"></textarea></label>
+      <label><input id="councilDeep" type="checkbox" checked> Włącz rozszerzoną debatę i dwie rundy wzajemnej nauki</label>
+      <button type="button" id="runCouncil">Uruchom pełną Radę</button>
+      <div id="councilOutput" aria-live="polite"></div>
+      <p class="foot">Klucz jest wysyłany wyłącznie w nagłówku żądania do własnego serwera. Nie wpisuj go w temat ani kontekst. Wyczyść pole po zakończeniu sesji.</p>
     </section>
     <section id="studioPanel" hidden>
       <h2>Studio kreatywne</h2>
