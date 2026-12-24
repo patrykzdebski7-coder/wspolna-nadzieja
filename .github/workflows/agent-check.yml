@@ -18,4 +18,5 @@ jobs:
       - run: node --check server.js
       - run: node --check agent.js
       - run: node --check public/agent-ui.js
+      - run: node --check scripts/self-maintenance.js
       - run: npm test
