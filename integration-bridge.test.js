@@ -48,6 +48,7 @@ function createPool() {
 
 async function startBridgeServer(t, token) {
   const previous = process.env.CHATGPT_BRIDGE_TOKEN;
+  const previousBaseUrl = process.env.RENDER_EXTERNAL_URL;
   if (token === undefined) delete process.env.CHATGPT_BRIDGE_TOKEN;
   else process.env.CHATGPT_BRIDGE_TOKEN = token;
 
@@ -59,12 +60,16 @@ async function startBridgeServer(t, token) {
   t.after(() => {
     if (previous === undefined) delete process.env.CHATGPT_BRIDGE_TOKEN;
     else process.env.CHATGPT_BRIDGE_TOKEN = previous;
+    if (previousBaseUrl === undefined) delete process.env.RENDER_EXTERNAL_URL;
+    else process.env.RENDER_EXTERNAL_URL = previousBaseUrl;
     return new Promise(resolve => server.close(resolve));
   });
   await new Promise(resolve => server.once("listening", resolve));
+  const url = "http://127.0.0.1:" + server.address().port;
+  process.env.RENDER_EXTERNAL_URL = url;
   return {
     pool,
-    url: "http://127.0.0.1:" + server.address().port,
+    url,
     headers: { authorization: "Bearer " + (token || ""), "content-type": "application/json" }
   };
 }
@@ -263,4 +268,65 @@ test("restricted bridge exposes analysis-only council with bridge authentication
   assert.ok(statusBody.capabilities.includes("run_cognitive_council"));
   assert.ok(statusBody.restrictions.includes("no_owner_access"));
   assert.ok(statusBody.restrictions.includes("no_deploy"));
+});
+
+
+test("MCP endpoint authenticates, initializes and advertises only restricted bridge tools", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+
+  const denied = await fetch(bridge.url + "/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } })
+  });
+  assert.equal(denied.status, 401);
+
+  const initialized = await fetch(bridge.url + "/mcp", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } })
+  });
+  assert.equal(initialized.status, 200);
+  const initBody = await initialized.json();
+  assert.equal(initBody.result.protocolVersion, "2025-03-26");
+  assert.deepEqual(initBody.result.capabilities, { tools: {} });
+  assert.equal(initBody.result.serverInfo.name, "wspolna-nadzieja");
+
+  const listed = await fetch(bridge.url + "/mcp", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" })
+  });
+  assert.equal(listed.status, 200);
+  const listBody = await listed.json();
+  assert.deepEqual(
+    listBody.result.tools.map(tool => tool.name),
+    ["get_bridge_status", "ask_cognitive_council", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
+  );
+  assert.ok(listBody.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
+
+  const status = await fetch(bridge.url + "/mcp", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 3, method: "tools/call",
+      params: { name: "get_bridge_status", arguments: {} }
+    })
+  });
+  assert.equal(status.status, 200);
+  const statusBody = await status.json();
+  assert.equal(statusBody.result.structuredContent.status, "ready");
+  assert.ok(statusBody.result.structuredContent.restrictions.includes("no_deploy"));
+
+  const unknown = await fetch(bridge.url + "/mcp", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 4, method: "tools/call",
+      params: { name: "run_shell", arguments: {} }
+    })
+  });
+  assert.equal(unknown.status, 200);
+  const unknownBody = await unknown.json();
+  assert.equal(unknownBody.result.isError, true);
 });
