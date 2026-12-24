@@ -12,6 +12,7 @@ test("business workspace exposes a local sales pipeline with measurable stages",
   assert.match(html, /id="salesLeadOffer"/);
   assert.match(html, /id="salesLeadValue"/);
   assert.match(html, /id="salesLeadStage"/);
+  assert.match(html, /id="exportSalesPipeline"/);
   for (const stage of ["lead", "contacted", "offer", "won", "lost"]) {
     assert.match(html, new RegExp('value="' + stage + '"'));
   }
@@ -25,4 +26,6 @@ test("sales pipeline stores only locally, validates values and separates active 
   assert.match(script, /\["lead","contacted","offer"\]/);
   assert.match(script, /item\.stage==="won"/);
   assert.match(script, /Potwierdzone wygrane|Potwierdzone/);
+  assert.match(script, /function exportSalesPipeline/);
+  assert.match(script, /text\/csv;charset=utf-8/);
 });
