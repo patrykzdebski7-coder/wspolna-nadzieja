@@ -79,4 +79,9 @@ test("Groq empty completion is retried once, then fails clearly if still empty",
   const emptyBody = await stillEmpty.json();
   assert.equal(stillEmpty.status, 502, JSON.stringify(emptyBody));
   assert.equal(emptyBody.error, "Model AI zwrócił pustą odpowiedź.");
+
+  const mixedRetry = await request("RETRY_429_EMPTY_THEN_OK_MARKER");
+  const mixedRetryBody = await mixedRetry.json();
+  assert.equal(mixedRetry.status, 200, JSON.stringify(mixedRetryBody));
+  assert.equal(mixedRetryBody.answer, "Odpowiedź po dwóch różnych ponowieniach.");
 });
