@@ -74,7 +74,7 @@ test("deep dialogue also completes the four-agent peer teaching round", async ()
   assert.equal(result.turns.filter(turn => turn.stage === "peer_teaching").length, 5);
   assert.equal(result.learningExchange.length, 5);
   assert.equal(messages.length, 19);
-  const peerMessages = messages.slice(-4);
+  const peerMessages = messages.slice(-5);
   assert.deepEqual(peerMessages.map(message => message.sender), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.equal(peerMessages[0].replyTo, null);
   for (let index = 1; index < peerMessages.length; index++) {
