@@ -33,6 +33,12 @@ test("rejects missing fields and invalid correlation identifiers", () => {
   assert.equal(validateAgentMessage({ ...valid, correlationId: "x".repeat(101) }).ok, false);
 });
 
+test("accepts peer-learning revision messages", () => {
+  const result = validateAgentMessage({ ...valid, type: "learning_revision" });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.type, "learning_revision");
+});
+
 test("accepts the skeptic as a sender and recipient", () => {
   const fromSkeptic = validateAgentMessage({ ...valid, sender: "skeptic", recipient: "brain" });
   const toSkeptic = validateAgentMessage({ ...valid, sender: "brain", recipient: "skeptic" });
