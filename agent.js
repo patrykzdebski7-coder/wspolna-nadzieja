@@ -500,7 +500,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         status: "ready",
         integration: "restricted-rest-bridge",
         inboxPending: result.rows[0]?.pending ?? 0,
-        capabilities: ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply"],
+        capabilities: ["read_advisor_inbox", "ack_advisor_message", "send_advisor_reply", "run_cognitive_council"],
         restrictions: ["no_owner_access", "no_task_approval", "no_code_execution", "no_merge", "no_deploy", "no_secret_access"]
       });
     } catch (error) {
@@ -575,7 +575,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   const councilWindow = { started: 0, count: 0 };
-  app.post("/api/agent/council", requireOwner, async (req, res) => {
+  const runCouncilHandler = async (req, res) => {
     const now = Date.now();
     if (now - councilWindow.started >= 60_000) {
       councilWindow.started = now;
@@ -717,7 +717,11 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await audit("cognitive_council_failed", null, { correlationId, message: String(error.message || "Błąd").slice(0, 300) }).catch(() => {});
       res.status(error.status || 502).json({ error: "Nie udało się przeprowadzić wieloetapowej analizy agentów.", correlationId });
     }
-  });
+  };
+  app.post("/api/agent/council", requireOwner, runCouncilHandler);
+  // The integration middleware above authenticates this route with CHATGPT_BRIDGE_TOKEN.
+  // It exposes analysis only: no owner actions, task approvals, code execution, merge, or deploy.
+  app.post("/api/integration/council", runCouncilHandler);
 
   app.get("/api/agent/council/runs", requireOwner, async (req, res) => {
     const rawLimit = Number(req.query.limit ?? 20);
