@@ -233,6 +233,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       );
       CREATE INDEX IF NOT EXISTS agent_knowledge_claims_status_updated_idx
         ON agent_knowledge_claims(status, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS agent_knowledge_claims_claim_search_idx
+        ON agent_knowledge_claims USING GIN (to_tsvector('simple', claim));
       CREATE TABLE IF NOT EXISTS agent_knowledge_events (
         id BIGSERIAL PRIMARY KEY,
         claim_id BIGINT NOT NULL REFERENCES agent_knowledge_claims(id) ON DELETE CASCADE,
