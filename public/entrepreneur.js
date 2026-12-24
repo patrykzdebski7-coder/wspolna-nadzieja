@@ -33,6 +33,51 @@
 
   const businessReportKey="wn_business_reports_v1";
   let currentBusinessReport="";
+  const salesPipelineKey="wn_sales_pipeline_v1";
+  const salesStages=[
+    {value:"lead",label:"Nowy kontakt"},
+    {value:"contacted",label:"Kontakt nawiązany"},
+    {value:"offer",label:"Oferta wysłana"},
+    {value:"won",label:"Wygrana — płatność potwierdzona"},
+    {value:"lost",label:"Utracony"}
+  ];
+  function getSalesLeads(){
+    try{
+      const value=JSON.parse(localStorage.getItem(salesPipelineKey)||"[]");
+      return Array.isArray(value)?value.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string"&&typeof item.offer==="string"&&Number.isFinite(item.value)&&salesStages.some(stage=>stage.value===item.stage)).slice(0,100):[];
+    }catch{return [];}
+  }
+  function saveSalesLeads(items){try{localStorage.setItem(salesPipelineKey,JSON.stringify(items.slice(0,100)));}catch{setOutput("salesPipelineMetrics","Nie udało się zapisać danych. Sprawdź wolne miejsce w pamięci przeglądarki.");}}
+  function renderSalesPipeline(){
+    const list=$("salesLeadList"),metrics=$("salesPipelineMetrics");if(!list||!metrics)return;
+    const items=getSalesLeads();
+    const active=items.filter(item=>["lead","contacted","offer"].includes(item.stage));
+    const won=items.filter(item=>item.stage==="won");
+    const money=value=>new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN",maximumFractionDigits:0}).format(value);
+    metrics.textContent="Szanse w toku: "+active.length+" ("+money(active.reduce((sum,item)=>sum+item.value,0))+") · Potwierdzone wygrane: "+won.length+" ("+money(won.reduce((sum,item)=>sum+item.value,0))+") · Łącznie wpisów: "+items.length;
+    list.replaceChildren();
+    if(!items.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Dodaj pierwszą szansę sprzedaży. Aktualizuj etap po każdej rzeczywistej rozmowie lub płatności.";list.append(empty);return;}
+    items.forEach(item=>{
+      const row=document.createElement("div");row.className="business-card";
+      const heading=document.createElement("strong");heading.textContent=item.name+" — "+item.offer+" ("+money(item.value)+")";
+      const controls=document.createElement("div");controls.className="business-fields";
+      const stage=document.createElement("select");stage.setAttribute("aria-label","Etap: "+item.name);
+      salesStages.forEach(optionData=>{const option=document.createElement("option");option.value=optionData.value;option.textContent=optionData.label;stage.append(option);});
+      stage.value=item.stage;
+      stage.addEventListener("change",()=>{const current=getSalesLeads();const found=current.find(entry=>entry.id===item.id);if(found){found.stage=stage.value;saveSalesLeads(current);renderSalesPipeline();}});
+      const remove=document.createElement("button");remove.type="button";remove.textContent="Usuń";remove.addEventListener("click",()=>{saveSalesLeads(getSalesLeads().filter(entry=>entry.id!==item.id));renderSalesPipeline();});
+      controls.append(stage,remove);row.append(heading,controls);list.append(row);
+    });
+  }
+  $("salesLeadForm")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    const name=$("salesLeadName")?.value.trim()||"",offer=$("salesLeadOffer")?.value.trim()||"",value=Number($("salesLeadValue")?.value),stage=$("salesLeadStage")?.value;
+    if(!name||!offer||!Number.isFinite(value)||value<0||value>10000000||!salesStages.some(item=>item.value===stage)){setOutput("salesPipelineMetrics","Sprawdź nazwę, ofertę, kwotę i etap.");return;}
+    const items=getSalesLeads();if(items.length>=100){setOutput("salesPipelineMetrics","Limit 100 wpisów. Usuń nieaktualne pozycje przed dodaniem kolejnych.");return;}
+    items.unshift({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),name:name.slice(0,100),offer:offer.slice(0,160),value,stage,createdAt:new Date().toISOString()});
+    saveSalesLeads(items);event.currentTarget.reset();renderSalesPipeline();
+  });
+  renderSalesPipeline();
   function getBusinessReports(){try{const x=JSON.parse(localStorage.getItem(businessReportKey)||"[]");return Array.isArray(x)?x.slice(0,30):[];}catch{return [];}}
   function refreshBusinessReportHistory(selected){
     const select=$("businessReportHistory");if(!select)return;const reports=getBusinessReports();select.replaceChildren();
