@@ -9,7 +9,14 @@ const repository = process.env.GITHUB_REPOSITORY;
 const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const maxContextChars = 85000;
 const allowedRoots = ["public"];
-const allowedRootFiles = new Set(["app.js", "index.html", "styles.css", "project-memory.js", "agent.js", "server.js"]);
+const allowedRootFiles = new Set([
+  "app.js", "index.html", "styles.css", "project-memory.js", "agent.js", "server.js",
+  "agent-council.js", "ai-model-router.js", "self-repair.js", "agent-scheduler.js",
+  "agent-task-recovery.js", "agent-task-finalization.js", "agent-concurrency.js",
+  "integration-security.js", "knowledge-memory.js", "research-engine.js",
+  "repository-intelligence.js", "repository-ref.js", "groq-prompt-budget.js",
+  "groq-rate-limit.js", "pg-advisory-lock.js", "platform-access.js"
+]);
 const forbidden = /(^|\/)(\.env[^/]*|secrets?[^/]*|.*lock.*|package\.json|render\.yaml|Dockerfile|.*\.pem|.*\.key)$/i;
 
 function run(command, args, options = {}) {
