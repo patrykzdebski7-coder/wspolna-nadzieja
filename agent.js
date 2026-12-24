@@ -610,23 +610,36 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           const roleMatch = systemPrompt.match(/Twoja rola: (MÓZG|DORADCA|INŻYNIER|SCEPTYK)/);
           const role = options.role || ({ "MÓZG": "brain", "DORADCA": "advisor", "INŻYNIER": "engineer", "SCEPTYK": "skeptic" }[roleMatch?.[1]] || "brain");
           const selectedProvider = resolveRoleProvider(role);
-          if (!selectedProvider) {
-            const entry = { role, provider: "legacy_groq", model: model || "configured_default", verifiedByRouter: false, usage: null };
+          if (!selectedProvider || selectedProvider.name === "groq") {
+            // Keep the established Groq queue/cooldown and collect the upstream model field.
+            const response = await askGroq(messages, {
+              maxTokens: options.maxTokens || 450,
+              maxInputChars: options.maxInputChars || 4000,
+              returnMetadata: true
+            });
+            const entry = {
+              role,
+              provider: response.provider || selectedProvider?.name || "groq",
+              model: response.reportedModel || response.requestedModel || model || selectedProvider?.model || "configured_default",
+              requestedModel: response.requestedModel || model || selectedProvider?.model || null,
+              modelVerification: response.modelVerification || "request_configured",
+              fallback: selectedProvider?.fallback ?? false,
+              usage: null
+            };
             modelUsage[role] ||= [];
             modelUsage[role].push(entry);
             modelUsage.calls.push(entry);
-            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
-          }
-          if (selectedProvider.name === "groq") {
-            const entry = { role, provider: "groq", model: model || selectedProvider.model, fallback: selectedProvider.fallback, verifiedByRouter: true, usage: null };
-            modelUsage[role] ||= [];
-            modelUsage[role].push(entry);
-            modelUsage.calls.push(entry);
-            // Preserve the established Groq prompt budget, queue and rate-limit cooldown.
-            return askGroq(messages, { maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000 });
+            return response.content;
           }
           const response = await councilModelRouter.ask({ role, messages, maxTokens: options.maxTokens || 450, maxInputChars: options.maxInputChars || 4000, temperature: 0.2 });
-          const entry = { role, provider: response.provider, model: response.model, fallback: response.fallback, usage: response.usage, verifiedByRouter: true };
+          const entry = {
+            role, provider: response.provider,
+            model: response.reportedModel || response.model,
+            requestedModel: response.model,
+            modelVerification: response.modelVerification || "request_configured",
+            fallback: response.fallback,
+            usage: response.usage
+          };
           modelUsage[role] ||= [];
           modelUsage[role].push(entry);
           modelUsage.calls.push(entry);
@@ -668,9 +681,15 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       }
       result.modelUsage = modelUsage;
       const usedProviders = [...new Set(modelUsage.calls.map(item => item.provider + ":" + item.model))];
-      result.modelIndependence = usedProviders.length > 1
-        ? "Rzeczywiście użyte różne dostawcy/modele: " + usedProviders.join(", ")
-        : "Role użyły jednego dostawcy/modelu: " + (usedProviders[0] || "brak danych") + ". Różne instrukcje ról nie oznaczają niezależności modeli.";
+      const allUpstreamReported = modelUsage.calls.length > 0
+        && modelUsage.calls.every(item => item.modelVerification === "upstream_reported");
+      result.modelIndependence = usedProviders.length > 1 && allUpstreamReported
+        ? "Odpowiedzi dostawców zgłosiły różne identyfikatory provider/model: " + usedProviders.join(", ")
+        : usedProviders.length > 1
+          ? "Konfiguracja kierowała role do różnych tras, ale nie wszystkie odpowiedzi potwierdziły model upstream: " + usedProviders.join(", ")
+          : allUpstreamReported
+            ? "Odpowiedzi upstream zgłosiły jeden provider/model: " + (usedProviders[0] || "brak danych")
+            : "Dostępna jest konfiguracja żądań, ale model upstream nie został potwierdzony we wszystkich wywołaniach. Różne instrukcje ról nie dowodzą niezależności.";
       await pool.query(
         "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,model_usage=$6::jsonb,updated_at=NOW() WHERE id=$1",
         [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000), JSON.stringify(modelUsage)]
