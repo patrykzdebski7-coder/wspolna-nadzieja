@@ -57,29 +57,30 @@ test("council endpoint authenticates owner and persists council plus reciprocal 
   });
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.equal(modelCalls, 13);
-  assert.equal(modelOptions.length, 13);
-  assert.deepEqual(modelOptions.slice(5, 9), Array(4).fill({ maxTokens: 320, maxInputChars: 5200 }));
-  assert.deepEqual(modelOptions.slice(9), Array(4).fill({ maxTokens: 380, maxInputChars: 6200 }));
-  assert.equal(result.turns.length, 13);
-  assert.equal(result.roles.length, 4);
+  assert.equal(modelCalls, 16);
+  assert.equal(modelOptions.length, 16);
+  assert.deepEqual(modelOptions.slice(6, 11), Array(5).fill({ maxTokens: 320, maxInputChars: 5200 }));
+  assert.deepEqual(modelOptions.slice(11), Array(5).fill({ maxTokens: 380, maxInputChars: 6200 }));
+  assert.equal(result.turns.length, 16);
+  assert.equal(result.roles.length, 5);
 
   const messages = queries.filter(q => q.sql.includes("INSERT INTO agent_messages"));
-  assert.equal(messages.length, 15);
+  assert.equal(messages.length, 17);
   assert.ok(messages.every(q => q.params[6]));
   assert.equal(new Set(messages.map(q => q.params[6])).size, 1);
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content) VALUES($1,'council',$2)") && q.params[0]));
   const learningWrites = queries.filter(q => q.sql.includes("INSERT INTO agent_memory(source_task_id,category,content,verification_status)"));
-  assert.equal(learningWrites.length, 4);
+  assert.equal(learningWrites.length, 5);
   assert.ok(learningWrites.every(q => q.sql.includes("'pending_review'")));
   const persistedLearning = learningWrites.map(q => JSON.parse(q.params[1]));
-  assert.deepEqual(persistedLearning.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic"]);
+  assert.deepEqual(persistedLearning.map(item => item.agent), ["brain", "advisor", "engineer", "skeptic", "developer"]);
   assert.ok(persistedLearning.every(item => item.round === 2 && item.peerInformed === true));
   assert.deepEqual(persistedLearning.map(item => item.learnedFrom), [
-    ["advisor", "engineer", "skeptic"],
-    ["brain", "engineer", "skeptic"],
-    ["brain", "advisor", "skeptic"],
-    ["brain", "advisor", "engineer"]
+    ["advisor", "engineer", "skeptic", "developer"],
+    ["brain", "engineer", "skeptic", "developer"],
+    ["brain", "advisor", "skeptic", "developer"],
+    ["brain", "advisor", "engineer", "developer"],
+    ["brain", "advisor", "engineer", "skeptic"]
   ]);
   assert.ok(persistedLearning.every(item => item.verification === "reflection_only_pending_source_or_test"));
   assert.ok(queries.some(q => q.sql.includes("INSERT INTO agent_council_runs") && q.params[0]));
