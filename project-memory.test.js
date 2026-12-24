@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadProjectMemory } from "./project-memory.js";
+import { readFile } from "node:fs/promises";
 
 test("nie odpytuje bazy, gdy pamięć nie jest gotowa", async () => {
   let called = false;
@@ -143,4 +144,11 @@ test("brak tabeli wiedzy źródłowej nie blokuje pozostałej pamięci", async (
   const notes = await loadProjectMemory(pool, true);
   assert.equal(notes.length, 1);
   assert.match(notes[0], /Zwykła pamięć działa/);
+});
+
+
+test("agent schema indexes evidence-backed claim full-text retrieval", async () => {
+  const agent = await readFile(new URL("./agent.js", import.meta.url), "utf8");
+  assert.match(agent, /CREATE INDEX IF NOT EXISTS agent_knowledge_claims_claim_search_idx/);
+  assert.match(agent, /ON agent_knowledge_claims USING GIN \\(to_tsvector\\('simple', claim\\)\\)/);
 });
