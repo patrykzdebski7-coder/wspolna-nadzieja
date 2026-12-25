@@ -419,6 +419,9 @@ test("five-agent direct chat rejects invalid input and stores request plus answe
   assert.equal(inserts.at(-2).params[4], "test-conversation-1");
   assert.equal(inserts.at(-1).params[1], "brain");
   assert.equal(inserts.at(-1).params[4], "test-conversation-1");
+  assert.ok(inserts.slice(-2).every(call => /status,processed_at/.test(call.statement)));
+  assert.ok(inserts.slice(-2).every(call => /'completed',NOW\(\)/.test(call.statement)),
+    "synchronous chat history must not be re-queued for the background worker");
 });
 
 test("acknowledging a five-agent message does not remove it from the worker queue", async t => {
