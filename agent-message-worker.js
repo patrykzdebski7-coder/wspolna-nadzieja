@@ -21,6 +21,17 @@ export async function runAgentMessageBatch({
   const lease = Math.max(30, Math.min(600, Number(leaseSeconds) || 120));
   const claimToken = crypto.randomUUID();
 
+  // Zadania, które wyczerpały retry i nie mają już aktywnego lease,
+  // otrzymują jawny stan końcowy zamiast pozostawać w kolejce bez końca.
+  await pool.query(
+    `UPDATE agent_messages
+     SET status = 'failed', claim_token = NULL, lease_until = NULL,
+         last_error = 'retry_limit_exceeded'
+     WHERE recipient = ANY($1::text[]) AND attempt_count >= $2
+       AND (status = 'queued' OR (status = 'processing' AND lease_until < NOW()))`,
+    [AGENT_MESSAGE_ROLES, attempts]
+  );
+
   // Jedno polecenie SQL atomowo przejmuje wiadomości. SKIP LOCKED pozwala
   // wielu instancjom Render pracować bez pobrania tego samego zadania.
   const claimed = await pool.query(
