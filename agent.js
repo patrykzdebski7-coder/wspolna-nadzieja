@@ -606,13 +606,14 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   });
 
   app.post("/api/integration/agent/inbox/:id/ack", async (req, res) => {
+    // Potwierdzenie odbioru nie może zdejmować zadania z kolejki workera.
     const result = await pool.query(
-      "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND recipient IN ('brain','advisor','engineer','skeptic','developer') AND status='queued' RETURNING id,recipient",
+      "UPDATE agent_messages SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND recipient IN ('brain','advisor','engineer','skeptic','developer') AND status='queued' RETURNING id,recipient,status",
       [req.params.id]
     );
     if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono oczekującej wiadomości agenta." });
     await audit("integration_agent_message_acknowledged", req.params.id, { agent: result.rows[0].recipient });
-    res.json({ id: req.params.id, agent: result.rows[0].recipient, status: "read" });
+    res.json({ id: req.params.id, agent: result.rows[0].recipient, status: "queued", acknowledged: true });
   });
 
   app.get("/api/integration/status", async (_req, res) => {
