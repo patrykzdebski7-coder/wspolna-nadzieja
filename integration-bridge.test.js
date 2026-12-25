@@ -30,11 +30,27 @@ function createPool() {
           rowCount: 1
         };
       }
+      if (statement.startsWith("UPDATE agent_messages SET read_at=COALESCE")) {
+        const id = params[0];
+        return inbox.get(id) === "queued"
+          ? { rows: [{ id, recipient: "advisor", status: "queued" }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      }
       if (statement.startsWith("UPDATE agent_messages SET status='read'")) {
         const id = params[0];
         if (inbox.get(id) !== "queued") return { rows: [], rowCount: 0 };
         inbox.set(id, "read");
         return { rows: [{ id }], rowCount: 1 };
+      }
+      if (statement.includes("LEFT JOIN agent_messages AS reply")) {
+        return params[0] === "job-result"
+          ? { rows: [{
+              id: "job-result", agent: "skeptic", status: "completed", attemptCount: 1,
+              lastError: null, correlationId: "corr-result", createdAt: "2026-12-25T10:00:00.000Z",
+              processedAt: "2026-12-25T10:00:02.000Z", replyId: "reply-result",
+              answer: "Wykryłem dwa ryzyka.", replyCreatedAt: "2026-12-25T10:00:02.000Z"
+            }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
       }
       if (statement.startsWith("SELECT status FROM agent_messages")) {
         const status = inbox.get(params[0]);
@@ -301,7 +317,7 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
   const listBody = await listed.json();
   assert.deepEqual(
     listBody.result.tools.map(tool => tool.name),
-    ["get_bridge_status", "ask_cognitive_council", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
+    ["get_bridge_status", "ask_cognitive_council", "chat_with_agent", "send_agent_message", "read_agent_message", "read_agent_inbox", "acknowledge_agent_message", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
   );
   assert.ok(listBody.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
 
@@ -329,4 +345,131 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
   assert.equal(unknown.status, 200);
   const unknownBody = await unknown.json();
   assert.equal(unknownBody.result.isError, true);
+});
+
+
+test("five-agent bridge validates roles and persists queued messages for every agent", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  for (const agent of ["brain", "advisor", "engineer", "skeptic", "developer"]) {
+    const response = await fetch(bridge.url + "/api/integration/agent/messages", {
+      method: "POST",
+      headers: bridge.headers,
+      body: JSON.stringify({ agent, topic: "Test " + agent, content: "Sprawdź bezpieczny przepływ." })
+    });
+    assert.equal(response.status, 201, "agent " + agent + " powinien przyjąć wiadomość");
+    const body = await response.json();
+    assert.equal(body.agent, agent);
+    assert.equal(body.status, "queued");
+    assert.ok(body.id);
+    assert.ok(body.correlationId);
+  }
+
+  const inserts = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages"));
+  assert.equal(inserts.length, 5);
+  assert.deepEqual(inserts.map(call => call.params[1]), ["brain", "advisor", "engineer", "skeptic", "developer"]);
+
+  const invalidRole = await fetch(bridge.url + "/api/integration/agent/messages", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ agent: "owner", topic: "Nie", content: "Niedozwolony odbiorca." })
+  });
+  assert.equal(invalidRole.status, 400);
+});
+
+test("five-agent direct chat rejects invalid input and stores request plus answer", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+
+  const invalidRole = await fetch(bridge.url + "/api/integration/agent/chat", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ agent: "root", message: "Nie nadawaj uprawnień." })
+  });
+  assert.equal(invalidRole.status, 400);
+
+  const emptyMessage = await fetch(bridge.url + "/api/integration/agent/chat", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ agent: "brain", message: "   " })
+  });
+  assert.equal(emptyMessage.status, 400);
+
+  const oversized = await fetch(bridge.url + "/api/integration/agent/chat", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ agent: "brain", message: "x".repeat(5001) })
+  });
+  assert.equal(oversized.status, 413);
+
+  const before = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages")).length;
+  const response = await fetch(bridge.url + "/api/integration/agent/chat", {
+    method: "POST",
+    headers: bridge.headers,
+    body: JSON.stringify({ agent: "brain", message: "Oceń priorytet projektu.", context: "Kontekst testowy", conversationId: "test-conversation-1" })
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.agent, "brain");
+  assert.equal(body.answer, "unused");
+  assert.equal(body.conversationId, "test-conversation-1");
+  assert.ok(body.messageId);
+
+  const inserts = bridge.pool.calls.filter(call => call.statement.includes("INSERT INTO agent_messages"));
+  assert.equal(inserts.length - before, 2, "rozmowa zapisuje żądanie i odpowiedź");
+  assert.equal(inserts.at(-2).params[1], "brain");
+  assert.equal(inserts.at(-2).params[4], "test-conversation-1");
+  assert.equal(inserts.at(-1).params[1], "brain");
+  assert.equal(inserts.at(-1).params[4], "test-conversation-1");
+  assert.ok(inserts.slice(-2).every(call => /status,processed_at/.test(call.statement)));
+  assert.ok(inserts.slice(-2).every(call => /'completed',NOW\(\)/.test(call.statement)),
+    "synchronous chat history must not be re-queued for the background worker");
+});
+
+test("acknowledging a five-agent message does not remove it from the worker queue", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const response = await fetch(bridge.url + "/api/integration/agent/inbox/inbox-1/ack", {
+    method: "POST",
+    headers: bridge.headers,
+    body: "{}"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    id: "inbox-1", agent: "advisor", status: "queued", acknowledged: true
+  });
+  const ackQuery = bridge.pool.calls.find(call => call.statement.startsWith("UPDATE agent_messages SET read_at=COALESCE"));
+  assert.ok(ackQuery);
+  assert.doesNotMatch(ackQuery.statement, /SET status/);
+});
+
+test("five-agent message result endpoint returns durable reply and protects unknown IDs", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const denied = await fetch(bridge.url + "/api/integration/agent/messages/job-result");
+  assert.equal(denied.status, 401);
+
+  const response = await fetch(bridge.url + "/api/integration/agent/messages/job-result", { headers: bridge.headers });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.id, "job-result");
+  assert.equal(body.agent, "skeptic");
+  assert.equal(body.status, "completed");
+  assert.equal(body.answer, "Wykryłem dwa ryzyka.");
+  assert.equal(body.replyId, "reply-result");
+  assert.equal(body.correlationId, "corr-result");
+
+  const missing = await fetch(bridge.url + "/api/integration/agent/messages/not-found", { headers: bridge.headers });
+  assert.equal(missing.status, 404);
+  const malformed = await fetch(bridge.url + "/api/integration/agent/messages/bad%20id", { headers: bridge.headers });
+  assert.equal(malformed.status, 400);
+});
+
+test("five-agent inbox validates role and clamps requested page size", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const invalid = await fetch(bridge.url + "/api/integration/agent/inbox/owner", { headers: bridge.headers });
+  assert.equal(invalid.status, 400);
+
+  const response = await fetch(bridge.url + "/api/integration/agent/inbox/developer?limit=999", { headers: bridge.headers });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.agent, "developer");
+  assert.equal(body.limit, 50);
+  assert.deepEqual(body.messages, []);
 });
