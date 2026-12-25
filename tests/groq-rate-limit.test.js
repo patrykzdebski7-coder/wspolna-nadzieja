@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getGroqRetryDelayMs, getGroqTokenCooldownMs } from "../groq-rate-limit.js";
+import { getGroqRetryDelayMs, getGroqTokenCooldownMs, isGroqDailyRequestLimit } from "../groq-rate-limit.js";
 
 test("uses the longest Groq retry and token-reset signal", () => {
   const headers = new Headers({
@@ -41,4 +41,12 @@ test("does not pause when token headroom is healthy or reset is missing", () => 
   assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-remaining-tokens": "7000", "x-ratelimit-reset-tokens": "8s" }), 0);
   assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-remaining-tokens": "1000" }), 0);
   assert.equal(getGroqTokenCooldownMs({ "x-ratelimit-reset-tokens": "8s" }), 0);
+});
+
+
+test("honors Groq daily RPD retry hints instead of capping them at 30 seconds", () => {
+  const message = "Rate limit reached for requests per day (RPD). Please try again in 14m24s.";
+  assert.equal(isGroqDailyRequestLimit(message), true);
+  assert.equal(getGroqRetryDelayMs({}, message), 14 * 60 * 1000 + 24 * 1000);
+  assert.equal(isGroqDailyRequestLimit("Rate limit reached for tokens per minute (TPM)."), false);
 });

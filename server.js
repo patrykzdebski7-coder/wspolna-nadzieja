@@ -4,7 +4,7 @@ import { registerAgent } from "./agent.js";
 import { AI_AGENT_SHARED_KNOWLEDGE, AI_AGENT_KNOWLEDGE_VERSION } from "./ai-agent-knowledge.js";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { limitGroqMessages } from "./groq-prompt-budget.js";
-import { getGroqRetryDelayMs, getGroqTokenCooldownMs } from "./groq-rate-limit.js";
+import { getGroqRetryDelayMs, getGroqTokenCooldownMs, isGroqDailyRequestLimit } from "./groq-rate-limit.js";
 import { loadProjectMemory } from "./project-memory.js";
 import { extractNeuralFeatures, getNeuralGuidance, getNeuralModelStatus, recordNeuralFeedback } from "./neural-network.js";
 import { researchPublicSources } from "./research-engine.js";
@@ -238,6 +238,11 @@ async function askGroqNow(messages, { maxTokens = 900, temperature = 0.7, maxInp
     if (response.status === 429 && !rateLimitRetried) {
       rateLimitRetried = true;
       const message = String(data.error?.message || "");
+      if (isGroqDailyRequestLimit(message)) {
+        const error = new Error("Dzienny limit zapytań modelu AI został wyczerpany. Wstrzymuję automatyczne ponawianie, aby nie wysyłać kolejnych odrzuconych żądań.");
+        error.status = 429;
+        throw error;
+      }
       const waitMs = getGroqRetryDelayMs(response.headers, message);
       groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + waitMs);
       console.warn(`Groq limit 429; ponawiam żądanie po ${waitMs} ms.`);

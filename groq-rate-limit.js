@@ -11,6 +11,10 @@ function parseDurationMs(value) {
   return (Number(match[1] || 0) * 60 + Number(match[2] || 0)) * 1000;
 }
 
+export function isGroqDailyRequestLimit(message = "") {
+  return /\brequests per day\b|\bRPD\b/i.test(String(message));
+}
+
 export function getGroqRetryDelayMs(headers, message = "", fallbackMs = 5000) {
   const get = (name) => {
     if (headers && typeof headers.get === "function") return headers.get(name);
@@ -33,10 +37,14 @@ export function getGroqRetryDelayMs(headers, message = "", fallbackMs = 5000) {
   }
 
   const resetMs = parseDurationMs(get("x-ratelimit-reset-tokens"));
-  const messageMatch = String(message).match(/try again in ([\d.]+)s/i);
-  const messageMs = messageMatch ? Number(messageMatch[1]) * 1000 : 0;
+  const messageMatch = String(message).match(/try again in ((?:[\d.]+m)?(?:[\d.]+s))/i);
+  const messageMs = messageMatch ? parseDurationMs(messageMatch[1]) : 0;
   const delay = Math.max(retryMs, resetMs, messageMs, fallbackMs);
-  return Math.min(30000, Math.max(1000, Math.ceil(delay)));
+  const boundedDelay = Math.max(1000, Math.ceil(delay));
+  // Daily request quotas must not be reduced to the short TPM retry window.
+  return isGroqDailyRequestLimit(message)
+    ? Math.min(24 * 60 * 60 * 1000, boundedDelay)
+    : Math.min(30000, boundedDelay);
 }
 
 export function getGroqTokenCooldownMs(headers, threshold = 2500) {
