@@ -530,8 +530,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         { role: "user", content: message }
       ];
       await pool.query(
-        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
-         VALUES($1,'system',$2,'analysis_request',$3,$4,$5)`,
+        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,status,processed_at)
+         VALUES($1,'system',$2,'analysis_request',$3,$4,$5,'completed',NOW())`,
         [crypto.randomUUID(), role, "Rozmowa indywidualna", message, conversationId]
       );
       const selected = resolveRoleProvider(role);
@@ -542,8 +542,8 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       if (!answer) throw new Error("Agent zwrócił pustą odpowiedź.");
       const replyId = crypto.randomUUID();
       await pool.query(
-        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id)
-         VALUES($1,$2,'system','analysis_result',$3,$4,$5)`,
+        `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,status,processed_at)
+         VALUES($1,$2,'system','analysis_result',$3,$4,$5,'completed',NOW())`,
         [replyId, role, "Rozmowa indywidualna", answer, conversationId]
       );
       await audit("integration_agent_chat", replyId, { role, conversationId, inputChars: message.length, outputChars: answer.length });
