@@ -104,8 +104,8 @@ export async function runAgentMessageBatch({
       );
       results.push({ id: row.id, status: saved.rowCount ? "completed" : "lease_lost" });
     } catch (error) {
-      const safeError = String(error?.message || "agent_worker_error")
-        .replace(/[\r\n\t]/g, " ").slice(0, 180);
+      // Nie zapisujemy surowego komunikatu providera, który może zawierać dane wrażliwe.
+      const safeError = "agent_generation_failed";
       await pool.query(
         `UPDATE agent_messages
          SET status = CASE WHEN attempt_count >= $3 THEN 'failed' ELSE 'queued' END,
