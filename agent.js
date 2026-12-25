@@ -1156,7 +1156,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
 
   app.post("/api/agent/messages/:id/ack", requireOwner, async (req, res) => {
     const result = await pool.query(
-      "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND status='queued' RETURNING id",
+      "UPDATE agent_messages SET status=CASE WHEN recipient IN ('brain','advisor','engineer','skeptic','developer') THEN status ELSE 'read' END,read_at=NOW() WHERE id=$1 AND status='queued' RETURNING id,status",
       [req.params.id]
     );
     if (!result.rowCount) {
@@ -1165,7 +1165,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       return res.json({ id: req.params.id, status: existing.rows[0].status });
     }
     await audit("module_message_acknowledged", req.params.id);
-    res.json({ id: req.params.id, status: "read" });
+    res.json({ id: req.params.id, status: result.rows[0].status });
   });
 
   app.get("/api/agent/tasks", requireOwner, async (_req, res) => {
