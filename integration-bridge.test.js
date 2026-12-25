@@ -30,6 +30,12 @@ function createPool() {
           rowCount: 1
         };
       }
+      if (statement.startsWith("UPDATE agent_messages SET read_at=COALESCE")) {
+        const id = params[0];
+        return inbox.get(id) === "queued"
+          ? { rows: [{ id, recipient: "advisor", status: "queued" }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      }
       if (statement.startsWith("UPDATE agent_messages SET status='read'")) {
         const id = params[0];
         if (inbox.get(id) !== "queued") return { rows: [], rowCount: 0 };
@@ -413,6 +419,22 @@ test("five-agent direct chat rejects invalid input and stores request plus answe
   assert.equal(inserts.at(-2).params[4], "test-conversation-1");
   assert.equal(inserts.at(-1).params[1], "brain");
   assert.equal(inserts.at(-1).params[4], "test-conversation-1");
+});
+
+test("acknowledging a five-agent message does not remove it from the worker queue", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const response = await fetch(bridge.url + "/api/integration/agent/inbox/inbox-1/ack", {
+    method: "POST",
+    headers: bridge.headers,
+    body: "{}"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    id: "inbox-1", agent: "advisor", status: "queued", acknowledged: true
+  });
+  const ackQuery = bridge.pool.calls.find(call => call.statement.startsWith("UPDATE agent_messages SET read_at=COALESCE"));
+  assert.ok(ackQuery);
+  assert.doesNotMatch(ackQuery.statement, /SET status/);
 });
 
 test("five-agent message result endpoint returns durable reply and protects unknown IDs", async t => {
