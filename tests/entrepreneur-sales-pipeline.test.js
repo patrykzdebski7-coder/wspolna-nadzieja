@@ -34,7 +34,9 @@ test("sales pipeline stores only locally, validates values and separates active 
 
 test("service worker invalidates old installed app shell and never caches API responses", async () => {
   const worker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
-  assert.match(worker, /wspolna-nadzieja-shell-v18/);
+  assert.match(worker, /wspolna-nadzieja-shell-v20/);
+  assert.match(worker, /"\/most-chatgpt\.html"/);
+  assert.match(worker, /"\/most-chatgpt\.js"/);
   assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
   assert.match(worker, /request\.method !== "GET"/);
 });
