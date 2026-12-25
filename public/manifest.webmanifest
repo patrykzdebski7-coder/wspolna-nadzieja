@@ -1,19 +1,16 @@
 {
   "id": "/",
-  "name": "Wspólna Nadzieja",
-  "short_name": "Nadzieja",
+  "name": "Nadzieja AI",
+  "short_name": "Nadzieja AI",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#173b55",
   "theme_color": "#173b55",
-  "description": "Magiczna przestrzeń współpracy człowieka i AI.",
+  "description": "Nadzieja AI — współpraca człowieka i sztucznej inteligencji.",
   "lang": "pl",
   "orientation": "portrait-primary",
-  "categories": [
-    "productivity",
-    "education"
-  ],
+  "categories": ["productivity", "education"],
   "icons": [
     {
       "src": "/icon.svg",

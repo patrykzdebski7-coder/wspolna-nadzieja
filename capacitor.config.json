@@ -1,6 +1,6 @@
 {
-  "appId": "pl.wspolnanadzieja.most",
-  "appName": "Most",
+  "appId": "pl.wspolnanadzieja.nadziejaai",
+  "appName": "Nadzieja AI",
   "webDir": "public",
   "server": {
     "url": "https://wspolna-nadzieja.onrender.com",
