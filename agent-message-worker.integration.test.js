@@ -115,6 +115,29 @@ test("PostgreSQL SKIP LOCKED lets concurrent workers claim different tasks", { s
   assert.equal(resultB.results[0].status, "completed");
 });
 
+test("PostgreSQL reclaims an expired processing lease and increments attempts", { skip: !databaseUrl }, async t => {
+  const pool = await createWorkerDatabase(t);
+  await pool.query(
+    `INSERT INTO agent_messages(id,sender,recipient,message_type,topic,content,correlation_id,status,attempt_count,claim_token,lease_until)
+     VALUES('expired-task','system','engineer','analysis_request','Expired lease','Retry safely','corr-expired',
+            'processing',1,'old-token',NOW()-INTERVAL '1 second')`
+  );
+
+  const result = await runAgentMessageBatch({
+    pool,
+    batchSize: 1,
+    generateReply: async job => "Recovered on attempt " + job.attempt
+  });
+  assert.deepEqual(result.results, [{ id: "expired-task", status: "completed" }]);
+  const stored = await pool.query("SELECT status,attempt_count,claim_token,lease_until FROM agent_messages WHERE id='expired-task'");
+  assert.equal(stored.rows[0].status, "completed");
+  assert.equal(stored.rows[0].attempt_count, 2);
+  assert.equal(stored.rows[0].claim_token, null);
+  assert.equal(stored.rows[0].lease_until, null);
+  const reply = await pool.query("SELECT content FROM agent_messages WHERE reply_to='expired-task'");
+  assert.equal(reply.rows[0].content, "Recovered on attempt 2");
+});
+
 test("PostgreSQL stale claim token cannot persist a reply", { skip: !databaseUrl }, async t => {
   const pool = await createWorkerDatabase(t);
   await insertTask(pool, "stale-task", "skeptic");
