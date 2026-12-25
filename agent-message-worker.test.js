@@ -7,18 +7,21 @@ function fakePool(rows = [], completionRowCount = 1) {
   return {
     calls,
     async query(sql, params = []) {
-      calls.push({ sql: String(sql), params });
-      if (String(sql).includes("WITH candidates AS")) return { rows, rowCount: rows.length };
-      if (String(sql).includes("WITH completed AS")) return {
-        rows: completionRowCount ? [{ id: "reply-" + params[2] }] : [],
-        rowCount: completionRowCount
-      };
+      const statement = String(sql);
+      calls.push({ sql: statement, params });
+      if (statement.includes("WITH candidates AS")) return { rows, rowCount: rows.length };
+      if (statement.includes("WITH completed AS")) {
+        return {
+          rows: completionRowCount ? [{ id: "reply-" + params[2] }] : [],
+          rowCount: completionRowCount
+        };
+      }
       return { rows: [], rowCount: 1 };
     }
   };
 }
 
-test("worker claims and processes all five supported roles with durable linked replies", async () => {
+test("worker processes all five supported roles and writes replies only after token-guarded completion", async () => {
   const rows = AGENT_MESSAGE_ROLES.map((recipient, index) => ({
     id: "job-" + index, recipient, topic: "Review", content: "Assess this safely.",
     correlation_id: "conversation-" + index, attempt_count: 1
@@ -32,16 +35,18 @@ test("worker claims and processes all five supported roles with durable linked r
   assert.equal(result.claimed, 5);
   assert.deepEqual(seen.map(job => job.role), AGENT_MESSAGE_ROLES);
   assert.ok(result.results.every(item => item.status === "completed"));
+
   const claim = pool.calls.find(call => call.sql.includes("WITH candidates AS"));
   assert.match(claim.sql, /FOR UPDATE SKIP LOCKED/);
   assert.deepEqual(claim.params[0], AGENT_MESSAGE_ROLES);
+
   const saves = pool.calls.filter(call => call.sql.includes("WITH completed AS"));
   assert.equal(saves.length, 5);
   for (let i = 0; i < saves.length; i++) {
-    assert.equal(saves[i].params[1], AGENT_MESSAGE_ROLES[i]);
-    assert.equal(saves[i].params[4], "conversation-" + i);
-    assert.equal(saves[i].params[5], "job-" + i);
-    assert.match(saves[i].sql, /claim_token = \$7/);
+    assert.equal(saves[i].params[1], "Reply from " + AGENT_MESSAGE_ROLES[i]);
+    assert.equal(saves[i].params[2], "job-" + i);
+    assert.match(saves[i].sql, /WHERE id = \$3 AND status = 'processing' AND claim_token = \$4/);
+    assert.match(saves[i].sql, /RETURNING id, recipient, topic, correlation_id[\s\S]*INSERT INTO agent_messages[\s\S]*FROM completed/);
   }
 });
 
@@ -60,7 +65,7 @@ test("worker retries provider errors and permanently fails after configured atte
   assert.equal(failure.params[2], 3);
 });
 
-test("worker does not persist empty replies and uses bounded inputs and outputs", async () => {
+test("worker does not persist empty replies and bounds input sizes", async () => {
   const pool = fakePool([{ id: "job-empty", recipient: "developer", topic: "x".repeat(500), content: "y".repeat(9000), correlation_id: null, attempt_count: 1 }]);
   let input;
   const result = await runAgentMessageBatch({
@@ -73,7 +78,7 @@ test("worker does not persist empty replies and uses bounded inputs and outputs"
   assert.equal(pool.calls.filter(call => call.sql.includes("WITH completed AS")).length, 0);
 });
 
-test("worker clamps batch and retry bounds and safely ignores unsupported roles", async () => {
+test("worker clamps batch and retry bounds and ignores unsupported roles", async () => {
   const pool = fakePool([{ id: "bad", recipient: "owner", topic: "T", content: "C", attempt_count: 1 }]);
   const result = await runAgentMessageBatch({ pool, batchSize: 99, maxAttempts: 99, generateReply: async () => "unused" });
   assert.equal(result.claimed, 1);
@@ -84,17 +89,17 @@ test("worker clamps batch and retry bounds and safely ignores unsupported roles"
   assert.equal(claim.params[4], 5);
 });
 
-\ntest("worker never writes a reply after losing its claim lease", async () => {
+test("worker never writes a reply after losing its claim lease", async () => {
   const row = { id: "job-stale", recipient: "skeptic", topic: "T", content: "C", correlation_id: "c", attempt_count: 2 };
   const pool = fakePool([row], 0);
   const result = await runAgentMessageBatch({
     pool,
-    generateReply: async () => "Spóźniona odpowiedź."
+    generateReply: async () => "Late reply."
   });
   assert.deepEqual(result.results, [{ id: "job-stale", status: "lease_lost" }]);
   const completion = pool.calls.find(call => call.sql.includes("WITH completed AS"));
   assert.ok(completion);
-  assert.match(completion.sql, /WHERE id = \\$3 AND status = 'processing' AND claim_token = \\$4/);
+  assert.match(completion.sql, /WHERE id = \$3 AND status = 'processing' AND claim_token = \$4/);
   assert.match(completion.sql, /FROM completed/);
   assert.equal(completion.params[2], "job-stale");
 });
