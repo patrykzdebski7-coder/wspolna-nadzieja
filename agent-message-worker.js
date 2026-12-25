@@ -86,7 +86,7 @@ export async function runAgentMessageBatch({
            UPDATE agent_messages
            SET status = 'completed', processed_at = NOW(),
                claim_token = NULL, lease_until = NULL, last_error = NULL
-           WHERE id = $6 AND status = 'processing' AND claim_token = $7
+           WHERE id = $3 AND status = 'processing' AND claim_token = $4
            RETURNING id, recipient, topic, correlation_id
          ),
          reply AS (
@@ -94,13 +94,13 @@ export async function runAgentMessageBatch({
              (id, sender, recipient, message_type, topic, content, correlation_id,
               reply_to, status, processed_at)
            SELECT $1, completed.recipient, 'system', 'analysis_result',
-                  completed.topic, $4, completed.correlation_id,
+                  completed.topic, $2, completed.correlation_id,
                   completed.id, 'completed', NOW()
            FROM completed
            RETURNING id
          )
          SELECT id FROM reply`,
-        [crypto.randomUUID(), role, topic, answer, row.correlation_id || null, row.id, claimToken]
+        [crypto.randomUUID(), answer, row.id, claimToken]
       );
       results.push({ id: row.id, status: saved.rowCount ? "completed" : "lease_lost" });
     } catch (error) {
