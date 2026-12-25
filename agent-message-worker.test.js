@@ -2,14 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runAgentMessageBatch, AGENT_MESSAGE_ROLES } from "./agent-message-worker.js";
 
-function fakePool(rows = []) {
+function fakePool(rows = [], completionRowCount = 1) {
   const calls = [];
   return {
     calls,
     async query(sql, params = []) {
       calls.push({ sql: String(sql), params });
       if (String(sql).includes("WITH candidates AS")) return { rows, rowCount: rows.length };
-      if (String(sql).includes("WITH reply AS")) return { rows: [{ id: params[5] }], rowCount: 1 };
+      if (String(sql).includes("WITH completed AS")) return {
+        rows: completionRowCount ? [{ id: "reply-" + params[2] }] : [],
+        rowCount: completionRowCount
+      };
       return { rows: [], rowCount: 1 };
     }
   };
@@ -32,7 +35,7 @@ test("worker claims and processes all five supported roles with durable linked r
   const claim = pool.calls.find(call => call.sql.includes("WITH candidates AS"));
   assert.match(claim.sql, /FOR UPDATE SKIP LOCKED/);
   assert.deepEqual(claim.params[0], AGENT_MESSAGE_ROLES);
-  const saves = pool.calls.filter(call => call.sql.includes("WITH reply AS"));
+  const saves = pool.calls.filter(call => call.sql.includes("WITH completed AS"));
   assert.equal(saves.length, 5);
   for (let i = 0; i < saves.length; i++) {
     assert.equal(saves[i].params[1], AGENT_MESSAGE_ROLES[i]);
@@ -67,7 +70,7 @@ test("worker does not persist empty replies and uses bounded inputs and outputs"
   assert.equal(input.topic.length, 300);
   assert.equal(input.content.length, 5000);
   assert.deepEqual(result.results, [{ id: "job-empty", status: "retry_queued" }]);
-  assert.equal(pool.calls.filter(call => call.sql.includes("WITH reply AS")).length, 0);
+  assert.equal(pool.calls.filter(call => call.sql.includes("WITH completed AS")).length, 0);
 });
 
 test("worker clamps batch and retry bounds and safely ignores unsupported roles", async () => {
@@ -79,4 +82,19 @@ test("worker clamps batch and retry bounds and safely ignores unsupported roles"
   assert.ok(claim);
   assert.equal(claim.params[1], 5);
   assert.equal(claim.params[4], 5);
+});
+
+\ntest("worker never writes a reply after losing its claim lease", async () => {
+  const row = { id: "job-stale", recipient: "skeptic", topic: "T", content: "C", correlation_id: "c", attempt_count: 2 };
+  const pool = fakePool([row], 0);
+  const result = await runAgentMessageBatch({
+    pool,
+    generateReply: async () => "Spóźniona odpowiedź."
+  });
+  assert.deepEqual(result.results, [{ id: "job-stale", status: "lease_lost" }]);
+  const completion = pool.calls.find(call => call.sql.includes("WITH completed AS"));
+  assert.ok(completion);
+  assert.match(completion.sql, /WHERE id = \\$3 AND status = 'processing' AND claim_token = \\$4/);
+  assert.match(completion.sql, /FROM completed/);
+  assert.equal(completion.params[2], "job-stale");
 });
