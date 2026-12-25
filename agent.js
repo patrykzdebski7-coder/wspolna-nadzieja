@@ -583,6 +583,28 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     res.status(201).json({ id, agent: role, status: "queued", correlationId });
   });
 
+  // Pollable result endpoint: the sender can retrieve the worker's durable reply by original message ID.
+  app.get("/api/integration/agent/messages/:id", async (req, res) => {
+    const id = String(req.params.id || "").trim();
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return res.status(400).json({ error: "Nieprawidłowy identyfikator wiadomości." });
+    const result = await pool.query(
+      `SELECT request.id, request.recipient AS agent, request.status,
+              request.attempt_count AS "attemptCount", request.last_error AS "lastError",
+              request.correlation_id AS "correlationId", request.created_at AS "createdAt",
+              request.processed_at AS "processedAt",
+              reply.id AS "replyId", reply.content AS answer, reply.created_at AS "replyCreatedAt"
+       FROM agent_messages AS request
+       LEFT JOIN agent_messages AS reply ON reply.reply_to = request.id
+         AND reply.sender = request.recipient AND reply.message_type = 'analysis_result'
+       WHERE request.id = $1 AND request.recipient IN ('brain','advisor','engineer','skeptic','developer')
+       ORDER BY reply.created_at DESC NULLS LAST
+       LIMIT 1`,
+      [id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono wiadomości agenta." });
+    res.json(result.rows[0]);
+  });
+
   app.post("/api/integration/agent/inbox/:id/ack", async (req, res) => {
     const result = await pool.query(
       "UPDATE agent_messages SET status='read',read_at=NOW() WHERE id=$1 AND recipient IN ('brain','advisor','engineer','skeptic','developer') AND status='queued' RETURNING id,recipient",
@@ -727,6 +749,12 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
             properties: { agent: { type: "string", enum: ["brain","advisor","engineer","skeptic","developer"] }, topic: { type: "string", minLength: 1, maxLength: 300 }, content: { type: "string", minLength: 1, maxLength: 5000 }, correlationId: { type: "string", maxLength: 100 } } }
         },
         {
+          name: "read_agent_message",
+          description: "Sprawdza status zadania wysłanego agentowi i pobiera jego trwałą odpowiedź, gdy będzie gotowa.",
+          inputSchema: { type: "object", required: ["id"], additionalProperties: false,
+            properties: { id: { type: "string", minLength: 1, maxLength: 100 } } }
+        },
+        {
           name: "read_agent_inbox",
           description: "Odczytuje skrzynkę wskazanego agenta.",
           inputSchema: { type: "object", required: ["agent"], additionalProperties: false,
@@ -779,6 +807,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       ask_cognitive_council: { method: "POST", path: "/api/integration/council", body: args },
       chat_with_agent: { method: "POST", path: "/api/integration/agent/chat", body: args },
       send_agent_message: { method: "POST", path: "/api/integration/agent/messages", body: args },
+      read_agent_message: { method: "GET", path: "/api/integration/agent/messages/" + encodeURIComponent(String(args.id ?? "")) },
       read_agent_inbox: { method: "GET", path: "/api/integration/agent/inbox/" + encodeURIComponent(String(args.agent ?? "")) + "?limit=" + encodeURIComponent(String(args.limit ?? 20)) },
       acknowledge_agent_message: { method: "POST", path: "/api/integration/agent/inbox/" + encodeURIComponent(String(args.id ?? "")) + "/ack", body: {} },
       read_advisor_inbox: { method: "GET", path: "/api/integration/inbox?limit=" + encodeURIComponent(String(args.limit ?? 10)) },
