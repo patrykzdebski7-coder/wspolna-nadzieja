@@ -75,7 +75,8 @@ test("worker clamps batch and retry bounds and safely ignores unsupported roles"
   const result = await runAgentMessageBatch({ pool, batchSize: 99, maxAttempts: 99, generateReply: async () => "unused" });
   assert.equal(result.claimed, 1);
   assert.deepEqual(result.results, [{ id: "bad", status: "ignored_invalid_role" }]);
-  const claim = pool.calls[0];
+  const claim = pool.calls.find(call => call.sql.includes("WITH candidates AS"));
+  assert.ok(claim);
   assert.equal(claim.params[1], 5);
   assert.equal(claim.params[4], 5);
 });
