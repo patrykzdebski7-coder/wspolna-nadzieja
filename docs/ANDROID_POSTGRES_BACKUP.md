@@ -83,7 +83,7 @@ Skopiuj zweryfikowany plik i sumę do pamięci współdzielonej Androida:
 ```sh
 mkdir -p ~/storage/shared/Download/WspolnaNadzieja-backup
 cp "$BACKUP" "$BACKUP.sha256" ~/storage/shared/Download/WspolnaNadzieja-backup/
-sha256sum -c ~/storage/shared/Download/WspolnaNadzieja-backup/"$(basename "$BACKUP").sha256"
+(cd ~/storage/shared/Download/WspolnaNadzieja-backup && sha256sum -c "$(basename "$BACKUP").sha256")
 ```
 
 Dodatkowo przechowuj drugą kopię w innym, kontrolowanym miejscu (np. zaszyfrowanym nośniku lub prywatnej przestrzeni plików). Nie publikuj dumpa ani nie wysyłaj go w publicznym repozytorium. Dump może zawierać dane osobowe, historię rozmów i inne poufne informacje.
