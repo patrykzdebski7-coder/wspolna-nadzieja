@@ -36,6 +36,16 @@ function createPool() {
         inbox.set(id, "read");
         return { rows: [{ id }], rowCount: 1 };
       }
+      if (statement.includes("LEFT JOIN agent_messages AS reply")) {
+        return params[0] === "job-result"
+          ? { rows: [{
+              id: "job-result", agent: "skeptic", status: "completed", attemptCount: 1,
+              lastError: null, correlationId: "corr-result", createdAt: "2026-12-25T10:00:00.000Z",
+              processedAt: "2026-12-25T10:00:02.000Z", replyId: "reply-result",
+              answer: "Wykryłem dwa ryzyka.", replyCreatedAt: "2026-12-25T10:00:02.000Z"
+            }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      }
       if (statement.startsWith("SELECT status FROM agent_messages")) {
         const status = inbox.get(params[0]);
         return status ? { rows: [{ status }], rowCount: 1 } : { rows: [], rowCount: 0 };
@@ -301,7 +311,7 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
   const listBody = await listed.json();
   assert.deepEqual(
     listBody.result.tools.map(tool => tool.name),
-    ["get_bridge_status", "ask_cognitive_council", "chat_with_agent", "send_agent_message", "read_agent_inbox", "acknowledge_agent_message", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
+    ["get_bridge_status", "ask_cognitive_council", "chat_with_agent", "send_agent_message", "read_agent_message", "read_agent_inbox", "acknowledge_agent_message", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
   );
   assert.ok(listBody.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
 
@@ -403,6 +413,27 @@ test("five-agent direct chat rejects invalid input and stores request plus answe
   assert.equal(inserts.at(-2).params[4], "test-conversation-1");
   assert.equal(inserts.at(-1).params[1], "brain");
   assert.equal(inserts.at(-1).params[4], "test-conversation-1");
+});
+
+test("five-agent message result endpoint returns durable reply and protects unknown IDs", async t => {
+  const bridge = await startBridgeServer(t, "test-bridge-token");
+  const denied = await fetch(bridge.url + "/api/integration/agent/messages/job-result");
+  assert.equal(denied.status, 401);
+
+  const response = await fetch(bridge.url + "/api/integration/agent/messages/job-result", { headers: bridge.headers });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.id, "job-result");
+  assert.equal(body.agent, "skeptic");
+  assert.equal(body.status, "completed");
+  assert.equal(body.answer, "Wykryłem dwa ryzyka.");
+  assert.equal(body.replyId, "reply-result");
+  assert.equal(body.correlationId, "corr-result");
+
+  const missing = await fetch(bridge.url + "/api/integration/agent/messages/not-found", { headers: bridge.headers });
+  assert.equal(missing.status, 404);
+  const malformed = await fetch(bridge.url + "/api/integration/agent/messages/bad%20id", { headers: bridge.headers });
+  assert.equal(malformed.status, 400);
 });
 
 test("five-agent inbox validates role and clamps requested page size", async t => {
