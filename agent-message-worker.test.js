@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runAgentMessageBatch, AGENT_MESSAGE_ROLES } from "./agent-message-worker.js";
+
+function fakePool(rows = []) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, params = []) {
+      calls.push({ sql: String(sql), params });
+      if (String(sql).includes("WITH candidates AS")) return { rows, rowCount: rows.length };
+      if (String(sql).includes("WITH reply AS")) return { rows: [{ id: params[5] }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    }
+  };
+}
+
+test("worker claims and processes all five supported roles with durable linked replies", async () => {
+  const rows = AGENT_MESSAGE_ROLES.map((recipient, index) => ({
+    id: "job-" + index, recipient, topic: "Review", content: "Assess this safely.",
+    correlation_id: "conversation-" + index, attempt_count: 1
+  }));
+  const pool = fakePool(rows);
+  const seen = [];
+  const result = await runAgentMessageBatch({
+    pool, batchSize: 5,
+    generateReply: async job => { seen.push(job); return "Reply from " + job.role; }
+  });
+  assert.equal(result.claimed, 5);
+  assert.deepEqual(seen.map(job => job.role), AGENT_MESSAGE_ROLES);
+  assert.ok(result.results.every(item => item.status === "completed"));
+  const claim = pool.calls.find(call => call.sql.includes("WITH candidates AS"));
+  assert.match(claim.sql, /FOR UPDATE SKIP LOCKED/);
+  assert.deepEqual(claim.params[0], AGENT_MESSAGE_ROLES);
+  const saves = pool.calls.filter(call => call.sql.includes("WITH reply AS"));
+  assert.equal(saves.length, 5);
+  for (let i = 0; i < saves.length; i++) {
+    assert.equal(saves[i].params[1], AGENT_MESSAGE_ROLES[i]);
+    assert.equal(saves[i].params[4], "conversation-" + i);
+    assert.equal(saves[i].params[5], "job-" + i);
+    assert.match(saves[i].sql, /claim_token = \$7/);
+  }
+});
+
+test("worker retries provider errors and permanently fails after configured attempts", async () => {
+  const row = { id: "job-fail", recipient: "brain", topic: "T", content: "C", correlation_id: "c", attempt_count: 3 };
+  const pool = fakePool([row]);
+  const result = await runAgentMessageBatch({
+    pool, maxAttempts: 3,
+    generateReply: async () => { throw new Error("provider unavailable"); }
+  });
+  assert.deepEqual(result.results, [{ id: "job-fail", status: "failed" }]);
+  const failure = pool.calls.find(call => call.sql.includes("SET status = CASE"));
+  assert.ok(failure);
+  assert.match(failure.sql, /attempt_count >= \$3 THEN 'failed' ELSE 'queued'/);
+  assert.equal(failure.params[0], "job-fail");
+  assert.equal(failure.params[2], 3);
+});
+
+test("worker does not persist empty replies and uses bounded inputs and outputs", async () => {
+  const pool = fakePool([{ id: "job-empty", recipient: "developer", topic: "x".repeat(500), content: "y".repeat(9000), correlation_id: null, attempt_count: 1 }]);
+  let input;
+  const result = await runAgentMessageBatch({
+    pool,
+    generateReply: async job => { input = job; return "   "; }
+  });
+  assert.equal(input.topic.length, 300);
+  assert.equal(input.content.length, 5000);
+  assert.deepEqual(result.results, [{ id: "job-empty", status: "retry_queued" }]);
+  assert.equal(pool.calls.filter(call => call.sql.includes("WITH reply AS")).length, 0);
+});
+
+test("worker clamps batch and retry bounds and safely ignores unsupported roles", async () => {
+  const pool = fakePool([{ id: "bad", recipient: "owner", topic: "T", content: "C", attempt_count: 1 }]);
+  const result = await runAgentMessageBatch({ pool, batchSize: 99, maxAttempts: 99, generateReply: async () => "unused" });
+  assert.equal(result.claimed, 1);
+  assert.deepEqual(result.results, [{ id: "bad", status: "ignored_invalid_role" }]);
+  const claim = pool.calls[0];
+  assert.equal(claim.params[1], 5);
+  assert.equal(claim.params[4], 5);
+});
