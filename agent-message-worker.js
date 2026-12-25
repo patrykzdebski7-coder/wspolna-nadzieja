@@ -77,27 +77,29 @@ export async function runAgentMessageBatch({
       }) || "").trim().slice(0, MAX_REPLY_CHARS);
       if (!answer) throw new Error("empty_agent_reply");
 
-      // Odpowiedź i zamknięcie zadania zapisują się w jednym statement.
-      // Claim token blokuje spóźnionego workera po wygaśnięciu lease.
+      // Najpierw warunkowo zamykamy zadanie z aktualnym claim tokenem.
+      // Dopiero RETURNING z UPDATE może utworzyć odpowiedź: spóźniony worker
+      // po utracie lease nie zapisze osieroconej ani podwójnej odpowiedzi.
+      // Całość jest jednym statement, więc błąd INSERT cofa również UPDATE.
       const saved = await pool.query(
-        `WITH reply AS (
+        `WITH completed AS (
+           UPDATE agent_messages
+           SET status = 'completed', processed_at = NOW(),
+               claim_token = NULL, lease_until = NULL, last_error = NULL
+           WHERE id = $6 AND status = 'processing' AND claim_token = $7
+           RETURNING id, recipient, topic, correlation_id
+         ),
+         reply AS (
            INSERT INTO agent_messages
              (id, sender, recipient, message_type, topic, content, correlation_id,
               reply_to, status, processed_at)
-           SELECT $1, $2, 'system', 'analysis_result', $3, $4, $5,
-                  $6, 'completed', NOW()
-           WHERE EXISTS (
-             SELECT 1 FROM agent_messages
-             WHERE id = $6 AND status = 'processing' AND claim_token = $7
-           )
+           SELECT $1, completed.recipient, 'system', 'analysis_result',
+                  completed.topic, $4, completed.correlation_id,
+                  completed.id, 'completed', NOW()
+           FROM completed
            RETURNING id
          )
-         UPDATE agent_messages
-         SET status = 'completed', processed_at = NOW(),
-             claim_token = NULL, lease_until = NULL, last_error = NULL
-         WHERE id = $6 AND status = 'processing' AND claim_token = $7
-           AND EXISTS (SELECT 1 FROM reply)
-         RETURNING id`,
+         SELECT id FROM reply`,
         [crypto.randomUUID(), role, topic, answer, row.correlation_id || null, row.id, claimToken]
       );
       results.push({ id: row.id, status: saved.rowCount ? "completed" : "lease_lost" });
