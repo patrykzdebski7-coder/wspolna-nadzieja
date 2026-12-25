@@ -63,6 +63,8 @@ test("worker retries provider errors and permanently fails after configured atte
   assert.match(failure.sql, /attempt_count >= \$3 THEN 'failed' ELSE 'queued'/);
   assert.equal(failure.params[0], "job-fail");
   assert.equal(failure.params[2], 3);
+  assert.equal(failure.params[3], "agent_generation_failed");
+  assert.doesNotMatch(failure.params[3], /provider unavailable/);
 });
 
 test("worker does not persist empty replies and bounds input sizes", async () => {
