@@ -70,7 +70,7 @@ Jeżeli polecenie zwróci błąd, nie traktuj pliku jako poprawnej kopii. Zachow
 test -s "$BACKUP" && echo "Plik istnieje i nie jest pusty"
 pg_restore --list "$BACKUP" > "${BACKUP}.toc"
 echo "pg_restore exit: $?"
-sha256sum "$BACKUP" | tee "${BACKUP}.sha256"
+(cd "$(dirname "$BACKUP")" && sha256sum "$(basename "$BACKUP")" > "$(basename "$BACKUP").sha256")
 ls -lh "$BACKUP" "${BACKUP}.toc" "${BACKUP}.sha256"
 ```
 
