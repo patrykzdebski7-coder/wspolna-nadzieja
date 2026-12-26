@@ -146,7 +146,7 @@ export async function getNeuralModelStatus(pool) {
     minimumSamplesForGuidance: MIN_TRAINING_SAMPLES,
     trained: state.samples >= MIN_TRAINING_SAMPLES,
     storage: pool ? "PostgreSQL (z pamięcią procesu jako awaryjny fallback)" : "pamięć procesu — nietrwała",
-    note: "Model ocenia przewidywaną użyteczność odpowiedzi na podstawie cech wiadomości i jawnych ocen użytkownika. Nie zastępuje modelu językowego."
+    note: "Model pomocniczy uczy się przewidywać ocenę odpowiedzi na podstawie cech pytania, długości odpowiedzi i jawnych ocen użytkownika. Nie uczy ani nie zmienia wag głównego modelu językowego."
   };
 }
 
