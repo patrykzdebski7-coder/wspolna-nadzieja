@@ -879,6 +879,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     let correlationId = null;
     try {
+      await ensureSchema();
       const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
       const memoryQuery = validation.value.topic + " " + validation.value.context;
       const [memoryResult, evidenceKnowledge] = await Promise.all([
