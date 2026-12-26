@@ -3,6 +3,7 @@ name: Chat and application tests
 on:
   push:
     branches:
+      - main
       - feat/open-world-visual-world
   pull_request:
     branches:
