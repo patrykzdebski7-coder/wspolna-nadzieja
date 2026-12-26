@@ -377,7 +377,7 @@
         body: JSON.stringify({ role: "brain", message: prompt, history, conversationId: chat.conversationId, mode: "balanced" })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Brak odpowiedzi Mózgu.");
-      chat.history.push({ role: "user", content: "Porozmawiaj ze mną, Nadziejo." });
+      chat.history.push({ role: "user", content: prompt });
       chat.history.push({ role: "assistant", content: data.answer });
       chat.database = data.database === true;
       saveChats();
