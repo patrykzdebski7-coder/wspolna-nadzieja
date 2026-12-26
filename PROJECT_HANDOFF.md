@@ -251,3 +251,10 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dodano test regresyjny potwierdzający obecność pełnego pliku checkpointu w kontekście, nawet gdy istnieje wiele innych plików repo.
 - Commity: `cd2befeb1a691f8061d03baa9519ed9e0ea015de` (retrieval), `690118e2ef8adde485b4fd6edab2d471a747a2c7` (test).
 - Nadal wymagana walidacja CI i wdrożenie do produkcji; dopiero po nim działający system produkcyjny będzie mógł przekazać tę wiedzę agentom.
+
+
+## 2026-12-26 — zakres dostępu GitHub/Render i poprawka CI
+
+Użytkownik doprecyzował, że Mózg i Doradca mają mieć dostęp do GitHub, Render, kodu, wszystkich plików i planów. Wymaganie zapisane w `docs/DEVELOPER_ACCESS_AND_TOOLING.md`: dynamiczny pełny odczyt z provenance; GitHub i Render jako rzeczywiste narzędzia; agentic loop; izolowane testy; zapisy wyłącznie na branchach roboczych i PR; operacje produkcyjne/sekrety/dane wymagają oddzielnej zgody. Nie wolno przedstawiać samego kontekstu promptu jako pełnego dostępu.
+
+W PR #136 wykryto błąd testu regresyjnego `always includes the durable project handoff...`: asercja regex była nadmiernie escapowana. Poprawiono ją w `tests/repository-intelligence.test.js`, commit `49db3ef5c91311e8f262449cdfa296fbab860203`. Workflowy dla nowego SHA zostały zakolejkowane, wyniki wymagają ponownego sprawdzenia. Render: workspace `tea-dckkklflot8c73dm7rfg`, usługa `wspolna-nadzieja` (`srv-dckli9eq1p3s73a94r0g`), produkcyjny branch `main`, auto-deploy po commitach; tylko odczyt stanu, bez zmian. Następny etap: pełny rejestr narzędzi i agentic loop z bezpiecznym wywoływaniem GitHub/Render.
