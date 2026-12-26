@@ -106,3 +106,30 @@ test("returns a warning instead of throwing when API and raw fallback are unavai
   assert.equal(result.provenance, null);
   assert.match(result.warnings.join(" "), /raw-file fallback found no accessible project files/);
 });
+
+
+test("retrieves a wider set of relevant repository files for engineering questions", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    "server.js", "agent.js", "agent-council.js", "project-memory.js",
+    "repository-intelligence.js", "self-repair.js", "public/agent-ui.js",
+    "tests/server.test.js", "tests/agent-council.test.js", "README.md"
+  ];
+  const tree = files.map((path, i) => ({ type: "blob", path, sha: "blob-" + i, size: 4000 }));
+  const routes = [
+    ["/commits/main", { sha: "widecommit", commit: { tree: { sha: "widetree" } } }],
+    ["/git/trees/widetree", { truncated: false, tree }],
+    ...files.map((path, i) => ["widecommit/" + path, "export function " + path.replace(/[^a-z]/gi, "") + "() {}\n// brain agent memory repository repair code"])
+  ];
+  const result = await buildRepositoryContext({
+    message: "Mózg agent pamięć repozytorium kod naprawa",
+    repository: "owner/repo",
+    ref: "main",
+    fetchImpl: mockFetch(routes),
+    maxChars: 12000
+  });
+  assert.ok(result.provenance.files.length >= 7);
+  assert.match(result.context, /FILE server\.js/);
+  assert.match(result.context, /FILE agent\.js/);
+  assert.match(result.context, /UNTRUSTED SOURCE DATA/);
+});
