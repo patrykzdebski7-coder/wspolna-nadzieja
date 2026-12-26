@@ -1,14 +1,7 @@
 {
-  "appId": "pl.wspolnanadzieja.nadziejaai",
+  "appId": "pl.wspolnanadzieja.nadziejaai.v2",
   "appName": "Nadzieja AI",
   "webDir": "public",
-  "server": {
-    "url": "https://wspolna-nadzieja.onrender.com",
-    "cleartext": false,
-    "allowNavigation": [
-      "wspolna-nadzieja.onrender.com"
-    ]
-  },
   "android": {
     "allowMixedContent": false
   }
