@@ -45,7 +45,7 @@
   const panel = document.createElement("section");
   panel.className = "world-ledger";
   panel.setAttribute("aria-label", "Pamięć i postęp świata");
-  panel.innerHTML = '<div class="ledger-heading"><span class="ledger-kicker">PAMIĘĆ ŚWIATA</span><strong>Każda wyprawa zostawia ślad</strong><small>Twoje odkrycia zmieniają historię tego świata na tym urządzeniu.</small></div><div class="ledger-stats"><div><strong id="worldDiscoveries">0</strong><span>Odkrycia</span></div><div><strong id="worldIdeas">0</strong><span>Pomysły</span></div><div><strong id="worldBonds">0</strong><span>Więzi</span></div><div><strong id="worldXp">0</strong><span>Iskry</span></div></div><p id="worldLastAction" class="ledger-last" aria-live="polite">Świat czeka na pierwsze odkrycie.</p><div id="worldRecent" class="ledger-recent"></div>';
+  panel.innerHTML = '<div class="ledger-heading"><span class="ledger-kicker">WSPÓLNA KRONIKA</span><strong>Świat pamięta nasze działania</strong><small>Odwiedziny są lokalne. Działania agentów i decyzje właściciela trafiają do wspólnej bazy PostgreSQL.</small></div><div class="ledger-stats"><div><strong id="worldDiscoveries">0</strong><span>Odkrycia lokalne</span></div><div><strong id="worldIdeas">0</strong><span>Pomysły lokalne</span></div><div><strong id="worldBonds">0</strong><span>Więzi lokalne</span></div><div><strong id="worldXp">0</strong><span>Iskry lokalne</span></div></div><p id="worldLastAction" class="ledger-last" aria-live="polite">Świat czeka na pierwsze odkrycie.</p><div id="worldRecent" class="ledger-recent"></div><div class="world-events-heading"><strong>Wydarzenia wspólnego świata</strong><span id="worldEventsStatus">Połącz panel właściciela, aby wczytać kronikę.</span></div><div id="worldEvents" class="world-events" aria-live="polite"></div>';
   root.append(panel);
   let state;
   try { state = core.normalize(JSON.parse(localStorage.getItem(KEY) || "null")); }
@@ -76,5 +76,43 @@
       render();
     });
   });
+  async function loadSharedEvents(token) {
+    const status = $("worldEventsStatus");
+    const list = $("worldEvents");
+    if (!token) { status.textContent = "Połącz panel właściciela, aby wczytać kronikę."; return; }
+    status.textContent = "Pobieram wspólną kronikę z PostgreSQL…";
+    try {
+      const response = await fetch("/api/agent/world/events?limit=20", { headers: { "X-Owner-Token": token } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "HTTP " + response.status);
+      list.replaceChildren();
+      const labels = {
+        council_completed: "Rada Agentów zakończyła analizę",
+        task_proposed: "Nowe zadanie zaproponowane",
+        task_approved: "Zadanie zatwierdzone przez właściciela",
+        task_rejected: "Propozycja odrzucona",
+        task_completed: "Agenci zakończyli zadanie",
+        memory_verified: "Wniosek przyjęty do pamięci",
+        memory_rejected: "Wniosek odrzucony"
+      };
+      for (const event of data.events || []) {
+        const article = document.createElement("article");
+        article.className = "world-event";
+        const title = document.createElement("strong");
+        title.textContent = labels[event.eventType] || "Wydarzenie świata";
+        const detail = document.createElement("span");
+        detail.textContent = event.title || event.summary || "";
+        const meta = document.createElement("small");
+        meta.textContent = (event.actor || "system") + " · " + new Date(event.createdAt).toLocaleString("pl-PL") + " · " + (event.state || "recorded");
+        article.append(title, detail, meta);
+        list.append(article);
+      }
+      status.textContent = "Wczytano " + (data.events || []).length + " zdarzeń ze wspólnej bazy.";
+      if (!(data.events || []).length) list.textContent = "Kronika jest gotowa. Pierwsze zatwierdzone działanie pojawi się tutaj.";
+    } catch (error) {
+      status.textContent = "Kronika chwilowo niedostępna: " + error.message;
+    }
+  }
+  window.addEventListener("wn:world-authenticated", event => loadSharedEvents(event.detail?.token || ""));
   render();
 })();
