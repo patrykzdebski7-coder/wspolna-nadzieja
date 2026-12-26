@@ -36,6 +36,13 @@ test("agent task finalization is atomic and fenced in real PostgreSQL", {
       CREATE TABLE agent_audit (
         id BIGSERIAL PRIMARY KEY, event TEXT, task_id TEXT, details JSONB
       );
+      CREATE TABLE agent_world_events (
+        id BIGSERIAL PRIMARY KEY, event_type TEXT NOT NULL, actor TEXT NOT NULL,
+        title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', source_id TEXT,
+        state TEXT NOT NULL DEFAULT 'recorded',
+        details JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     await pool.query(
@@ -60,6 +67,7 @@ test("agent task finalization is atomic and fenced in real PostgreSQL", {
     }]);
     assert.equal((await pool.query("SELECT count(*)::int AS count FROM agent_task_metrics WHERE task_id='task-success'")).rows[0].count, 1);
     assert.equal((await pool.query("SELECT count(*)::int AS count FROM agent_audit WHERE task_id='task-success' AND event='task_completed'")).rows[0].count, 1);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM agent_world_events WHERE source_id='task-success' AND event_type='task_completed'")).rows[0].count, 1);
 
     await pool.query(
       "INSERT INTO agent_tasks(id,status,lease_token) VALUES('task-stale','running','lease-new')"
