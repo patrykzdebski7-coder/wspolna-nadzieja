@@ -17,10 +17,29 @@
   const topic = document.querySelector("#topic");
   const debateOutput = document.querySelector("#debateOutput");
   const sendButton = document.querySelector("#send");
+  const chatVoiceToggle = document.querySelector("#chatVoiceToggle");
+  const CHAT_VOICE_KEY = "wn_chat_voice_enabled_v1";
+  let chatVoiceEnabled = false;
+  try { chatVoiceEnabled = localStorage.getItem(CHAT_VOICE_KEY) === "true"; } catch {}
   const debateButton = document.querySelector("#startDebate");
   if (!output || !message || !chatPanel || !debatePanel || !sendButton) {
     console.error("Wspólna Nadzieja: brak wymaganych elementów strony."); return;
   }
+
+  function updateChatVoiceButton() {
+    if (!chatVoiceToggle) return;
+    chatVoiceToggle.setAttribute("aria-pressed", String(chatVoiceEnabled));
+    chatVoiceToggle.textContent = chatVoiceEnabled ? "♫ Głos włączony" : "♫ Włącz głos";
+    chatVoiceToggle.classList.toggle("is-enabled", chatVoiceEnabled);
+  }
+  chatVoiceToggle?.addEventListener("click", () => {
+    chatVoiceEnabled = !chatVoiceEnabled;
+    try { localStorage.setItem(CHAT_VOICE_KEY, String(chatVoiceEnabled)); } catch {}
+    updateChatVoiceButton();
+    if (chatVoiceEnabled) window.WNAvatarSpeak?.("Cześć. Od teraz mogę czytać moje odpowiedzi na głos.");
+    else window.WNAvatarStopSpeaking?.();
+  });
+  updateChatVoiceButton();
 
   const STORAGE_KEY = "wspolna_nadzieja_chats_v2";
   let role = "brain", sending = false, debating = false;
@@ -201,6 +220,7 @@
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer, feedbackMessage: text, feedbackSubmitted: false });
+      if (chatVoiceEnabled) window.WNAvatarSpeak?.(data.answer);
       chat.database = data.database === true;
       saveChats();
       if (!chat.database) {
