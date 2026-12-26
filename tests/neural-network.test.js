@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordNeuralFeedback } from "../neural-network.js";
+import { extractNeuralFeatures, recordNeuralFeedback, trainNeuralQuality } from "../neural-network.js";
 
 test("neural feedback is rejected when PostgreSQL does not confirm the update", async () => {
   const initialState = {
-    version: 1,
+    version: 2,
     samples: 0,
     inputHidden: Array.from({ length: 8 }, () => Array(6).fill(0)),
     hiddenBias: Array(6).fill(0),
@@ -30,4 +30,27 @@ test("neural feedback is rejected when PostgreSQL does not confirm the update", 
     /Nie potwierdzono trwałego zapisu/
   );
   assert.ok(statements.some(statement => statement.startsWith("UPDATE neural_model_state")));
+});
+
+test("neural training features include the actual generated answer", () => {
+  const short = extractNeuralFeatures({ message: "Wyjaśnij API", answer: "OK" });
+  const detailed = extractNeuralFeatures({
+    message: "Wyjaśnij API",
+    answer: "API to interfejs programistyczny. Pozwala systemom wymieniać dane."
+  });
+  assert.equal(short.length, 8);
+  assert.equal(detailed.length, 8);
+  assert.ok(detailed[5] > short[5], "Dłuższa odpowiedź powinna zmienić cechę odpowiedzi");
+
+  const initial = {
+    version: 2,
+    samples: 0,
+    inputHidden: Array.from({ length: 8 }, () => Array(6).fill(0)),
+    hiddenBias: Array(6).fill(0),
+    hiddenOutput: Array(6).fill(0),
+    outputBias: 0
+  };
+  const trained = trainNeuralQuality(initial, detailed, 5);
+  assert.equal(trained.samples, 1);
+  assert.equal(trained.version, 2);
 });
