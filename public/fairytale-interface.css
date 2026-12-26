@@ -42,3 +42,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .chat-heading{align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.chat-avatar-portrait{transition:none}}
+
+
+/* Wspólnota ludzi i AI — nowa ilustracja głównego ekranu. */
+.hero-art{isolation:isolate;min-height:clamp(280px,38vw,440px);overflow:visible}
+.hero-community-scene{position:relative;z-index:2;display:block;width:min(100%,520px);height:auto;max-height:440px;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(104,132,255,.25));animation:community-float 7s ease-in-out infinite}
+.hero-art-caption{z-index:3}
+@keyframes community-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.hero-community-scene{animation:none}}
+@media(max-width:700px){.hero-art{min-height:260px}.hero-community-scene{max-height:310px}}
