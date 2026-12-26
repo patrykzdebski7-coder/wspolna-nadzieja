@@ -24,7 +24,7 @@
   }
 
   const STORAGE_KEY = "wspolna_nadzieja_chats_v2";
-  let role = "brain", sending = false, debating = false;
+  let role = "world", sending = false, debating = false;
   let chats = loadChats();
 
   function loadChats() {
