@@ -36,10 +36,75 @@
   }
   function getChat(name) {
     if (!chats[name] || !Array.isArray(chats[name].history)) {
-      chats[name] = { conversationId: makeId(), history: [] };
+      chats[name] = { conversationId: makeId(), history: [], archives: [] };
     }
     if (!chats[name].conversationId) chats[name].conversationId = makeId();
+    if (!Array.isArray(chats[name].archives)) chats[name].archives = [];
     return chats[name];
+  }
+  function archiveCurrentChat(name = role) {
+    const chat = getChat(name);
+    if (!chat.history.length) return;
+    chat.archives = chat.archives.filter(item => item.conversationId !== chat.conversationId);
+    chat.archives.unshift({
+      conversationId: chat.conversationId,
+      history: chat.history,
+      updatedAt: new Date().toISOString()
+    });
+    chat.archives = chat.archives.slice(0, 30);
+  }
+  function renderChatArchives() {
+    const select = document.querySelector("#chatArchive");
+    if (!select) return;
+    const chat = getChat(role);
+    const activeId = chat.conversationId;
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = ""; placeholder.textContent = "Archiwum rozmów";
+    select.append(placeholder);
+    for (const item of chat.archives) {
+      const option = document.createElement("option");
+      option.value = item.conversationId;
+      const firstUser = item.history.find(entry => entry.role === "user")?.content || "Rozmowa";
+      option.textContent = firstUser.slice(0, 54) + (firstUser.length > 54 ? "…" : "");
+      select.append(option);
+    }
+    select.value = "";
+    select.disabled = chat.archives.length === 0;
+  }
+  async function switchChat(conversationId) {
+    if (!conversationId || sending || debating) return;
+    const selectedRole = role;
+    const current = getChat(selectedRole);
+    const selected = current.archives.find(item => item.conversationId === conversationId);
+    if (!selected) return;
+    let history = selected.history;
+    try {
+      const data = await requestJSON("/api/conversations/" + encodeURIComponent(conversationId));
+      if (data.database && data.role === selectedRole && Array.isArray(data.history) && data.history.length >= history.length) {
+        history = data.history;
+      }
+    } catch (error) {
+      console.warn("Nie udało się odświeżyć archiwum z PostgreSQL:", error.message);
+    }
+    if (sending || debating || role !== selectedRole) return;
+    archiveCurrentChat(selectedRole);
+    const latest = getChat(selectedRole);
+    latest.archives = latest.archives.filter(item => item.conversationId !== conversationId);
+    chats[selectedRole] = {
+      conversationId: selected.conversationId,
+      history,
+      database: true,
+      archives: latest.archives
+    };
+    saveChats(); renderHistory();
+  }
+  function startNewChat() {
+    if (sending || debating) return;
+    archiveCurrentChat(role);
+    const previous = getChat(role);
+    chats[role] = { conversationId: makeId(), history: [], archives: previous.archives };
+    saveChats(); renderHistory(); message.focus();
   }
   function makeId() {
     return (globalThis.crypto?.randomUUID?.() || ("wn-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
@@ -119,6 +184,7 @@
       article.append(heading,paragraph,footer); output.append(article);
     }
     output.scrollTop = output.scrollHeight;
+    renderChatArchives();
   }
   function setBusy(value) {
     sending = value; message.disabled = value; sendButton.disabled = value;
@@ -183,6 +249,8 @@
     if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
     if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
+  document.querySelector("#newChat")?.addEventListener("click", startNewChat);
+  document.querySelector("#chatArchive")?.addEventListener("change", event => switchChat(event.target.value));
   document.querySelector("[data-open-agent]")?.addEventListener("click", () => {
     document.querySelector('[data-tab="agent"]')?.click();
   });
