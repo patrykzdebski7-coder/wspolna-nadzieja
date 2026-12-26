@@ -13,7 +13,7 @@ test("chat explicitly warns when the server does not confirm durable history per
 });
 
 test("chat persistence warning does not discard the successful AI answer", () => {
-  const answerIndex = app.indexOf('chat.history.push({ role: "assistant", content: data.answer });');
+  const answerIndex = app.indexOf('chat.history.push({ role: "assistant", content: data.answer,');
   const warningIndex = app.indexOf('if (!chat.database)', answerIndex);
   assert.ok(answerIndex >= 0 && warningIndex > answerIndex);
   assert.match(app.slice(answerIndex, warningIndex), /saveChats\(\)/);

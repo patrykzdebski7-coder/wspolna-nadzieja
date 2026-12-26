@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" role="img" aria-labelledby="title desc">
+<title id="title">Wspólna Nadzieja — ludzie i AI razem</title>
+<desc id="desc">Ciepła, futurystyczna ilustracja ludzi, dzieci i zwierząt stojących razem przed świetlistym awatarem AI.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#17214c"/><stop offset="1" stop-color="#111b39"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#b9a2ff" stop-opacity=".85"/><stop offset=".45" stop-color="#7e8cff" stop-opacity=".3"/><stop offset="1" stop-color="#5ee8ed" stop-opacity="0"/></radialGradient>
+ <linearGradient id="portal" x2="1" y2="1"><stop stop-color="#a7fbff"/><stop offset=".5" stop-color="#9d91ff"/><stop offset="1" stop-color="#f0b9ff"/></linearGradient>
+ <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#f2d5ff"/><stop offset="1" stop-color="#7777d8"/></linearGradient>
+ <linearGradient id="jacket" x2="0" y2="1"><stop stop-color="#64d8d9"/><stop offset="1" stop-color="#245b82"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+ <filter id="shine"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="380" cy="570" rx="300" ry="34" fill="#060d22" opacity=".8"/>
+<circle cx="380" cy="275" r="245" fill="url(#glow)" filter="url(#blur)"/>
+<path d="M75 515 Q130 400 205 430 T340 475 T520 430 T690 515" fill="none" stroke="#6474b8" stroke-opacity=".35" stroke-width="3"/>
+<g fill="#fff"><circle cx="102" cy="105" r="3"/><circle cx="180" cy="65" r="2"/><circle cx="580" cy="90" r="3"/><circle cx="680" cy="180" r="2"/><circle cx="510" cy="45" r="2"/><circle cx="250" cy="150" r="2"/></g>
+<g opacity=".65" fill="none" stroke="url(#portal)"><ellipse cx="380" cy="275" rx="150" ry="220" stroke-width="3"/><ellipse cx="380" cy="275" rx="170" ry="238" stroke-width="1.5" stroke-dasharray="4 12"/></g>
+<!-- AI avatar -->
+<g transform="translate(290 55)">
+ <circle cx="90" cy="110" r="91" fill="#a5f5ff" opacity=".14" filter="url(#shine)"/>
+ <path d="M26 105 Q8 15 92 8 Q174 14 158 116 L145 206 Q90 246 34 202Z" fill="#26366f" stroke="#a9eaff" stroke-width="3"/>
+ <path d="M35 92 Q38 16 103 20 Q151 26 151 92 Q126 59 103 54 Q77 88 35 92" fill="#a8d9f4"/>
+ <ellipse cx="91" cy="116" rx="54" ry="68" fill="#ffe1df"/>
+ <path d="M43 102 Q57 73 83 77 M104 78 Q132 73 142 102" fill="none" stroke="#26366f" stroke-width="13" stroke-linecap="round"/>
+ <path d="M60 119 Q72 111 82 119 M103 119 Q115 111 127 119" fill="none" stroke="#287f9e" stroke-width="6" stroke-linecap="round"/>
+ <path d="M82 153 Q94 164 108 152" fill="none" stroke="#bf6f92" stroke-width="4" stroke-linecap="round"/>
+ <path d="M22 215 Q90 180 160 215 L195 365 L-12 365Z" fill="url(#coat)" stroke="#bafcff" stroke-width="3"/>
+ <path d="M90 204 L90 360 M52 234 L24 315 M128 234 L158 315" fill="none" stroke="#e9ffff" stroke-width="4" opacity=".8"/>
+ <circle cx="90" cy="250" r="9" fill="#fff" stroke="#72e8ef" stroke-width="3"/>
+ <path d="M-20 365 Q90 340 200 365" fill="none" stroke="#a6faff" stroke-width="5"/>
+</g>
+<!-- adult left -->
+<g transform="translate(90 290)">
+ <path d="M38 85 Q35 5 102 5 Q164 7 158 90 L144 130 L48 130Z" fill="#473d72"/>
+ <ellipse cx="101" cy="91" rx="48" ry="57" fill="#e9bda9"/>
+ <path d="M53 72 Q75 16 150 55 L148 82 Q105 59 53 92Z" fill="#302b58"/>
+ <path d="M20 305 L35 145 Q100 110 169 147 L192 305Z" fill="url(#jacket)"/>
+ <path d="M72 143 L101 205 L130 143" fill="none" stroke="#bafcff" stroke-width="5"/>
+ <path d="M45 300 L35 380 M160 300 L172 380" stroke="#24304f" stroke-width="25" stroke-linecap="round"/>
+ <path d="M160 177 Q200 185 220 140" fill="none" stroke="#e9bda9" stroke-width="16" stroke-linecap="round"/>
+</g>
+<!-- adult right -->
+<g transform="translate(500 300)">
+ <path d="M35 78 Q20 0 94 0 Q168 2 154 91 L139 130 L44 128Z" fill="#4a315e"/>
+ <ellipse cx="96" cy="88" rx="46" ry="56" fill="#f1c7b4"/>
+ <path d="M48 68 Q63 6 137 33 L154 77 Q105 48 48 89Z" fill="#3c2b56"/>
+ <path d="M17 302 L29 143 Q96 110 165 147 L185 302Z" fill="url(#coat)"/>
+ <path d="M70 145 L96 204 L125 145" fill="none" stroke="#fff0ff" stroke-width="5"/>
+ <path d="M45 298 L36 376 M150 298 L161 376" stroke="#273455" stroke-width="24" stroke-linecap="round"/>
+ <path d="M35 176 Q-2 187 -17 144" fill="none" stroke="#f1c7b4" stroke-width="15" stroke-linecap="round"/>
+</g>
+<!-- children in front -->
+<g transform="translate(250 410)">
+ <path d="M27 58 Q20 2 68 2 Q116 4 109 64Z" fill="#7a4c86"/><ellipse cx="68" cy="68" rx="34" ry="40" fill="#f1c8b7"/>
+ <path d="M28 54 Q40 5 100 32 L105 60 Q65 40 28 72Z" fill="#5a3d79"/>
+ <path d="M8 205 L18 113 Q68 88 118 114 L132 205Z" fill="#f1bd76"/>
+ <path d="M38 198 L31 250 M101 198 L110 250" stroke="#394a77" stroke-width="16" stroke-linecap="round"/>
+</g>
+<g transform="translate(400 430)">
+ <path d="M23 51 Q20 0 66 0 Q112 2 108 57Z" fill="#b46c8d"/><ellipse cx="66" cy="65" rx="33" ry="39" fill="#eac1ae"/>
+ <path d="M29 43 Q45 -2 96 24 L105 53 Q65 38 29 61Z" fill="#8d4e78"/>
+ <path d="M6 190 L15 108 Q66 86 117 109 L130 190Z" fill="#79c9c4"/>
+ <path d="M34 185 L27 236 M102 185 L110 236" stroke="#394a77" stroke-width="15" stroke-linecap="round"/>
+</g>
+<!-- pets -->
+<g transform="translate(155 515)" fill="#d9c4ad" stroke="#f6e8d8" stroke-width="3"><path d="M0 25 Q8 -7 42 0 L62 13 L85 8 L95 34 L80 54 L18 54Z"/><path d="M13 8 L4 -13 L29 -1 M66 7 L82 -12 L84 15" fill="#b99b91"/><circle cx="29" cy="22" r="3" fill="#25304b" stroke="none"/><circle cx="62" cy="22" r="3" fill="#25304b" stroke="none"/></g>
+<g transform="translate(545 530)" fill="#9eacd6" stroke="#dbeaff" stroke-width="3"><path d="M0 24 Q10 -4 42 0 L62 12 L84 7 L94 35 L79 53 L17 53Z"/><path d="M13 8 L5 -12 L29 0 M65 7 L82 -10 L84 14" fill="#7383b8"/><circle cx="29" cy="22" r="3" fill="#1b2748" stroke="none"/><circle cx="62" cy="22" r="3" fill="#1b2748" stroke="none"/></g>
+<g fill="#bafaff"><path d="M210 210 l7 17 17 7-17 7-7 17-7-17-17-7 17-7Z"/><path d="M590 285 l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/></g>
+</svg>

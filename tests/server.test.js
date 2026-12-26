@@ -100,7 +100,7 @@ test("sieć neuronowa udostępnia stan bez ujawniania wag ani danych", async () 
 });
 
 test("ocena sieci neuronowej wymaga jawnej skali 1–5 i nie wywołuje modelu językowego", async () => {
-  for (const body of [{}, { message: "test", rating: 0 }, { message: "test", rating: 6 }, { message: "test", rating: 2.5 }]) {
+  for (const body of [{}, { message: "test", answer: "odpowiedź", rating: 0 }, { message: "test", answer: "odpowiedź", rating: 6 }, { message: "test", answer: "odpowiedź", rating: 2.5 }, { message: "test", rating: 5 }]) {
     const response = await fetch(baseUrl + "/api/neural/feedback", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -111,7 +111,7 @@ test("ocena sieci neuronowej wymaga jawnej skali 1–5 i nie wywołuje modelu j�
   const accepted = await fetch(baseUrl + "/api/neural/feedback", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ message: "Czy odpowiedź była pomocna?", rating: 5, role: "brain" })
+    body: JSON.stringify({ message: "Czy odpowiedź była pomocna?", answer: "Tak, oto konkretna odpowiedź.", rating: 5, role: "brain" })
   });
   assert.equal(accepted.status, 200);
   const data = await accepted.json();
@@ -212,6 +212,9 @@ test("czat zachowuje trwałą historię i awatar korzysta z tego samego mechaniz
   assert.ok(server.includes("historyCount: updatedHistory.length"), "Brak informacji o zapisanej długości historii");
   const app = readFileSync("public/app.js", "utf8");
   assert.ok(app.includes("data.history.length > chat.history.length"), "Frontend nie przywraca pełniejszej historii z serwera");
+  assert.ok(app.includes('requestJSON("/api/neural/feedback"'), "Interfejs czatu musi przekazywać ocenę odpowiedzi do modułu uczenia");
+  assert.ok(app.includes("feedbackMessage: text"), "Ocena musi być powiązana z konkretnym pytaniem użytkownika");
+  assert.ok(app.includes("answer: item.content"), "Ocena musi obejmować konkretną odpowiedź AI");
   assert.ok(server.includes("modeInstructions[mode]") && server.includes("{ maxTokens, temperature }"), "Tryby Mózgu nie wpływają na generowanie odpowiedzi");
   assert.ok(avatar.includes("wn_avatar_conversation_id_v1"), "Awatar nie ma trwałego identyfikatora rozmowy");
   assert.ok(avatar.includes("wn_avatar_history_v1"), "Awatar nie ma lokalnej kopii historii");

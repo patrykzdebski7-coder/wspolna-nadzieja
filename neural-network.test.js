@@ -18,7 +18,7 @@ test("ekstrakcja cech ogranicza zakres i rozpoznaje kontekst", () => {
   assert.equal(features[1], 1);
   assert.equal(features[2], 1);
   assert.equal(features[4], 1);
-  assert.equal(features[5], 1);
+  assert.equal(features[5], 0.15); // kontekst dodaje sygnał; długość odpowiedzi jest pusta w tym teście
   assert.equal(features[6], 1);
   assert.equal(features[7], 1);
 });
