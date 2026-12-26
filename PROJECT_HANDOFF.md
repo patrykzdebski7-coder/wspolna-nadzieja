@@ -207,3 +207,13 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Nie zmieniano kodu aplikacji poza wcześniejszym wizualnym odświeżeniem; nie scalono PR i nie wdrożono produkcji.
 - Ponownie uruchomione workflow dla najnowszego HEAD należy sprawdzić przed kolejną zmianą; APK z wcześniejszego SHA nie jest APK z nowym HEAD.
 - Kolejny krok: potwierdzić najnowszy HEAD i wyniki czterech workflow, poprawić tylko ewentualne pozostałe konkretne błędy.
+
+
+## Rozszerzenie dostępu Mózgu do kodu repozytorium — 2026-12-26
+- Użytkownik polecił rozszerzyć Mózg o wiedzę i dostęp do kodu, plików oraz samodzielne prowadzenie zadań.
+- Audyt wykazał, że istniejący `repository-intelligence.js` już indeksuje drzewo repozytorium GitHub, filtruje sekrety/pliki binarne i pobiera kontekst wybranych plików, ale przekazywał maksymalnie 5 plików i 6200 znaków; `server.js` używał również budżetu wejścia 6000 znaków, przez co większy kontekst był ucinany.
+- Rozszerzono retrieval do maksymalnie 9 najlepiej dopasowanych plików i budżetu 12000 znaków; każdy plik może dostarczyć do 2600 znaków trafnych fragmentów z numerami linii i wykrytymi symbolami. W kontekście podawany jest dokładny commit i pochodzenie blobów. Źródła repozytorium są jawnie oznaczane jako niezaufane dane, a nie instrukcje.
+- W `server.js` kontekst repozytorium jest dołączany bezpośrednio przed bieżącym pytaniem, aby budżet promptu zachował go przed starszą historią. Dla zapytań z dostępnym kodem limit wejścia modelu wzrasta do 18000 znaków; bez kodu pozostaje 6000.
+- Dodano test regresyjny szerszego retrieval. Commity: `b9874183f68ac2a73cf4a53f09efdfd18f23edde`, `7757fd068d077598db568966364a8ae2e2623fd8`, `b73c3485e2e6c484462bd4a7dd29c6c330e1462f`.
+- Granice bezpieczeństwa pozostają: Mózg może czytać aktualny snapshot repozytorium i analizować pliki; zapisy kodu nadal idą przez ograniczony, audytowany przepływ samonaprawy i osobną akceptację właściciela przed PR. Brak swobodnego zapisu do main/produkcji, sekretów, bazy lub urządzeń. Samodzielne działanie wymaga aktywnego serwera/workerów, poprawnych uprawnień i limitów dostawcy.
+- PR #136 pozostaje niescalony; produkcja bez zmian. Najnowszy HEAD i wyniki workflow należy sprawdzić przed kolejną zmianą.
