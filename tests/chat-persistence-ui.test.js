@@ -26,5 +26,6 @@ test("server history restore does not overwrite local messages changed during th
   const restore = app.slice(start, end);
   assert.match(restore, /const localSnapshot = JSON\.stringify\(chat\.history\)/);
   assert.match(restore, /const localHistoryUnchanged = JSON\.stringify\(chat\.history\) === localSnapshot/);
-  assert.match(restore, /if \(localHistoryUnchanged && data\.database/);
+  assert.match(restore, /if \(localHistoryUnchanged && data\.database && data\.role === name/);
+  assert.match(restore, /data\.history\.length >= chat\.history\.length/);
 });
