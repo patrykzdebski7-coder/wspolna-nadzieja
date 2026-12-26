@@ -296,7 +296,7 @@
         body: JSON.stringify({ role: "brain", message: prompt, history, conversationId: chat.conversationId })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Brak odpowiedzi Mózgu.");
-      chat.history.push({ role: "user", content: "[Rozmowa z awatarem] Porozmawiaj ze mną jako przewodniczka Krainy Nadziei." });
+      chat.history.push({ role: "user", content: prompt });
       chat.history.push({ role: "assistant", content: data.answer });
       chat.database = data.database === true;
       saveChats();
