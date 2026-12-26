@@ -62,7 +62,7 @@ export async function dispatchMcpRequest(body, { pool, audit = async () => {} } 
     const protocolVersion = requested === "2024-11-05" ? requested : PROTOCOL_VERSION;
     return response(id, {
       protocolVersion,
-      capabilities: { tools: { listChanged: false } },
+      capabilities: { tools: {} },
       serverInfo: SERVER_INFO
     });
   }
