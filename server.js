@@ -372,15 +372,17 @@ app.post("/api/neural/feedback", async (req, res) => {
   try {
     const body = req.body || {};
     const message = typeof body.message === "string" ? body.message.trim() : "";
+    const answer = typeof body.answer === "string" ? body.answer.trim() : "";
     const rating = Number(body.rating);
-    if (!message) return res.status(400).json({ error: "Brak wiadomości do oceny." });
-    if (message.length > 10000) return res.status(413).json({ error: "Wiadomość jest za długa." });
+    if (!message || !answer) return res.status(400).json({ error: "Do oceny potrzebne są wiadomość i odpowiedź AI." });
+    if (message.length > 10000 || answer.length > 10000) return res.status(413).json({ error: "Wiadomość lub odpowiedź jest za długa." });
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return res.status(400).json({ error: "Ocena musi być liczbą całkowitą od 1 do 5." });
     }
     const role = body.role === "advisor" ? "advisor" : "brain";
     const features = extractNeuralFeatures({
       message,
+      answer,
       role,
       context: typeof body.context === "string" ? body.context.slice(0, 6000) : "",
       historyCount: body.historyCount
