@@ -235,3 +235,10 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Bezpieczeństwo: bez ujawniania sekretów, swobodnego zapisu do produkcji/DB, merge ani deploy. Zmiany wyłącznie na branchu/PR; produkcja bez zmian.
 - Commity tej serii: `d318107`, `3eb270a`, `1678e0a`, `f1ddc16`, `abdf4cf`, `8e131d9`, `6edefa7`, `eabb2fa`, `ec2f34e`, `0ac270a` (ostatni test).
 - Po ostatnim commicie sprawdzić workflow CI, Chat/application, Agent checks i APK build; nie uznawać testów za zaliczone bez statusu success. Wcześniejszy fail testu pamięci (test 164) nie został jeszcze wyjaśniony z pełnego logu; sprawdzić, czy występuje nadal.
+
+
+### Przekazanie dotychczasowej historii bezpośrednio do Mózgu i Doradcy — 2026-12-26
+- Uzupełniono endpoint rozmów indywidualnych obu agentów: każde pobranie kontekstu repozytorium jawnie żąda także `PROJECT_HANDOFF.md`, czyli trwałego punktu wznowienia obejmującego wcześniejsze decyzje, implementacje, testy, ograniczenia i następne kroki.
+- Dzięki temu agenci otrzymują nie tylko aktualne pliki źródłowe, pamięć projektu i snapshot Render, ale także historię prac i plan kontynuacji z checkpointu. Dokument pozostaje źródłem prawdy; nie jest kopiowany statycznie do promptu.
+- Commit: `1dca35da0da0bde75867919d5ceae6a1d0775ff9`.
+- Ostatni znany PR #136 HEAD przed aktualizacją checkpointu: `1dca35da0da0bde75867919d5ceae6a1d0775ff9`. Po aktualizacji sprawdzić nowy HEAD i workflow. Bez merge/deploy do czasu pełnego CI i akceptacji.
