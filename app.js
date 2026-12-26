@@ -56,6 +56,7 @@
       output.textContent = role === "brain"
         ? "Witaj. Jestem Mózgiem Wspólnej Nadziei. Możemy rozpocząć rozmowę."
         : "Witaj. Jestem niezależnym Doradcą. Przedstaw mi problem lub pomysł.";
+      renderChatArchives();
       return;
     }
     for (const item of chat.history) {
@@ -93,7 +94,7 @@
   }
   function conversationTitle(history) {
     const first = history.find(item => item.role === "user" && item.content);
-    return (first?.content || "Nowa rozmowa").replace(/\\s+/g, " ").slice(0, 42);
+    return (first?.content || "Nowa rozmowa").replace(/\s+/g, " ").slice(0, 42);
   }
   function archiveCurrentChat() {
     const current = getChat(role);
