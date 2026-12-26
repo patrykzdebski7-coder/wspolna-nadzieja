@@ -30,7 +30,7 @@ test("relay renders conversation content as text and treats ChatGPT replies as u
 });
 
 test("PWA shell caches the relay page and script but excludes API responses", () => {
-  assert.match(worker, /wspolna-nadzieja-shell-v19/);
+  assert.match(worker, /wspolna-nadzieja-shell-v20/);
   assert.match(worker, /"\/most-chatgpt\.html"/);
   assert.match(worker, /"\/most-chatgpt\.js"/);
   assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
