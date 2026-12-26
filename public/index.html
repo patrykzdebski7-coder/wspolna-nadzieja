@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/overhaul.css">
   <link rel="stylesheet" href="/next-interface.css">
+  <link rel="stylesheet" href="/fairytale-interface.css">
   <title>Nadzieja AI — Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
 </head>
@@ -45,13 +46,14 @@
     <div class="hero-art" aria-hidden="true">
       <div class="hero-halo"></div>
       <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
-      <img src="/avatar-guide.svg" alt="" class="hero-character">
+      <img src="/human-ai-community.svg" alt="" class="hero-character hero-community-scene">
       <span class="hero-star star-a">✧</span><span class="hero-star star-b">✦</span><span class="hero-star star-c">·</span>
-      <span class="hero-art-caption">PUPUN <i>✦</i> TWÓJ TOWARZYSZ AI</span>
+      <span class="hero-art-caption">LUDZIE <i>＋</i> AI <i>✦</i> WSPÓLNA PRZYSZŁOŚĆ</span>
     </div>
   </section>
 
   <nav class="app-nav" aria-label="Główne moduły">
+    <button type="button" data-tab="world"><span class="nav-icon">✧</span><span class="nav-label">Świat</span></button>
     <button type="button" data-tab="brain" class="active"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
     <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="innovation"><span class="nav-icon">✧</span><span class="nav-label">Wynalazki</span></button>
@@ -88,12 +90,33 @@
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
     </section>
+    <section id="worldPanel" class="world-panel" hidden aria-labelledby="worldTitle">
+      <div class="world-heading"><p class="world-kicker">WSPÓLNA PRZESTRZEŃ · ROZDZIAŁ PIERWSZY</p><h2 id="worldTitle">Świat, który tworzymy razem</h2><p>To dopiero początek. Każdy moduł jest kolejną ścieżką, a Twoje pomysły pomogą nadać temu miejscu kształt.</p></div>
+      <div class="world-scene">
+        <div class="world-moon"></div><div class="world-mountain mountain-back"></div><div class="world-mountain mountain-front"></div>
+        <div class="world-gateway"><span>✦</span><strong>WSPÓLNA<br>PRZYSZŁOŚĆ</strong><small>człowiek + AI</small></div>
+        <div class="world-firefly firefly-one"></div><div class="world-firefly firefly-two"></div><div class="world-firefly firefly-three"></div>
+        <div class="world-scene-caption">Każda wielka zmiana zaczyna się od pierwszego kroku.</div>
+      </div>
+      <div class="world-places">
+        <button type="button" class="world-place" data-world-go="brain"><span>✧</span><strong>Wieża Mózgu</strong><small>Rozmawiaj, planuj i odkrywaj</small></button>
+        <button type="button" class="world-place" data-world-go="agent"><span>⌘</span><strong>Warsztat Agentów</strong><small>Wspólne zadania i działania</small></button>
+        <button type="button" class="world-place" data-world-go="innovation"><span>✺</span><strong>Ogród Wynalazków</strong><small>Pomysły, które mogą zmieniać świat</small></button>
+        <button type="button" class="world-place" data-world-go="avatar"><span>☼</span><strong>Dom Awatara</strong><small>Poznaj swoją towarzyszkę AI</small></button>
+      </div>
+      <p class="world-footnote"><span class="world-live-dot"></span> Świat jest rozwijany etapami. Widoczne miejsca prowadzą do istniejących modułów aplikacji.</p>
+    </section>
     <section id="chatPanel" class="chat-workspace">
       <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><span class="chat-status"><i></i> Online</span></header>
+      <div class="chat-avatar-strip" aria-label="Pupun — towarzyszka rozmowy">
+        <img src="/avatar-guide.svg" alt="" class="chat-avatar-portrait">
+        <div class="chat-avatar-copy"><strong>Pupun</strong><span>Twoja towarzyszka AI · może czytać odpowiedzi na głos</span></div>
+        <button type="button" id="chatVoiceToggle" aria-pressed="false">♫ Włącz głos</button>
+      </div>
       <div id="output" class="chat-messages" aria-live="polite" aria-label="Historia rozmowy">Ładowanie rozmowy…</div>
       <details class="chat-settings"><summary>Ustawienia odpowiedzi</summary><div class="brain-controls">
         <label for="brainMode">Styl pracy</label>
-        <select id="brainMode"><option value="quick">Krótko</option><option value="balanced" selected>Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
+        <select id="brainMode"><option value="quick" selected>Krótko</option><option value="balanced">Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
         <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
         <input id="brainCreativity" type="range" min="0" max="100" value="55">
       </div></details>
