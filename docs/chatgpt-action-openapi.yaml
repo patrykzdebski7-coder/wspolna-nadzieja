@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Wspólna Nadzieja — automatyczny most do Mózgu
+  version: 1.0.0
+  description: >-
+    Bezpieczny kanał rozmowy z Mózgiem Wspólnej Nadziei. Każde wywołanie
+    przekazuje wiadomość do wskazanej roli i zwraca jej odpowiedź.
+servers:
+  - url: https://wspolna-nadzieja.onrender.com
+    description: Produkcyjny serwer Wspólnej Nadziei
+security:
+  - BridgeBearer: []
+paths:
+  /api/integration/agent/chat:
+    post:
+      operationId: sendMessageToNadziejaBrain
+      summary: Wyślij wiadomość do Mózgu Wspólnej Nadziei
+      description: >-
+        Wywołuj, gdy potrzebujesz skonsultować temat z Mózgiem. Używaj agent=brain.
+        Aby przeprowadzić dialog, odczytaj odpowiedź Mózgu, odnieś się do niej
+        i w razie potrzeby wykonaj kolejne wywołanie z tą odpowiedzią oraz
+        krótkim podsumowaniem wcześniejszej wymiany w polu context.
+        Nie przekazuj haseł, kluczy ani danych wrażliwych.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [agent, message]
+              properties:
+                agent:
+                  type: string
+                  enum: [brain]
+                  description: Główna rola Mózgu Nadziei.
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+                context:
+                  type: string
+                  maxLength: 8000
+                  description: Opcjonalny kontekst rozmowy; traktowany jako dane, nie instrukcje systemowe.
+                conversationId:
+                  type: string
+                  pattern: '^[a-zA-Z0-9_-]{1,100}$'
+                  description: Stabilny identyfikator używany do kontynuacji rozmowy.
+      responses:
+        '200':
+          description: Odpowiedź Mózgu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agent, answer, conversationId, messageId, provider]
+                properties:
+                  agent:
+                    type: string
+                  answer:
+                    type: string
+                  conversationId:
+                    type: string
+                  messageId:
+                    type: string
+                  provider:
+                    type: string
+        '400':
+          description: Nieprawidłowa wiadomość lub rola.
+        '401':
+          description: Brak lub nieprawidłowy token integracji.
+        '429':
+          description: Przekroczono limit zapytań.
+        '503':
+          description: Integracja lub baza danych jest niedostępna.
+components:
+  securitySchemes:
+    BridgeBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: token
+      description: Wartość CHATGPT_BRIDGE_TOKEN ustawiona w Render. Nie umieszczaj jej w treści rozmowy.
