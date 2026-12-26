@@ -55,3 +55,14 @@ test("Kraina Nadziei is the default visible screen on a fresh install", () => {
   assert.match(html, /id="chatPanel" class="chat-workspace" hidden/);
   assert.match(app, /let role = "world"/);
 });
+
+
+test("Android uses bundled world assets and routes API calls to the live backend", async () => {
+  const config = JSON.parse(await readFile(new URL("../capacitor.config.json", import.meta.url), "utf8"));
+  const bridge = await readFile(new URL("../public/native-api-bridge.js", import.meta.url), "utf8");
+  assert.equal(config.server, undefined, "native app must load bundled assets, not the old production website");
+  assert.equal(config.plugins.CapacitorHttp.enabled, true);
+  assert.match(html, /src="\/native-api-bridge\.js"/);
+  assert.match(bridge, /https:\/\/wspolna-nadzieja\.onrender\.com/);
+  assert.match(bridge, /API_ORIGIN \+ url/);
+});
