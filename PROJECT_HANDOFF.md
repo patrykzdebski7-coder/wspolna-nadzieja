@@ -224,3 +224,14 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Zaktualizowano asercję, aby sprawdzała `modeInstructions[mode]` oraz warunkowy budżet `maxInputChars: projectCodeContext ? 18000 : 6000`. Commit: `c910da1bb198fafa489e023267d1ad224b254df7`.
 - To błąd testu kontraktowego po zmianie sygnatury opcji, nie potwierdzona awaria logiki trybów.
 - Należy sprawdzić nowe workflow dla bieżącego HEAD. Nie scalać ani nie wdrażać bez zielonego CI i przeglądu.
+
+
+## Wspólny dostęp Mózgu i Doradcy do kodu, pamięci i statusu aplikacji — 2026-12-26
+- Użytkownik polecił wdrożyć te możliwości obu agentom. Zmiany zapisano na roboczym branchu PR #136; nie scalono PR ani nie wdrożono produkcji.
+- `repository-intelligence.js`: indeks drzewa repozytorium obejmuje nie-sekretne i nie-binarne pliki (do 1200 wpisów; ograniczenie GitHub tree jest raportowane), kontekst zawiera mapę maksymalnie 100 ścieżek, do 12 najlepiej dopasowanych plików, fragmenty z numerami linii, symbole i pochodzenie commit/blob. Gdy wiadomość wskazuje konkretną ścieżkę, retrieval preferuje ten plik i przekazuje go w całości w granicach budżetu kontekstu. Kod jest oznaczony jako niezaufane dane. Dodano testy mapy repo i dokładnego odczytu pliku.
+- `agent.js`: endpoint bezpośredniej rozmowy Mózgu/Doradcy pobiera niezależnie kontekst repozytorium, zatwierdzoną/oczekującą wiedzę pamięci projektu i — dla pytań o stan/produkcję/Render — odczytowy snapshot usług. Obie role dostają tę samą bazę dowodów, ale różne wskazówki: Mózg jako główny operator, Doradca jako niezależny recenzent. Zwiększono budżet promptu do 16000 znaków.
+- `docs/DEVELOPER_ACCESS_AND_TOOLING.md`: opisano architekturę i granice uprawnień.
+- Ważne ograniczenie: to nie oznacza jeszcze pełnego autonomicznego tool-calling loop w czacie. Agenci otrzymują kontekst i snapshoty, ale nie mają jeszcze uniwersalnego rejestru wywoływalnych narzędzi do odczytu/edycji repo, uruchamiania testów, tworzenia PR i operacji modułów aplikacji w toku rozmowy. To pozostaje kolejnym etapem implementacji; nie należy deklarować, że już zastąpili ChatGPT w wykonywaniu wszystkich działań.
+- Bezpieczeństwo: bez ujawniania sekretów, swobodnego zapisu do produkcji/DB, merge ani deploy. Zmiany wyłącznie na branchu/PR; produkcja bez zmian.
+- Commity tej serii: `d318107`, `3eb270a`, `1678e0a`, `f1ddc16`, `abdf4cf`, `8e131d9`, `6edefa7`, `eabb2fa`, `ec2f34e`, `0ac270a` (ostatni test).
+- Po ostatnim commicie sprawdzić workflow CI, Chat/application, Agent checks i APK build; nie uznawać testów za zaliczone bez statusu success. Wcześniejszy fail testu pamięci (test 164) nie został jeszcze wyjaśniony z pełnego logu; sprawdzić, czy występuje nadal.
