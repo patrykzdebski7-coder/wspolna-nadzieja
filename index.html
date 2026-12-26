@@ -42,8 +42,24 @@
     </section>
     <section id="chatPanel" hidden>
       <h2 id="panelTitle">Mózg</h2>
+      <div class="chat-toolbar" aria-label="Narzędzia rozmowy">
+        <label for="chatMode">Styl odpowiedzi
+          <select id="chatMode">
+            <option value="balanced">Zrównoważony</option>
+            <option value="quick">Szybki</option>
+            <option value="deep">Analityczny</option>
+            <option value="creative">Kreatywny</option>
+          </select>
+        </label>
+        <label for="chatArchive">Historia
+          <select id="chatArchive"><option value="">Bieżąca rozmowa</option></select>
+        </label>
+        <button type="button" id="newChat">Nowa rozmowa</button>
+        <button type="button" id="exportChat">Eksportuj TXT</button>
+      </div>
+      <p id="chatStatus" class="foot" aria-live="polite">Historia zapisuje się na tym urządzeniu i — gdy baza jest dostępna — na serwerze.</p>
       <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
-      <textarea id="message" rows="4" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea>
+      <textarea id="message" rows="4" maxlength="10000" placeholder="Napisz wiadomość… (Enter wysyła, Shift+Enter — nowa linia)" aria-label="Wiadomość"></textarea>
       <button type="button" id="send">Wyślij</button>
     </section>
     <section id="debatePanel" hidden>
