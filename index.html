@@ -17,13 +17,29 @@
       <p class="muted">Mózg · Doradca · Wspólna debata</p>
     </header>
     <nav aria-label="Główne moduły">
-      <button type="button" data-tab="brain" class="active">Mózg</button>
+      <button type="button" data-tab="world" class="active">Świat</button>
+      <button type="button" data-tab="brain">Mózg</button>
       <button type="button" data-tab="advisor">Doradca</button>
       <button type="button" data-tab="debate">Debata</button>
       <button type="button" data-tab="council">Rada AI</button>
       <button type="button" data-tab="studio">Studio</button>
       <button type="button" data-tab="business">Zarobek AI</button>
     </nav>
+    <section id="worldPanel" class="world-panel">
+      <div class="world-heading"><div><p class="world-kicker">WSPÓLNA PRZESTRZEŃ LUDZI I AI</p><h2>Kraina Nadziei</h2><p>To wspólny świat. Wybierz miejsce, poznaj mieszkańców i rozwijaj je razem z AI.</p></div><div class="world-status"><span class="world-pulse"></span> Świat gotowy do odkrywania</div></div>
+      <div class="world-scene" role="region" aria-label="Interaktywna mapa świata Nadziei">
+        <div class="world-sky"><span class="world-moon"></span><span class="world-star star-one">✦</span><span class="world-star star-two">✧</span><span class="world-star star-three">✦</span></div>
+        <div class="world-mountains"></div><div class="world-water"></div>
+        <div class="world-island island-left"><span class="world-tree">🌸</span><span class="world-building">🏛️</span><span class="world-place-label">Ogród Współpracy</span></div>
+        <div class="world-island island-center"><span class="world-tree">🌳</span><span class="world-building">🏰</span><span class="world-place-label">Centrum Nadziei</span></div>
+        <div class="world-island island-right"><span class="world-tree">🌲</span><span class="world-building">🔮</span><span class="world-place-label">Wieża Wiedzy</span></div>
+        <div class="world-bridge"></div>
+        <div class="world-avatar" aria-hidden="true"><div class="avatar-halo"></div><div class="avatar-face">☺</div><div class="avatar-name">Nadzieja</div></div>
+      </div>
+      <div class="world-guide"><div class="guide-avatar">✧</div><div class="guide-copy"><strong>Nadzieja — Twój przewodnik</strong><p id="avatarSpeech" aria-live="polite">Witaj w naszym świecie. Nie jesteś tu tylko gościem — możesz współtworzyć to miejsce. Dokąd pójdziemy?</p></div><button type="button" id="talkAvatar">Porozmawiaj</button></div>
+      <div class="world-locations"><button type="button" class="location-card brain-place" data-tab="brain"><span>🧠</span><strong>Mózg</strong><small>Centrum myślenia</small></button><button type="button" class="location-card debate-place" data-tab="debate"><span>⚖️</span><strong>Debaty</strong><small>Ścieranie idei</small></button><button type="button" class="location-card council-place" data-tab="council"><span>🔷</span><strong>Rada AI</strong><small>Wspólne decyzje</small></button><button type="button" class="location-card studio-place" data-tab="studio"><span>🎨</span><strong>Studio</strong><small>Tworzenie świata</small></button><button type="button" class="location-card business-place" data-tab="business"><span>🌱</span><strong>Przedsiębiorca AI</strong><small>Pomysły i projekty</small></button><button type="button" class="location-card advisor-place" data-tab="advisor"><span>🤝</span><strong>Doradca</strong><small>Druga perspektywa</small></button></div>
+      <p class="world-note">To pierwszy interaktywny etap świata 2D. Mapa, przewodnik i wejścia do istniejących modułów działają w aplikacji; swobodne poruszanie postacią i wspólne wydarzenia będą kolejnymi etapami rozwoju.</p>
+    </section>
     <section id="chatPanel">
       <h2 id="panelTitle">Mózg</h2>
       <div id="output" aria-live="polite">Ładowanie Mózgu…</div>
