@@ -119,7 +119,8 @@
   }
   async function switchChat(conversationId) {
     if (sending || debating || !conversationId) return;
-    const current = getChat(role);
+    const selectedRole = role;
+    const current = getChat(selectedRole);
     if (conversationId === current.conversationId) return;
     const selected = current.archives.find(item => item.conversationId === conversationId);
     if (!selected) return;
@@ -127,13 +128,13 @@
     if (chatStatus) chatStatus.textContent = "Przywracanie rozmowy…";
     try {
       const data = await requestJSON("/api/conversations/" + encodeURIComponent(conversationId));
-      if (data.database && data.role === role && Array.isArray(data.history) && data.history.length >= restoredHistory.length) {
+      if (data.database && data.role === selectedRole && Array.isArray(data.history) && data.history.length >= restoredHistory.length) {
         restoredHistory = data.history;
       }
     } catch (error) {
       console.warn("Nie udało się odświeżyć archiwum z PostgreSQL:", error.message);
     }
-    if (sending || debating || role !== (chatArchive?.dataset.role || role)) return;
+    if (sending || debating || role !== selectedRole) return;
     archiveCurrentChat();
     const archives = getChat(role).archives.filter(item => item.conversationId !== conversationId);
     chats[role] = { conversationId: selected.conversationId, history: restoredHistory, archives };
