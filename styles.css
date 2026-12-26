@@ -98,3 +98,20 @@ body[data-theme="world"] .wrap{max-width:1120px;background:rgba(9,17,36,.94);bor
 .world-locations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.location-card{min-height:100px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:13px;border-radius:14px;text-align:left;background:#1a2848;border-color:#46577f}.location-card span{font-size:23px}.location-card strong{font-size:13px}.location-card small{font-size:11px;color:#b3c2df;font-weight:400}.brain-place{background:linear-gradient(140deg,#124e58,#172b43);border-color:#318b91}.debate-place{background:linear-gradient(140deg,#4a2b67,#242341);border-color:#8660a9}.council-place{background:linear-gradient(140deg,#174b77,#1a2e4a);border-color:#478ac2}.studio-place{background:linear-gradient(140deg,#693a62,#2d2446);border-color:#a96a9b}.business-place{background:linear-gradient(140deg,#28583e,#1b3b39);border-color:#5a9a72}.advisor-place{background:linear-gradient(140deg,#31546b,#20364d);border-color:#6d9bb4}
 .world-note{font-size:11px;color:#9eaccb;text-align:center;margin:14px 0 2px}
 @media(max-width:600px){.world-locations{grid-template-columns:repeat(2,minmax(0,1fr))}.world-guide{align-items:flex-start;flex-wrap:wrap}.world-guide button{width:100%}.world-scene{border-radius:14px}.world-island{width:30%}.island-center{width:34%}}
+
+
+/* Sterowanie i ruch postaci w Krainie Nadziei */
+.world-scene{touch-action:pan-y}
+.world-avatar{left:48%;bottom:7%;transition:left .22s ease,bottom .22s ease;will-change:left,bottom;pointer-events:none}
+.world-avatar.is-moving .avatar-halo{animation-duration:1s}
+.world-avatar.is-moving .avatar-face{filter:brightness(1.12)}
+.world-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid #536a9d;border-radius:14px;background:linear-gradient(100deg,#152b4b,#202448)}
+.world-controls>span{font-size:13px;font-weight:700;color:#dce8ff}
+.world-controls small{color:#aabbdc;font-size:11px}
+.world-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,34px);gap:4px}
+.world-dpad button{min-height:32px;padding:3px;background:#263f70;border-color:#7899df;font-size:18px;line-height:1}
+.world-dpad button[data-move="up"]{grid-column:2;grid-row:1}
+.world-dpad button[data-move="left"]{grid-column:1;grid-row:2}
+.world-dpad button[data-move="down"]{grid-column:2;grid-row:2}
+.world-dpad button[data-move="right"]{grid-column:3;grid-row:2}
+@media(max-width:600px){.world-controls{justify-content:center;text-align:center}.world-controls>span,.world-controls small{width:100%}.world-dpad{margin:auto}}
