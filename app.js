@@ -283,10 +283,27 @@
   document.body.dataset.theme = "world";
   const talkAvatar = document.querySelector("#talkAvatar");
   const avatarSpeech = document.querySelector("#avatarSpeech");
-  if (talkAvatar && avatarSpeech) talkAvatar.addEventListener("click", () => {
-    const lines = ["Jestem tutaj. Możemy wspólnie planować, rozmawiać i rozwijać kolejne miejsca tego świata.", "Każdy moduł ma własny charakter. Wybierz miejsce na mapie, a przejdziemy tam razem.", "Ten świat ma rosnąć dzięki naszym działaniom. Co dziś stworzymy?"];
-    const next = Number(talkAvatar.dataset.line || 0) % lines.length;
-    avatarSpeech.textContent = lines[next]; talkAvatar.dataset.line = String(next + 1);
+  if (talkAvatar && avatarSpeech) talkAvatar.addEventListener("click", async () => {
+    if (talkAvatar.disabled) return;
+    const chat = getChat("brain");
+    const prompt = "Jesteś przewodniczką Krainy Nadziei, interaktywną postacią w świecie Wspólnej Nadziei. Rozmawiasz po polsku, ciepło, konkretnie i naturalnie. Znasz kontekst wspólnego świata ludzi i AI. Odpowiedz krótko (2–4 zdania), nawiąż do eksploracji świata i zaproponuj jeden sensowny następny krok. Nie twierdź, że możesz wykonywać działania, których aplikacja nie obsługuje. Użytkownik podchodzi do Ciebie i chce porozmawiać.";
+    talkAvatar.disabled = true;
+    avatarSpeech.textContent = "Nadzieja zastanawia się, co Ci odpowiedzieć…";
+    try {
+      const history = chat.history.slice(-10);
+      const data = await requestJSON("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ role: "brain", message: prompt, history, conversationId: chat.conversationId })
+      });
+      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Brak odpowiedzi Mózgu.");
+      chat.history.push({ role: "user", content: "[Rozmowa z awatarem] Porozmawiaj ze mną jako przewodniczka Krainy Nadziei." });
+      chat.history.push({ role: "assistant", content: data.answer });
+      chat.database = data.database === true;
+      saveChats();
+      avatarSpeech.textContent = data.answer;
+    } catch (error) {
+      avatarSpeech.textContent = "Nie mogę teraz połączyć się z Mózgiem: " + error.message;
+    } finally { talkAvatar.disabled = false; }
   });
 
   // Swobodne poruszanie przewodnikiem po mapie; pozycja jest lokalnie zapamiętywana.
