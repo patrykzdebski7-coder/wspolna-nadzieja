@@ -102,3 +102,5 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Nowe testy `tests/open-world.test.js` zostały dodane do gałęzi, sprawdzają ekran świata, lokacje, ruch, zapis postępu i integrację nawigacji z istniejącymi modułami. Ich wynik nie jest jeszcze potwierdzony.
 
 - Dodatkowo wykryto trzecią asercję cache v21 w `tests/entrepreneur-sales-pipeline.test.js`; zaktualizowano ją do v22. Najnowsza zmiana testowa: `28f7d123fd8a95e9f26e3964a4476a8c01e0f744`. Czeka na ponowne potwierdzenie CI.
+
+- Włączono `public/world.js` do kontroli składni w `tests/server.test.js`. Commit: `88ebb4903dd9c1bd5322d284bfc3a1b7cf1155e1`. Oczekujemy na Actions dla najnowszego commita, w tym testy i build APK.
