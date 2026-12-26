@@ -242,3 +242,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dzięki temu agenci otrzymują nie tylko aktualne pliki źródłowe, pamięć projektu i snapshot Render, ale także historię prac i plan kontynuacji z checkpointu. Dokument pozostaje źródłem prawdy; nie jest kopiowany statycznie do promptu.
 - Commit: `1dca35da0da0bde75867919d5ceae6a1d0775ff9`.
 - Ostatni znany PR #136 HEAD przed aktualizacją checkpointu: `1dca35da0da0bde75867919d5ceae6a1d0775ff9`. Po aktualizacji sprawdzić nowy HEAD i workflow. Bez merge/deploy do czasu pełnego CI i akceptacji.
+
+
+### Wymuszenie przekazania historii projektu do kontekstu agentów — 2026-12-26
+- `repository-intelligence.js` traktuje teraz `PROJECT_HANDOFF.md` oraz `docs/AI_COLLABORATION_HANDOFF_GPT6.md` jako pliki obowiązkowe w kontekście agentów Brain/Advisor, niezależnie od dopasowania słów kluczowych; pliki są wybierane przed rankingiem pozostałych źródeł.
+- Awaryjny indeks raw GitHub uwzględnia również oba pliki przekazania wiedzy.
+- Endpoint indywidualnych rozmów Brain/Advisor jawnie żąda `PROJECT_HANDOFF.md`; mechanizm wspólnego retrieval dodaje go do kontekstu. Zmiana dotyczy także kontekstu rady kognitywnej, ponieważ ten sam retrieval ma obowiązkowe pliki ciągłości.
+- Dodano test regresyjny potwierdzający obecność pełnego pliku checkpointu w kontekście, nawet gdy istnieje wiele innych plików repo.
+- Commity: `cd2befeb1a691f8061d03baa9519ed9e0ea015de` (retrieval), `690118e2ef8adde485b4fd6edab2d471a747a2c7` (test).
+- Nadal wymagana walidacja CI i wdrożenie do produkcji; dopiero po nim działający system produkcyjny będzie mógł przekazać tę wiedzę agentom.
