@@ -160,7 +160,7 @@ test("provides a repository-wide path map while retrieving the most relevant sou
 
 test("reads the complete requested file within the context budget", async () => {
   clearRepositoryIntelligenceCache();
-  const source = "export function first() {}\\nexport function second() {}\\nexport function third() {}";
+  const source = ["export function first() {}", "export function second() {}", "export function third() {}"].join(String.fromCharCode(10));
   const fetchImpl = mockFetch([
     ["/commits/main", { sha: "exactcommit", commit: { tree: { sha: "exacttree" } } }],
     ["/git/trees/exacttree", { truncated: false, tree: [
