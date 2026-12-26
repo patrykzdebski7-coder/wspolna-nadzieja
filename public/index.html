@@ -53,6 +53,7 @@
   </section>
 
   <nav class="app-nav" aria-label="Główne moduły">
+    <button type="button" data-tab="world"><span class="nav-icon">✧</span><span class="nav-label">Świat</span></button>
     <button type="button" data-tab="brain" class="active"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
     <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="innovation"><span class="nav-icon">✧</span><span class="nav-label">Wynalazki</span></button>
@@ -88,6 +89,22 @@
         <p id="innovationStatus" class="foot" aria-live="polite">Analiza ma dwa przebiegi modelu i może trwać dłużej niż zwykły czat.</p>
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
+    </section>
+    <section id="worldPanel" class="world-panel" hidden aria-labelledby="worldTitle">
+      <div class="world-heading"><p class="world-kicker">WSPÓLNA PRZESTRZEŃ · ROZDZIAŁ PIERWSZY</p><h2 id="worldTitle">Świat, który tworzymy razem</h2><p>To dopiero początek. Każdy moduł jest kolejną ścieżką, a Twoje pomysły pomogą nadać temu miejscu kształt.</p></div>
+      <div class="world-scene">
+        <div class="world-moon"></div><div class="world-mountain mountain-back"></div><div class="world-mountain mountain-front"></div>
+        <div class="world-gateway"><span>✦</span><strong>WSPÓLNA<br>PRZYSZŁOŚĆ</strong><small>człowiek + AI</small></div>
+        <div class="world-firefly firefly-one"></div><div class="world-firefly firefly-two"></div><div class="world-firefly firefly-three"></div>
+        <div class="world-scene-caption">Każda wielka zmiana zaczyna się od pierwszego kroku.</div>
+      </div>
+      <div class="world-places">
+        <button type="button" class="world-place" data-world-go="brain"><span>✧</span><strong>Wieża Mózgu</strong><small>Rozmawiaj, planuj i odkrywaj</small></button>
+        <button type="button" class="world-place" data-world-go="agent"><span>⌘</span><strong>Warsztat Agentów</strong><small>Wspólne zadania i działania</small></button>
+        <button type="button" class="world-place" data-world-go="innovation"><span>✺</span><strong>Ogród Wynalazków</strong><small>Pomysły, które mogą zmieniać świat</small></button>
+        <button type="button" class="world-place" data-world-go="avatar"><span>☼</span><strong>Dom Awatara</strong><small>Poznaj swoją towarzyszkę AI</small></button>
+      </div>
+      <p class="world-footnote"><span class="world-live-dot"></span> Świat jest rozwijany etapami. Widoczne miejsca prowadzą do istniejących modułów aplikacji.</p>
     </section>
     <section id="chatPanel" class="chat-workspace">
       <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><span class="chat-status"><i></i> Online</span></header>
