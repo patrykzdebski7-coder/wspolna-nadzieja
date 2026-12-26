@@ -525,7 +525,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       const history = prior.rows.map(row => ({ role: row.sender === "system" ? "user" : "assistant", content: String(row.content).slice(0, 4000) }));
       const [repositoryKnowledge, memoryRows, evidenceRows] = await Promise.all([
         buildRepositoryContext({
-          message,
+          message: message + " PROJECT_HANDOFF.md — pełna historia prac, decyzje, wyniki testów i następne kroki projektu",
           repository: REPOSITORY,
           ref: REPOSITORY_REF,
           token: process.env.GITHUB_TOKEN || "",
