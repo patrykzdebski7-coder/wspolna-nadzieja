@@ -198,3 +198,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - `capacitor.config.json` ustawia `appId=pl.wspolnanadzieja.nadziejaai`, `appName=Nadzieja AI`, `webDir=public`; Android używa lokalnie spakowanych zasobów i CapacitorHttp do wywołań API na produkcyjnym backendzie.
 - Nie wykonano instalacji na fizycznym Androidzie ani testu end-to-end na urządzeniu. PR nie został scalony i produkcja nie została zmieniona.
 - Następny krok: instalacja APK na urządzeniu użytkownika i zebranie ewentualnego komunikatu błędu; potem poprawki tylko na branchu, ponowny pełny CI i nowy APK.
+
+
+## Naprawa testów po odświeżeniu wyglądu — 2026-12-26 21:20 (Europe/Warsaw)
+- Wznowiono pracę na PR #136; HEAD przed poprawką: `58e76fad15707fb8d2a7da648a1b8f1c1b7b4a94`.
+- Dla tego SHA workflow `CI`, `Chat and application tests` i `Agent implementation checks` zakończyły się błędem w dwóch testach, które nadal oczekiwały cache Service Workera v22, podczas gdy poprawny `public/sw.js` ma v23. Błędy: `tests/chatgpt-relay.test.js` oraz `tests/entrepreneur-sales-pipeline.test.js`. Build APK pozostawał w toku.
+- Zaktualizowano obie asercje testowe z v22 na v23. Commity: `7b85492130d14ca75c1dbcf3b5b02bbcc82d37af` i `3dc384b059c9f495866f41875afa5a65ba345b69`.
+- Nie zmieniano kodu aplikacji poza wcześniejszym wizualnym odświeżeniem; nie scalono PR i nie wdrożono produkcji.
+- Ponownie uruchomione workflow dla najnowszego HEAD należy sprawdzić przed kolejną zmianą; APK z wcześniejszego SHA nie jest APK z nowym HEAD.
+- Kolejny krok: potwierdzić najnowszy HEAD i wyniki czterech workflow, poprawić tylko ewentualne pozostałe konkretne błędy.
