@@ -66,3 +66,67 @@ textarea:focus { outline: 2px solid #459ddd; outline-offset: 2px; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+
+/* Otwarty świat Nadziei — osobna oprawa wizualna i motywy modułów */
+body[data-theme="world"]{background:radial-gradient(ellipse at 50% 0%,#263d68 0,#11172e 48%,#080d1b 100%)}
+body[data-theme="brain"]{background:radial-gradient(ellipse at top,#064d58 0,#0a1d2b 58%,#07111d 100%)}
+body[data-theme="debate"]{background:radial-gradient(ellipse at top,#45245f 0,#20152f 58%,#0d0b1b 100%)}
+body[data-theme="council"]{background:radial-gradient(ellipse at top,#174c7b 0,#10243b 58%,#091321 100%)}
+body[data-theme="studio"]{background:radial-gradient(ellipse at top,#71385f 0,#2c1b38 58%,#100e20 100%)}
+body[data-theme="business"]{background:radial-gradient(ellipse at top,#24563e 0,#142b2b 58%,#091a1a 100%)}
+body[data-theme="advisor"]{background:radial-gradient(ellipse at top,#345d78 0,#17283c 58%,#091321 100%)}
+body[data-theme="world"] .wrap{max-width:1120px;background:rgba(9,17,36,.94);border-color:#52638b}
+.world-panel{color:#eaf1ff}.world-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:6px 4px 16px}
+.world-kicker{font-size:10px;letter-spacing:2px;color:#a6b8ec}.world-heading h2{margin:5px 0;color:#e0e8ff;font-size:clamp(25px,5vw,36px)}.world-heading p{margin:6px 0;color:#aebcdb}
+.world-status{font-size:11px;color:#b9d8d0;padding:8px 12px;border:1px solid #416b70;border-radius:20px;background:#102e36}.world-pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#76e0b5;box-shadow:0 0 12px #76e0b5}
+.world-scene{height:clamp(270px,48vw,440px);position:relative;overflow:hidden;border:1px solid #586a9c;border-radius:20px;background:linear-gradient(180deg,#101d3c 0%,#354d79 48%,#172b4d 100%);isolation:isolate}
+.world-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 90%,#f3a8df33,transparent 55%)}.world-moon{position:absolute;width:72px;height:72px;border-radius:50%;right:13%;top:12%;background:#fff0d6;box-shadow:0 0 35px #ffd8ee99,0 0 90px #c5b5ff55}
+.world-star{position:absolute;color:#fff4d9;text-shadow:0 0 12px white}.star-one{top:18%;left:18%}.star-two{top:33%;right:34%}.star-three{top:12%;left:56%}
+.world-mountains{position:absolute;left:-5%;right:-5%;bottom:22%;height:45%;background:linear-gradient(135deg,#263a63,#172c50);clip-path:polygon(0 70%,13% 25%,23% 60%,38% 8%,52% 62%,68% 15%,82% 55%,94% 20%,100% 70%,100% 100%,0 100%);opacity:.9}
+.world-water{position:absolute;left:0;right:0;bottom:0;height:35%;background:linear-gradient(180deg,#294d78,#132a4d 60%,#0c1a34);border-top:1px solid #8cc9ef55}
+.world-island{position:absolute;bottom:20%;width:27%;height:28%;border-radius:50% 50% 18% 18%;background:linear-gradient(160deg,#5f9a91,#254f61 65%,#1b3853);border:2px solid #9edbd677;box-shadow:0 12px 25px #050b1b99;display:flex;align-items:center;justify-content:center;gap:8px;flex-direction:column}
+.island-left{left:5%;bottom:17%;transform:rotate(-5deg)}.island-center{left:36%;bottom:24%;width:30%;height:34%;background:linear-gradient(160deg,#83a6a0,#345a70 65%,#1d3858)}.island-right{right:4%;bottom:16%;transform:rotate(5deg)}
+.world-tree{font-size:clamp(24px,5vw,42px);filter:drop-shadow(0 4px 5px #14233a)}.world-building{font-size:clamp(28px,6vw,54px);filter:drop-shadow(0 7px 8px #111a38)}.world-place-label{font-size:clamp(8px,1.4vw,12px);font-weight:700;color:#f0f7ff;text-shadow:0 2px 5px #10243b}
+.world-bridge{position:absolute;z-index:2;left:24%;right:22%;bottom:24%;height:5px;background:#d7c7a2;box-shadow:0 0 8px #f4dba4;transform:rotate(-4deg);opacity:.8}
+.world-avatar{position:absolute;z-index:3;left:48%;bottom:7%;transform:translateX(-50%);width:80px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.avatar-halo{position:absolute;width:88px;height:88px;border-radius:50%;border:1px solid #c5caffaa;box-shadow:0 0 25px #9caeff99,inset 0 0 20px #c5caff55;animation:haloPulse 3s ease-in-out infinite}
+.avatar-face{position:relative;width:49px;height:58px;border-radius:48% 48% 43% 43%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe5ed,#b9c9ff);color:#594e83;font-size:30px;border:2px solid #fff9;box-shadow:0 5px 18px #111a40}
+.avatar-name{position:relative;margin-top:5px;font-size:10px;font-weight:800;color:#fff;text-shadow:0 2px 6px #10172f}
+@keyframes haloPulse{50%{transform:scale(1.12);opacity:.65}}
+.world-guide{display:flex;align-items:center;gap:12px;margin:14px 0;padding:13px;border:1px solid #5b6491;border-radius:15px;background:linear-gradient(100deg,#252b50,#17223d)}.guide-avatar{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#b8c5ff;color:#34345e;font-size:25px;box-shadow:0 0 20px #aab8ff66}.guide-copy{flex:1}.guide-copy strong{color:#e2e8ff}.guide-copy p{margin:4px 0 0;color:#bac8e7;font-size:13px;line-height:1.45}.world-guide button{background:#565e9d;border-color:#a2aaff}
+.world-locations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.location-card{min-height:100px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:13px;border-radius:14px;text-align:left;background:#1a2848;border-color:#46577f}.location-card span{font-size:23px}.location-card strong{font-size:13px}.location-card small{font-size:11px;color:#b3c2df;font-weight:400}.brain-place{background:linear-gradient(140deg,#124e58,#172b43);border-color:#318b91}.debate-place{background:linear-gradient(140deg,#4a2b67,#242341);border-color:#8660a9}.council-place{background:linear-gradient(140deg,#174b77,#1a2e4a);border-color:#478ac2}.studio-place{background:linear-gradient(140deg,#693a62,#2d2446);border-color:#a96a9b}.business-place{background:linear-gradient(140deg,#28583e,#1b3b39);border-color:#5a9a72}.advisor-place{background:linear-gradient(140deg,#31546b,#20364d);border-color:#6d9bb4}
+.world-note{font-size:11px;color:#9eaccb;text-align:center;margin:14px 0 2px}
+@media(max-width:600px){.world-locations{grid-template-columns:repeat(2,minmax(0,1fr))}.world-guide{align-items:flex-start;flex-wrap:wrap}.world-guide button{width:100%}.world-scene{border-radius:14px}.world-island{width:30%}.island-center{width:34%}}
+
+
+/* Sterowanie i ruch postaci w Krainie Nadziei */
+.world-scene{touch-action:pan-y}
+.world-avatar{left:48%;bottom:7%;transition:left .22s ease,bottom .22s ease;will-change:left,bottom;pointer-events:none}
+.world-avatar.is-moving .avatar-halo{animation-duration:1s}
+.world-avatar.is-moving .avatar-face{filter:brightness(1.12)}
+.world-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid #536a9d;border-radius:14px;background:linear-gradient(100deg,#152b4b,#202448)}
+.world-controls>span{font-size:13px;font-weight:700;color:#dce8ff}
+.world-controls small{color:#aabbdc;font-size:11px}
+.world-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,34px);gap:4px}
+.world-dpad button{min-height:32px;padding:3px;background:#263f70;border-color:#7899df;font-size:18px;line-height:1}
+.world-dpad button[data-move="up"]{grid-column:2;grid-row:1}
+.world-dpad button[data-move="left"]{grid-column:1;grid-row:2}
+.world-dpad button[data-move="down"]{grid-column:2;grid-row:2}
+.world-dpad button[data-move="right"]{grid-column:3;grid-row:2}
+@media(max-width:600px){.world-controls{justify-content:center;text-align:center}.world-controls>span,.world-controls small{width:100%}.world-dpad{margin:auto}}
+
+
+/* Chat: archiwum, tryby odpowiedzi i eksport rozmów */
+.chat-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+.chat-toolbar label{display:grid;gap:5px;flex:1 1 150px;color:var(--muted,#aab8cf);font-size:.88rem}
+.chat-toolbar select{width:100%;min-width:0}
+#chatStatus{margin:4px 0 12px}
+#output{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,680px);overflow:auto;padding:12px 2px;scroll-behavior:smooth}
+#output .answer{max-width:min(92%,760px);margin:0;padding:13px 15px;border-radius:15px;background:rgba(125,170,220,.10);border:1px solid rgba(150,190,235,.16)}
+#output .answer:has(h3:first-child){align-self:flex-start}
+#output .answer h3{margin:0 0 6px;font-size:.86rem;color:var(--accent,#8bdcff)}
+#output .answer p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+#message{width:100%;min-height:110px;resize:vertical}
+#send{min-width:110px}
+@media(max-width:600px){.chat-toolbar{display:grid;grid-template-columns:1fr 1fr}.chat-toolbar label{min-width:0}.chat-toolbar button{width:100%;padding-inline:8px}#output .answer{max-width:100%}}
