@@ -159,3 +159,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dla nowego HEAD `0f01823b` wystartowały ponownie: CI `52000287214`, Agent checks `52000287211`, Build Android APK `52000287209`, Chat/app tests `52000287197`. Przy ostatnim odczycie wszystkie in_progress; wyników jeszcze nie ma.
 - Nie ogłaszać sukcesu i nie publikować APK z wcześniejszego SHA jako finalnego instalatora. Czekać na cztery zielone workflow na tym samym SHA oraz artefakt APK z runu `52000287209`.
 - Użytkownik potwierdził wymaganie końcowe: jeden instalator Android z nową, spójną oprawą graficzną i wszystkimi rzeczywiście działającymi funkcjami. Wymaga to również końcowego testu na Androidzie i sprawdzenia połączenia z produkcyjnym backendem; sama kompilacja APK nie wystarczy.
+
+
+## Instalator Android — poprawka ekranu startowego — 2026-12-26
+- Użytkownik polecił: najpierw dostarczyć instalator, dopiero później inne poprawki.
+- Przyczyna poprzedniego instalatora: zasoby Krainy były w APK, ale HTML uruchamiał zakładkę Mózg (active), ukrywał worldPanel i pozostawiał chatPanel widoczny; JS inicjalizował rolę jako brain.
+- Zmieniono wyłącznie domyślny ekran: Świat jest aktywną zakładką, worldPanel widoczny, Mózg bez active, chatPanel ukryty, a rola JS startuje jako world. Nawigacja kliknięciami nadal pozwala przejść do Mózgu.
+- Dodano test regresyjny sprawdzający ekran startowy.
+- Zmiana oczekuje na CI i Build Android APK dla nowego SHA. Nie scalono PR ani nie wdrożono produkcji.
+- Kolejny krok: pobrać i sprawdzić APK z dokładnie tego SHA; przekazać link po potwierdzeniu zawartości.
