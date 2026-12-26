@@ -104,3 +104,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dodatkowo wykryto trzecią asercję cache v21 w `tests/entrepreneur-sales-pipeline.test.js`; zaktualizowano ją do v22. Najnowsza zmiana testowa: `28f7d123fd8a95e9f26e3964a4476a8c01e0f744`. Czeka na ponowne potwierdzenie CI.
 
 - Włączono `public/world.js` do kontroli składni w `tests/server.test.js`. Commit: `88ebb4903dd9c1bd5322d284bfc3a1b7cf1155e1`. Oczekujemy na Actions dla najnowszego commita, w tym testy i build APK.
+
+
+## Aktualizacja — 2026-12-26: przewodniczka AI w świecie
+- Dodano do ekranu Krainy Nadziei panel „Przewodniczka Nadziei” z rozmową bez opuszczania świata. To nie jest atrapowy chat: frontend wysyła żądania do istniejącego `POST /api/chat` z rolą `brain`, identyfikatorem rozmowy i kontekstem aktualnej lokacji.
+- Identyfikator rozmowy przewodniczki jest utrzymywany w localStorage, a serwer próbuje zapisać historię w PostgreSQL przez istniejący mechanizm rozmów. UI jasno pokazuje, czy odpowiedź została potwierdzona jako zapisana w bazie (`database: true)); nie obiecuje zapisu, gdy serwer go nie potwierdzi.
+- Wiadomości w panelu są dodawane przez `textContent` / `createTextNode`, a nie wstrzykiwane jako HTML. Dodano responsywny wygląd panelu.
+- Commity tej iteracji: `0be08cf` (HTML), `71b0edb` (CSS), `112c7cd` (połączenie z API), test `open-world.test.js` dopisany w kolejnym commicie.
+- CI dla poprzedniego SHA `ca3d8f7` pokazało, że test `tests/entrepreneur-sales-pipeline.test.js` nadal odwoływał się do cache v21, mimo że bieżący plik na gałęzi ma już oczekiwanie v22; ten run był więc starszy od późniejszej poprawki. Dla SHA `c3e3194` wszystkie cztery workflow były w toku w chwili odczytu. Po zmianach przewodniczki trzeba ponownie sprawdzić workflow dla najnowszego SHA.
+- PR #136 pozostaje otwarty i niescalony. Produkcja pozostaje nietknięta; nie wdrażać przed zielonym CI i sprawdzeniem.
