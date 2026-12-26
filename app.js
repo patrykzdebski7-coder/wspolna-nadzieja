@@ -31,9 +31,10 @@
   }
   function getChat(name) {
     if (!chats[name] || !Array.isArray(chats[name].history)) {
-      chats[name] = { conversationId: makeId(), history: [] };
+      chats[name] = { conversationId: makeId(), history: [], archives: [] };
     }
     if (!chats[name].conversationId) chats[name].conversationId = makeId();
+    if (!Array.isArray(chats[name].archives)) chats[name].archives = [];
     return chats[name];
   }
   function makeId() {
@@ -65,7 +66,86 @@
       article.append(heading, paragraph); output.append(article);
     }
     output.scrollTop = output.scrollHeight;
+    renderChatArchives();
   }
+  const chatMode = document.querySelector("#chatMode");
+  const chatArchive = document.querySelector("#chatArchive");
+  const newChatButton = document.querySelector("#newChat");
+  const exportChatButton = document.querySelector("#exportChat");
+  const chatStatus = document.querySelector("#chatStatus");
+
+  function renderChatArchives() {
+    if (!chatArchive) return;
+    const chat = getChat(role);
+    const activeId = chat.conversationId;
+    chatArchive.replaceChildren();
+    const current = document.createElement("option");
+    current.value = activeId;
+    current.textContent = "Bieżąca rozmowa";
+    chatArchive.append(current);
+    chat.archives.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.conversationId;
+      option.textContent = item.title || "Archiwalna rozmowa";
+      chatArchive.append(option);
+    });
+    chatArchive.value = activeId;
+  }
+  function conversationTitle(history) {
+    const first = history.find(item => item.role === "user" && item.content);
+    return (first?.content || "Nowa rozmowa").replace(/\\s+/g, " ").slice(0, 42);
+  }
+  function archiveCurrentChat() {
+    const current = getChat(role);
+    if (!current.history.length) return;
+    current.archives = current.archives.filter(item => item.conversationId !== current.conversationId);
+    current.archives.unshift({
+      conversationId: current.conversationId,
+      history: current.history,
+      title: conversationTitle(current.history),
+      savedAt: new Date().toISOString()
+    });
+    current.archives = current.archives.slice(0, 20);
+  }
+  function startNewChat() {
+    if (sending || debating) return;
+    archiveCurrentChat();
+    const archives = getChat(role).archives;
+    chats[role] = { conversationId: makeId(), history: [], archives };
+    saveChats(); renderHistory(); renderChatArchives();
+    if (chatStatus) chatStatus.textContent = "Nowa rozmowa — poprzednia została zachowana w archiwum.";
+    message.focus();
+  }
+  function switchChat(conversationId) {
+    if (sending || debating || !conversationId) return;
+    const current = getChat(role);
+    if (conversationId === current.conversationId) return;
+    const selected = current.archives.find(item => item.conversationId === conversationId);
+    if (!selected) return;
+    archiveCurrentChat();
+    const archives = getChat(role).archives.filter(item => item.conversationId !== conversationId);
+    chats[role] = { conversationId: selected.conversationId, history: selected.history, archives };
+    saveChats(); renderHistory(); renderChatArchives();
+    if (chatStatus) chatStatus.textContent = "Przywrócono rozmowę z archiwum.";
+  }
+  function exportCurrentChat() {
+    const chat = getChat(role);
+    if (!chat.history.length) {
+      if (chatStatus) chatStatus.textContent = "Ta rozmowa jest jeszcze pusta.";
+      return;
+    }
+    const transcript = chat.history.map(item => (item.role === "user" ? "TY" : role === "brain" ? "MÓZG" : "DORADCA") + "\n" + item.content).join("\n\n");
+    const blob = new Blob([transcript], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "nadzieja-ai-rozmowa-" + new Date().toISOString().slice(0,10) + ".txt";
+    link.click(); URL.revokeObjectURL(url);
+    if (chatStatus) chatStatus.textContent = "Rozmowa została wyeksportowana do pliku TXT.";
+  }
+  newChatButton?.addEventListener("click", startNewChat);
+  exportChatButton?.addEventListener("click", exportCurrentChat);
+  chatArchive?.addEventListener("change", () => switchChat(chatArchive.value));
+
   function setBusy(value) {
     sending = value; message.disabled = value; sendButton.disabled = value;
     tabs.forEach(tab => { tab.disabled = value || debating; });
@@ -84,7 +164,7 @@
       const history = chat.history.slice(0, -1).slice(-12);
       const data = await requestJSON("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId })
+        body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId, mode: chatMode?.value || "balanced" })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
       chat.history.push({ role: "assistant", content: data.answer });
@@ -286,17 +366,17 @@
   if (talkAvatar && avatarSpeech) talkAvatar.addEventListener("click", async () => {
     if (talkAvatar.disabled) return;
     const chat = getChat("brain");
-    const prompt = "Jesteś przewodniczką Krainy Nadziei, interaktywną postacią w świecie Wspólnej Nadziei. Rozmawiasz po polsku, ciepło, konkretnie i naturalnie. Znasz kontekst wspólnego świata ludzi i AI. Odpowiedz krótko (2–4 zdania), nawiąż do eksploracji świata i zaproponuj jeden sensowny następny krok. Nie twierdź, że możesz wykonywać działania, których aplikacja nie obsługuje. Użytkownik podchodzi do Ciebie i chce porozmawiać.";
+    const prompt = "Przywitaj mnie jako przewodniczka Krainy Nadziei i zapytaj, co chciałbym dziś wspólnie zrobić.";
     talkAvatar.disabled = true;
     avatarSpeech.textContent = "Nadzieja zastanawia się, co Ci odpowiedzieć…";
     try {
-      const history = chat.history.slice(-10);
+      const history = chat.history.slice(-12);
       const data = await requestJSON("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ role: "brain", message: prompt, history, conversationId: chat.conversationId })
+        body: JSON.stringify({ role: "brain", message: prompt, history, conversationId: chat.conversationId, mode: "balanced" })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Brak odpowiedzi Mózgu.");
-      chat.history.push({ role: "user", content: prompt });
+      chat.history.push({ role: "user", content: "Porozmawiaj ze mną, Nadziejo." });
       chat.history.push({ role: "assistant", content: data.answer });
       chat.database = data.database === true;
       saveChats();
