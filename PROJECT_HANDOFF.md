@@ -177,3 +177,15 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Agent implementation checks (run 52000773208): success.
 - Build Android APK (run 52000773239): nadal in_progress na kroku „Zbuduj APK”; artefakt nie został jeszcze opublikowany.
 - Nie wolno przekazać poprzedniego APK jako nowego. Czekać na zakończenie tego builda, pobrać artefakt z tego runa i zweryfikować APK.
+
+
+### Gotowy instalator Android — zweryfikowany — 2026-12-26
+- Build Android APK: GitHub Actions run 52000773239, conclusion success; artefakt opublikowany.
+- Artefakt ID 17932771547, nazwa wspolna-nadzieja-android-apk, SHA źródłowy 5351b5d0ceddd2ddb27e7516de335a2ad9dc0443.
+- CI run 52000773504, Chat and application tests run 52000773240 oraz Agent implementation checks run 52000773208 zakończone success na tym samym SHA.
+- Pobrano artefakt ZIP, wyodrębniono app-debug.apk (4 159 462 bajty) do /mnt/data/Nadzieja-AI.apk.
+- SHA-256 APK: c5a84dec8a7d0a3226f3b35eb35ccf59550329de9208d0abbe6f49fcd78476d5.
+- Weryfikacja wnętrza APK: assets/public/index.html zawiera data-tab=world active, brain bez active, worldPanel widoczny, chatPanel hidden; assets/public/app.js inicjalizuje role="world"; assets/public/world.js, world.css i avatar-guide.svg są w APK. world.js uruchamia resize/update/frame przy starcie.
+- JAR/APK signature verification: jarsigner -verify potwierdza podpis; certyfikat self-signed (debug). Workflow release job skipped, więc jest to APK debug, nie Play Store release.
+- PR #136 head po checkpoint update: d28beeb0b52d887793c38ed5843b5bb711504ef0; nie scalono PR ani nie wdrożono produkcji.
+- Następny krok: przekazać użytkownikowi /mnt/data/Nadzieja-AI.apk. Poprosić o instalację i test na urządzeniu; jeśli Android zgłosi konflikt podpisu z poprzednią wersją, odinstalować starą wersję i zainstalować nową (lokalne dane aplikacji mogą zostać utracone).
