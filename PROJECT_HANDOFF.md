@@ -217,3 +217,10 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dodano test regresyjny szerszego retrieval. Commity: `b9874183f68ac2a73cf4a53f09efdfd18f23edde`, `7757fd068d077598db568966364a8ae2e2623fd8`, `b73c3485e2e6c484462bd4a7dd29c6c330e1462f`.
 - Granice bezpieczeństwa pozostają: Mózg może czytać aktualny snapshot repozytorium i analizować pliki; zapisy kodu nadal idą przez ograniczony, audytowany przepływ samonaprawy i osobną akceptację właściciela przed PR. Brak swobodnego zapisu do main/produkcji, sekretów, bazy lub urządzeń. Samodzielne działanie wymaga aktywnego serwera/workerów, poprawnych uprawnień i limitów dostawcy.
 - PR #136 pozostaje niescalony; produkcja bez zmian. Najnowszy HEAD i wyniki workflow należy sprawdzić przed kolejną zmianą.
+
+
+### Poprawka testu kontraktowego budżetu Mózgu — 2026-12-26
+- Po rozszerzeniu kontekstu repozytorium workflow Chat/application i Agent checks wykryły przestarzałą asercję w `tests/server.test.js`, która oczekiwała dokładnego starego wywołania `{ maxTokens, temperature }`. Kod przekazuje teraz jawnie większy budżet tylko wtedy, gdy retrieval repozytorium zwróci kod.
+- Zaktualizowano asercję, aby sprawdzała `modeInstructions[mode]` oraz warunkowy budżet `maxInputChars: projectCodeContext ? 18000 : 6000`. Commit: `c910da1bb198fafa489e023267d1ad224b254df7`.
+- To błąd testu kontraktowego po zmianie sygnatury opcji, nie potwierdzona awaria logiki trybów.
+- Należy sprawdzić nowe workflow dla bieżącego HEAD. Nie scalać ani nie wdrażać bez zielonego CI i przeglądu.
