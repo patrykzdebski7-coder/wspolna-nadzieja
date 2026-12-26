@@ -117,17 +117,28 @@
     if (chatStatus) chatStatus.textContent = "Nowa rozmowa — poprzednia została zachowana w archiwum.";
     message.focus();
   }
-  function switchChat(conversationId) {
+  async function switchChat(conversationId) {
     if (sending || debating || !conversationId) return;
     const current = getChat(role);
     if (conversationId === current.conversationId) return;
     const selected = current.archives.find(item => item.conversationId === conversationId);
     if (!selected) return;
+    let restoredHistory = selected.history;
+    if (chatStatus) chatStatus.textContent = "Przywracanie rozmowy…";
+    try {
+      const data = await requestJSON("/api/conversations/" + encodeURIComponent(conversationId));
+      if (data.database && data.role === role && Array.isArray(data.history) && data.history.length >= restoredHistory.length) {
+        restoredHistory = data.history;
+      }
+    } catch (error) {
+      console.warn("Nie udało się odświeżyć archiwum z PostgreSQL:", error.message);
+    }
+    if (sending || debating || role !== (chatArchive?.dataset.role || role)) return;
     archiveCurrentChat();
     const archives = getChat(role).archives.filter(item => item.conversationId !== conversationId);
-    chats[role] = { conversationId: selected.conversationId, history: selected.history, archives };
+    chats[role] = { conversationId: selected.conversationId, history: restoredHistory, archives };
     saveChats(); renderHistory(); renderChatArchives();
-    if (chatStatus) chatStatus.textContent = "Przywrócono rozmowę z archiwum.";
+    if (chatStatus) chatStatus.textContent = "Przywrócono rozmowę z archiwum" + (restoredHistory !== selected.history ? " (zsynchronizowano z PostgreSQL)." : ".");
   }
   function exportCurrentChat() {
     const chat = getChat(role);
@@ -354,7 +365,7 @@
       const chat = getChat(name);
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
-        if (data.database && Array.isArray(data.history) && data.history.length && chat.history.length === 0) {
+        if (data.database && data.role === name && Array.isArray(data.history) && data.history.length >= chat.history.length && data.history.length > 0) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
