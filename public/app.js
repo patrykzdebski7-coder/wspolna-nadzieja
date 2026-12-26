@@ -120,6 +120,7 @@
       if (item.role === "assistant") {
         const previousUser = [...chat.history.slice(0, chat.history.indexOf(item))].reverse().find(entry => entry.role === "user");
         const feedbackMessage = item.feedbackMessage || previousUser?.content || "";
+        const feedbackRole = role;
         if (feedbackMessage) {
           const feedback = document.createElement("div");
           feedback.className = "chat-feedback";
@@ -149,7 +150,7 @@
                       message: feedbackMessage,
                       answer: item.content,
                       rating,
-                      role: currentRole,
+                      role: feedbackRole,
                       context: window.WNProjectContext?.() || "",
                       historyCount: chat.history.length
                     })
