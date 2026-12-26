@@ -349,7 +349,7 @@
       try {
         const data = await requestJSON("/api/conversations/" + encodeURIComponent(chat.conversationId));
         const localHistoryUnchanged = JSON.stringify(chat.history) === localSnapshot;
-        if (localHistoryUnchanged && data.database && Array.isArray(data.history) && data.history.length > chat.history.length) {
+        if (localHistoryUnchanged && data.database && data.role === name && Array.isArray(data.history) && data.history.length >= chat.history.length && data.history.length > 0) {
           chat.history = data.history; chat.database = true; saveChats();
         }
       } catch (error) { console.warn("Przywracanie historii serwerowej:", error.message); }
