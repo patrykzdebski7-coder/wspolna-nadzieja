@@ -151,3 +151,11 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dla SHA `7c81b258`: `Chat and application tests` run `52000211693`, `CI` run `52000211715`, `Agent implementation checks` run `52000211702`, `Build Android APK` run `52000211677` uruchomione; przy ostatnim odczycie były in_progress. Dla wcześniejszego SHA `489e6c31` Chat/app, CI i agent checks zakończone sukcesem; APK run `52000098232` jeszcze trwał.
 - HEAD PR #136 w chwili tego checkpointu: `ab11e4eb01b11e5d82b7df3ce662e1fe0c23058e`; PR nadal open. Ostatnie zmiany po SHA `7c81b258` są dokumentacyjne (roadmap), bez zmiany kodu runtime. Produkcja Render pozostaje na `main`; nie scalono ani nie wdrożono.
 - Najbliższe zadanie: poczekać na workflow dla SHA `7c81b258` i build APK, następnie przeprowadzić end-to-end audyt panelu wiedzy/samonaprawy oraz połączeń lokacji z realnymi funkcjami. Pracować etapami, bez deklarowania ukończenia przed testami.
+
+
+## Naprawa regresji testowej i wydanie Android — 2026-12-26 21:03
+- Runy dla SHA `7c81b258` wykazały dwa czerwone zestawy testów z tego samego powodu: nowa asercja w `tests/open-world.test.js` miała błędny regex (nie uciekała znaku `+` w konkatenacji ścieżki). To był błąd testu, nie błąd implementacji odtwarzania historii Pupun.
+- Poprawiono asercję na sprawdzającą stabilny prefiks `fetch("/api/conversations/`; commit `aee342f5a34f27c2761a089d26782525a688b4ba`.
+- Dla nowego HEAD `0f01823b` wystartowały ponownie: CI `52000287214`, Agent checks `52000287211`, Build Android APK `52000287209`, Chat/app tests `52000287197`. Przy ostatnim odczycie wszystkie in_progress; wyników jeszcze nie ma.
+- Nie ogłaszać sukcesu i nie publikować APK z wcześniejszego SHA jako finalnego instalatora. Czekać na cztery zielone workflow na tym samym SHA oraz artefakt APK z runu `52000287209`.
+- Użytkownik potwierdził wymaganie końcowe: jeden instalator Android z nową, spójną oprawą graficzną i wszystkimi rzeczywiście działającymi funkcjami. Wymaga to również końcowego testu na Androidzie i sprawdzenia połączenia z produkcyjnym backendem; sama kompilacja APK nie wystarczy.
