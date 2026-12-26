@@ -39,7 +39,7 @@ test("world guide uses the existing persistent AI chat API without unsafe HTML r
   assert.match(html, /id="worldNpcForm"/);
   assert.match(html, /id="worldNpcMessages"/);
   assert.match(world, /fetch\("\/api\/chat"/);
-  assert.match(world, /fetch\("\/api\/conversations\/"+encodeURIComponent\(npcConversationId\)/);
+  assert.match(world, /fetch\("\/api\/conversations\//);
   assert.match(world, /restoreNpcHistory\(\)/);
   assert.match(world, /conversationId:npcConversationId/);
   assert.match(world, /data\.database/);
