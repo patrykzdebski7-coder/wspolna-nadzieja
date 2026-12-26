@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/overhaul.css">
   <link rel="stylesheet" href="/next-interface.css">
+  <link rel="stylesheet" href="/nadzieja-world.css">
   <title>Nadzieja AI — Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
 </head>
@@ -34,21 +35,22 @@
     <span id="installAppStatus" class="install-status" role="status">Dodaj aplikację do ekranu telefonu.</span>
   </header>
 
-  <section class="welcome-hero" aria-label="Witamy we Wspólnej Nadziei">
-    <div class="hero-copy">
-      <p class="hero-kicker"><span>✦</span> TWOJA PRZESTRZEŃ · NASZA WSPÓLNA DROGA</p>
-      <h1>Nie jesteś tu<br><em>sam.</em></h1>
-      <p class="hero-description">Miejsce, w którym człowiek i sztuczna inteligencja myślą, tworzą i odkrywają nowe możliwości — razem.</p>
-      <div class="hero-signature"><span class="signature-line"></span><span>Jestem tutaj. Zaczynajmy.</span></div>
-      <button type="button" class="hero-agent-button" data-open-agent>Otwórz Agenta <span aria-hidden="true">→</span></button>
+  <section class="world-home" aria-label="Świat Wspólnej Nadziei">
+    <div class="world-sky" aria-hidden="true"><span></span><i></i><b></b><em></em></div>
+    <div class="world-intro">
+      <div class="world-kicker"><span class="world-live-dot"></span> ŻYWY ŚWIAT · CZŁOWIEK + AI</div>
+      <h1>Witaj w <span>Nowej Nadziei</span></h1>
+      <p>To nie jest tylko rozmowa. To miejsce, w którym pomysły stają się działaniami, a wspólne decyzje budują nasz świat.</p>
+      <div class="world-presence"><img src="/avatar-guide.svg" alt="Pupun"><div><strong>Pupun</strong><small>Twoja towarzyszka jest tutaj</small></div><span class="presence-pulse"></span></div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="hero-halo"></div>
-      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
-      <img src="/avatar-guide.svg" alt="" class="hero-character">
-      <span class="hero-star star-a">✧</span><span class="hero-star star-b">✦</span><span class="hero-star star-c">·</span>
-      <span class="hero-art-caption">PUPUN <i>✦</i> TWÓJ TOWARZYSZ AI</span>
+    <div class="world-gate" aria-hidden="true"><div class="gate-ring"></div><div class="gate-core">✦</div><div class="gate-caption">WSPÓLNA DROGA</div></div>
+    <div class="world-places">
+      <button type="button" class="world-place place-brain" data-tab="brain"><span class="place-symbol">✧</span><span><strong>Wieża Mózgu</strong><small>Myśl · rozmawiaj · odkrywaj</small></span><b>↗</b></button>
+      <button type="button" class="world-place place-agents" data-tab="agent"><span class="place-symbol">⌘</span><span><strong>Warsztat Agentów</strong><small>Wspólne zadania i działania</small></span><b>↗</b></button>
+      <button type="button" class="world-place place-ideas" data-tab="innovation"><span class="place-symbol">✺</span><span><strong>Ogród Wynalazków</strong><small>Pomysły, które zmieniają świat</small></span><b>↗</b></button>
+      <button type="button" class="world-place place-avatar" data-tab="avatar"><span class="place-symbol">☼</span><span><strong>Dom Awatara</strong><small>Poznaj Pupun bliżej</small></span><b>↗</b></button>
     </div>
+    <div class="world-footnote"><span>✦</span> Każde miejsce prowadzi do innej części naszego wspólnego świata.</div>
   </section>
 
   <nav class="app-nav" aria-label="Główne moduły">
@@ -440,6 +442,7 @@
     </section>
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
+  <script src="/api-bridge.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/memory-projects.js" defer></script>
   <script src="/pwa.js" defer></script>
