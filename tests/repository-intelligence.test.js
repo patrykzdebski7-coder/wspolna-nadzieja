@@ -156,3 +156,22 @@ test("provides a repository-wide path map while retrieving the most relevant sou
   assert.match(result.context, /platform-access\\.js/);
   assert.ok(result.provenance.indexedFiles >= 12);
 });
+
+
+test("reads the complete requested file within the context budget", async () => {
+  clearRepositoryIntelligenceCache();
+  const source = "export function first() {}\\nexport function second() {}\\nexport function third() {}";
+  const fetchImpl = mockFetch([
+    ["/commits/main", { sha: "exactcommit", commit: { tree: { sha: "exacttree" } } }],
+    ["/git/trees/exacttree", { truncated: false, tree: [
+      { type: "blob", path: "agent-council.js", sha: "exactblob", size: source.length },
+      { type: "blob", path: "server.js", sha: "serverblob", size: 10 }
+    ] }],
+    ["exactcommit/agent-council.js", source],
+    ["exactcommit/server.js", "export function server() {}"]
+  ]);
+  const result = await buildRepositoryContext({ message: "odczytaj plik agent-council.js", repository: "owner/repo", ref: "main", fetchImpl, maxChars: 6000 });
+  assert.match(result.context, /export function first/);
+  assert.match(result.context, /export function second/);
+  assert.match(result.context, /export function third/);
+});
