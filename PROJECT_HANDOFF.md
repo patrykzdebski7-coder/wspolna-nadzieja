@@ -168,3 +168,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Dodano test regresyjny sprawdzający ekran startowy.
 - Zmiana oczekuje na CI i Build Android APK dla nowego SHA. Nie scalono PR ani nie wdrożono produkcji.
 - Kolejny krok: pobrać i sprawdzić APK z dokładnie tego SHA; przekazać link po potwierdzeniu zawartości.
+
+
+### Kontrola CI — 2026-12-26 20:00 UTC
+- Commit: 5351b5d0ceddd2ddb27e7516de335a2ad9dc0443.
+- CI (run 52000773504): success; test suite success.
+- Chat and application tests (run 52000773240): success.
+- Agent implementation checks (run 52000773208): success.
+- Build Android APK (run 52000773239): nadal in_progress na kroku „Zbuduj APK”; artefakt nie został jeszcze opublikowany.
+- Nie wolno przekazać poprzedniego APK jako nowego. Czekać na zakończenie tego builda, pobrać artefakt z tego runa i zweryfikować APK.
