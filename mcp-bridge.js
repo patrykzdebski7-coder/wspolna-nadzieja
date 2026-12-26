@@ -106,7 +106,6 @@ export async function dispatchMcpRequest(body, { pool, audit = async () => {} } 
       const result = await pool.query(
         `SELECT request.id AS "messageId", request.status,
                 request.attempt_count AS "attemptCount",
-                request.last_error AS "lastError",
                 request.correlation_id AS "conversationId",
                 request.created_at AS "createdAt",
                 request.processed_at AS "processedAt",
