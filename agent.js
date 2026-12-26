@@ -313,6 +313,18 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
         details JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS agent_world_events (
+        id BIGSERIAL PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        title TEXT NOT NULL,
+        summary TEXT NOT NULL DEFAULT '',
+        source_id TEXT,
+        state TEXT NOT NULL DEFAULT 'recorded' CHECK (state IN ('proposed','approved','completed','rejected','recorded')),
+        details JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS agent_world_events_created_idx ON agent_world_events(created_at DESC, id DESC);
       CREATE TABLE IF NOT EXISTS agent_code_proposals (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -867,6 +879,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     let correlationId = null;
     try {
+      await ensureSchema();
       const repositoryKnowledge = await buildRepositoryContext({ message: validation.value.topic + " " + validation.value.context, repository: REPOSITORY, ref: REPOSITORY_REF, token: process.env.GITHUB_TOKEN || "", maxChars: 4200 });
       const memoryQuery = validation.value.topic + " " + validation.value.context;
       const [memoryResult, evidenceKnowledge] = await Promise.all([
@@ -979,6 +992,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
       await pool.query(
         "UPDATE agent_council_runs SET status='completed',roles=$2::jsonb,turn_count=$3,model_independence=$4,summary=$5,model_usage=$6::jsonb,updated_at=NOW() WHERE id=$1",
         [correlationId, JSON.stringify(result.roles), result.turns.length, result.modelIndependence || "", String(result.summary || "").slice(0, 12000), JSON.stringify(modelUsage)]
+      );
+      await pool.query(
+        "INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state,details) VALUES('council_completed','council',$1,$2,$3,'completed',$4::jsonb)",
+        [String(validation.value.topic).slice(0,120), String(result.summary || "Rada zakończyła analizę.").slice(0,500), correlationId, JSON.stringify({ roles: result.roles, turns: result.turns.length, execution: "analysis_only" })]
       );
       await audit("cognitive_council_completed", null, {
         correlationId, roles: result.roles, turns: result.turns.length, execution: "analysis_only"
@@ -1213,6 +1230,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     const priority = Number.isInteger(requestedPriority) ? Math.min(100, Math.max(1, requestedPriority)) : (kind === "business" ? 85 : kind === "research" ? 70 : kind === "analysis" ? 65 : kind === "learning" ? 55 : 40);
     const id = crypto.randomUUID();
     await pool.query("INSERT INTO agent_tasks(id,kind,title,description,status,priority) VALUES($1,$2,$3,$4,$5,$6)", [id,kind,title,description,status,priority]);
+    await pool.query("INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state,details) VALUES('task_proposed','owner',$1,$2,$3,'proposed',$4::jsonb)", [title, description.slice(0,300), id, JSON.stringify({ kind, priority })]);
     await audit("task_created_pending_approval", id, { kind, title, priority, approvalRequired: true });
     res.status(201).json({
       id, status,
@@ -1223,6 +1241,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.post("/api/agent/tasks/:id/approve", requireOwner, async (req, res) => {
     const result = await pool.query("UPDATE agent_tasks SET status='approved',updated_at=NOW() WHERE id=$1 AND status='pending_approval' RETURNING id", [req.params.id]);
     if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono oczekującego zadania." });
+    await pool.query("INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state) SELECT 'task_approved','owner',title,'Właściciel zatwierdził wykonanie zadania.',id,'approved' FROM agent_tasks WHERE id=$1", [req.params.id]);
     await audit("task_approved", req.params.id);
     res.json({ status: "approved", message: "Zatwierdzono analizę AI. To nie jest zgoda na wysyłkę, zakup ani inne działanie zewnętrzne." });
   });
@@ -1230,6 +1249,7 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.post("/api/agent/tasks/:id/reject", requireOwner, async (req, res) => {
     const result = await pool.query("UPDATE agent_tasks SET status='rejected',updated_at=NOW() WHERE id=$1 AND status='pending_approval' RETURNING id", [req.params.id]);
     if (!result.rowCount) return res.status(404).json({ error: "Nie znaleziono oczekującego zadania." });
+    await pool.query("INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state) SELECT 'task_rejected','owner',title,'Właściciel odrzucił propozycję zadania.',id,'rejected' FROM agent_tasks WHERE id=$1", [req.params.id]);
     await audit("task_rejected", req.params.id);
     res.json({ status: "rejected" });
   });
@@ -1255,6 +1275,16 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
   app.get("/api/agent/audit", requireOwner, async (_req, res) => {
     const result = await pool.query("SELECT event,task_id,details,created_at FROM agent_audit ORDER BY created_at DESC LIMIT 100");
     res.json({ events: result.rows });
+  });
+
+  app.get("/api/agent/world/events", requireOwner, async (req, res) => {
+    const rawLimit = Number(req.query.limit ?? 30);
+    const limit = Number.isInteger(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 30;
+    const result = await pool.query(
+      "SELECT id,event_type AS \"eventType\",actor,title,summary,source_id AS \"sourceId\",state,details,created_at AS \"createdAt\" FROM agent_world_events ORDER BY created_at DESC,id DESC LIMIT $1",
+      [limit]
+    );
+    res.json({ events: result.rows, limit, source: "postgresql_shared_world" });
   });
 
   app.get("/api/agent/memory", requireOwner, async (_req, res) => {
@@ -1288,6 +1318,10 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
           category: result.rows[0].category,
           verificationStatus: status
         })]
+      );
+      await client.query(
+        "INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state,details) VALUES($1,'owner',$2,$3,$4,$5,$6::jsonb)",
+        [status === "verified" ? "memory_verified" : "memory_rejected", status === "verified" ? "Wniosek przyjęty do pamięci" : "Wniosek odrzucony", "Właściciel ocenił wniosek agenta.", String(result.rows[0].source_task_id || result.rows[0].id), status === "verified" ? "approved" : "rejected", JSON.stringify({ memoryId: result.rows[0].id, category: result.rows[0].category })]
       );
       await client.query("COMMIT");
       res.json({ id: result.rows[0].id, verificationStatus: result.rows[0].verification_status });

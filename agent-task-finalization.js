@@ -30,6 +30,10 @@ export async function finalizeAgentTask({ pool, task, reviewed, research, starte
       "INSERT INTO agent_audit(event,task_id,details) VALUES($1,$2,$3::jsonb)",
       ["task_completed", task.id, JSON.stringify({ kind: task.kind, advisorReview: "completed", durationMs: Date.now() - startedAt })]
     );
+    await client.query(
+      "INSERT INTO agent_world_events(event_type,actor,title,summary,source_id,state,details) VALUES('task_completed','agents',$1,$2,$3,'completed',$4::jsonb)",
+      [String(task.title || "Zadanie agenta").slice(0,120), "Agenci zakończyli zadanie; wynik czeka na ocenę właściciela, jeśli wymaga weryfikacji.", task.id, JSON.stringify({ kind: task.kind, advisorReview: "completed", resultPendingOwnerReview: true })]
+    );
     await client.query("COMMIT");
     return true;
   } catch (error) {
