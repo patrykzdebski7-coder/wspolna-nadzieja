@@ -194,7 +194,7 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 ## Instalator Android — potwierdzony build z bieżącego HEAD — 2026-12-26 21:10 (Europe/Warsaw)
 - Zweryfikowano aktualny PR #136: HEAD `79af5768f1a6ec6a18539c8c127810e2ccfcffa7`, branch `feat/kraina-otwartego-swiata`, PR otwarty i niescalony.
 - Dla dokładnego HEAD `79af5768` wszystkie cztery workflow zakończyły się sukcesem: CI (run `52001304455`), Chat and application tests (`52001304427`), Agent implementation checks (`52001304450`) oraz Build Android APK (`52001304390`).
-- APK został pobrany z artefaktu `17932836957`, powiązanego dokładnie z HEAD `79af5768`. Archiwum zawiera `app-debug.apk` o rozmiarze 4 160 022 bajtów; plik rozpoznany jako Android package (APK). SHA-256: `b9b236139148214effe6bd3e328e3fa4b0bcd2a4b70ef144cabd486f9c144`.
+- APK został pobrany z artefaktu `17932836957`, powiązanego dokładnie z HEAD `79af5768`. Archiwum zawiera `app-debug.apk` o rozmiarze 4 160 022 bajtów; plik rozpoznany jako Android package (APK). SHA-256: `b9b236139148214effe6bd3e328e3fa4b0bcd2a4b70ef144255cabd486f9c144`.
 - `capacitor.config.json` ustawia `appId=pl.wspolnanadzieja.nadziejaai`, `appName=Nadzieja AI`, `webDir=public`; Android używa lokalnie spakowanych zasobów i CapacitorHttp do wywołań API na produkcyjnym backendzie.
 - Nie wykonano instalacji na fizycznym Androidzie ani testu end-to-end na urządzeniu. PR nie został scalony i produkcja nie została zmieniona.
 - Następny krok: instalacja APK na urządzeniu użytkownika i zebranie ewentualnego komunikatu błędu; potem poprawki tylko na branchu, ponowny pełny CI i nowy APK.
