@@ -173,7 +173,7 @@
       const mark = document.createElement("span"); mark.className = "chat-welcome-mark"; mark.textContent = role === "brain" ? "✦" : "☾";
       const title = document.createElement("h3"); title.textContent = role === "brain" ? "Cześć. Jestem Mózg." : "Cześć. Jestem Doradca.";
       const note = document.createElement("p"); note.textContent = role === "brain" ? "W czym mogę Ci dzisiaj pomóc?" : "Opowiedz mi o decyzji lub pomyśle. Ocenię go niezależnie i szczerze.";
-      welcome.append(mark,title,note); output.append(welcome); return;
+      welcome.append(mark,title,note); output.append(welcome); renderChatArchives(); return;
     }
     for (const item of chat.history) {
       const article = document.createElement("article"); article.className = "chat-message " + (item.role === "user" ? "from-user" : "from-assistant");
