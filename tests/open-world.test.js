@@ -46,3 +46,12 @@ test("world guide uses the existing persistent AI chat API without unsafe HTML r
   assert.match(world, /document\.createTextNode/);
   assert.match(styles, /\.world-npc/);
 });
+
+
+test("Kraina Nadziei is the default visible screen on a fresh install", () => {
+  assert.match(html, /data-tab="world" class="active"/);
+  assert.match(html, /data-tab="brain">/);
+  assert.match(html, /id="worldPanel" class="world-panel"[^>]*aria-label="Otwarty świat Nadziei"/);
+  assert.match(html, /id="chatPanel" class="chat-workspace" hidden/);
+  assert.match(app, /let role = "world"/);
+});
