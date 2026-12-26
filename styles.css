@@ -115,3 +115,18 @@ body[data-theme="world"] .wrap{max-width:1120px;background:rgba(9,17,36,.94);bor
 .world-dpad button[data-move="down"]{grid-column:2;grid-row:2}
 .world-dpad button[data-move="right"]{grid-column:3;grid-row:2}
 @media(max-width:600px){.world-controls{justify-content:center;text-align:center}.world-controls>span,.world-controls small{width:100%}.world-dpad{margin:auto}}
+
+
+/* Chat: archiwum, tryby odpowiedzi i eksport rozmów */
+.chat-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+.chat-toolbar label{display:grid;gap:5px;flex:1 1 150px;color:var(--muted,#aab8cf);font-size:.88rem}
+.chat-toolbar select{width:100%;min-width:0}
+#chatStatus{margin:4px 0 12px}
+#output{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,680px);overflow:auto;padding:12px 2px;scroll-behavior:smooth}
+#output .answer{max-width:min(92%,760px);margin:0;padding:13px 15px;border-radius:15px;background:rgba(125,170,220,.10);border:1px solid rgba(150,190,235,.16)}
+#output .answer:has(h3:first-child){align-self:flex-start}
+#output .answer h3{margin:0 0 6px;font-size:.86rem;color:var(--accent,#8bdcff)}
+#output .answer p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+#message{width:100%;min-height:110px;resize:vertical}
+#send{min-width:110px}
+@media(max-width:600px){.chat-toolbar{display:grid;grid-template-columns:1fr 1fr}.chat-toolbar label{min-width:0}.chat-toolbar button{width:100%;padding-inline:8px}#output .answer{max-width:100%}}
