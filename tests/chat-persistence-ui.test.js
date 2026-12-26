@@ -28,4 +28,9 @@ test("server history restore does not overwrite local messages changed during th
   assert.match(restore, /const localHistoryUnchanged = JSON\.stringify\(chat\.history\) === localSnapshot/);
   assert.match(restore, /if \(localHistoryUnchanged && data\.database && data\.role === name/);
   assert.match(restore, /data\.history\.length >= chat\.history\.length/);
+  assert.ok(app.includes("function archiveCurrentChat"), "Brak archiwizacji rozmowy przed rozpoczęciem nowej");
+  assert.ok(app.includes("function startNewChat"), "Brak bezpiecznego rozpoczynania nowej rozmowy");
+  assert.ok(app.includes('/api/conversations/'), "Archiwum nie odświeża historii z PostgreSQL");
+  assert.ok(app.includes('document.querySelector("#newChat")'), "Brak obsługi przycisku nowej rozmowy");
+  assert.ok(app.includes('document.querySelector("#chatArchive")'), "Brak obsługi archiwum rozmów");
 });
