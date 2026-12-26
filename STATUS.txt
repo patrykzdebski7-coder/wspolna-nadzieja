@@ -1,45 +1,56 @@
-STATUS: rdzeń Agenta i testy integracyjne po scaleniu najnowszego etapu.
-Punkt odniesienia audytu: main @ aba0f5634a8fbd3b8ec660f0432111a92ed34d59 (2026-12-22).
+STATUS: aktualizacja operacyjna WSPÓLNEJ NADZIEI — 2026-12-24
 
-POTWIERDZONE W REPOZYTORIUM:
-- Scalono PR #40, #46, #47, #48, #49, #50, #51, #52, #54, #55, #56, #57, #58, #60, #61, #64, #65, #66, #67, #68, #70 i #71.
-- #46: lease fencing zadań Agenta — token dzierżawy, heartbeat ograniczony tokenem oraz atomowe zakończenie/porażka.
-- #50 + #51: trwała pamięć z weryfikacją właściciela; do kontekstu modelu trafiają wyłącznie notatki ze statusem verified.
-- #52: integracyjny test zapisu i odtworzenia historii czatu na PostgreSQL.
-- #55: integracyjne testy finalizacji zadań Agenta na PostgreSQL; test poprawnego lease, spóźnionego wyniku, rollbacku i porażki.
-- #49: poprawka wyścigu przy odtwarzaniu historii czatu.
-- #47 + #48: prawidłowa tożsamość Doradcy i routing etapów debaty według roli.
-- #54 + #56: roadmapa wykonawcza i aktualizacja statusu.
-- #57: mapa zweryfikowanych punktów wejścia aplikacji przekazana do wspólnego kontekstu Mózgu i Doradcy; wersja wiedzy v10, testy mapy i UI.
-- #58: wspólny fail-closed guard dla self-review, autonomicznej analizy i workstreamów; błędne/przyszłe timestampy blokują kolejne wywołanie, limit 24 h, testy regresyjne.
-- #61: rejestr twierdzeń opartych na źródłach z historią ocen, statusami unverified/supported/disputed/rejected i transakcyjnym audytem; status supported nie oznacza verified.
-- #64: endpoint nauki harmonogramowej z osobnym tokenem Bearer, porównaniem stałoczasowym, limitem 1/min, advisory lock i istniejącym limitem 24 h; wykonuje wyłącznie analizę, nie zadania ani działania produkcyjne.
-- #66: mobilny panel rejestru wiedzy: filtrowanie, źródła, zmiana statusu z uzasadnieniem i historia ocen; CI test + build APK PASS dla PR.
-- #67: publikacja GitHub Release z APK wymaga teraz ręcznego `workflow_dispatch`; zwykły push/merge nie publikuje release.
-- #70: panel Rady Agentów w aplikacji oraz opcjonalny dialog Mózg↔Doradca i Inżynier↔Sceptyk; wątki `reply_to` zapisywane w PostgreSQL. Tryb podstawowy zachowuje 9 wywołań modelu, rozszerzony (jawny checkbox) ma 13.
-- #68: workflow cyklicznej autonomicznej nauki scalony przez właściciela; cron ma bezpieczną kontrolę czasu Europe/Warsaw (23:30), sprawdza `AGENT_SCHEDULE_TOKEN` i wywołuje wyłącznie endpoint analizy #64. Bez sekretu lub gdy analiza jest wyłączona, sesja jest pomijana.
-- #71: aktualizacja statusu i roadmapy po wdrożeniu Rady Agentów.
-- CI korzysta z PostgreSQL 16 i TEST_DATABASE_URL. PR #66: `test`, `syntax-and-tests`, `build` PASS; PR #67: `test`, `syntax-and-tests`, `build` PASS, a `release` SKIPPED.
-- Uwaga operacyjna: merge #66 uruchomił starą regułę publikacji; utworzono niezamówiony automatycznie debug Release `android-v1.0.233` z commita `48cd45dee6d2864c8f7bdf118a4b8fdde50f9feb`. To nie był deploy produkcji. PR #67 zmienił politykę, aby przyszłe wydania wymagały ręcznego uruchomienia.
-- Zamknięto jako zastąpione/nieaktualne: #19, #20, #21, #27, #29, #31, #34, #39, #42, #43, #45, #53 i #63.
-- #68 workflow jest scalony przez właściciela. Harmonogram jest zapisany w repo; wykonanie sesji zależy od sekretu `AGENT_SCHEDULE_TOKEN` i ustawienia `autonomous_analysis_enabled`. Nie odczytano konfiguracji sekretów ani nie potwierdzono pierwszego wykonania.
+PUNKT ODNIESIENIA
+- Aktualny main: 616a82dfd12d620f267a5e621c12d29725192f56 (2026-12-24 08:08 UTC).
+- PR #103 scalony do main: integracja wiedzy opartej na źródłach z pamięcią projektu i kontekstem Rady/analizy autonomicznej.
+- Potwierdzone GitHub Actions dla aktualnego main: CI run 51542407541 — SUCCESS (job test); Inżynier Samorozwoju run 51542407568 — SUCCESS (job audit-and-propose).
+- PR #94 nadal otwarty, ale jego zakres został już przeniesiony do main przez #103. Gałąź #94 jest rozbieżna względem main (13 commitów ahead, 9 behind), nie ma świeżego CI dla jej HEAD i nie powinna być scalana ponownie. Pozostawić do decyzji właściciela, czy zamknąć jako zastąpiony.
 
-OTWARTE KIERUNKI:
-- Ukończono przeniesienie mapy interfejsu i wiedzy z #39 do #57; stare PR #39 zamknięto.
-- Rejestr wiedzy oparty na dowodach (#61), bezpieczny endpoint harmonogramu (#64), mobilny panel rejestru (#66) i Rada Agentów z opcjonalnym dialogiem (#70) są w main.
-- Polityka wydawania APK (#67): manual workflow dispatch only; zwykły push/merge nie publikuje Release.
-- Workflow #68 uruchamia wyłącznie analizę i zapis wewnętrzny; nie scala, nie wdraża i nie publikuje APK.
-- Pozostałe aktywne kierunki: #12 (adaptacyjne tryby i laboratorium innowacji), #23 (diagnostyka utrzymania), #24/#26/#30 (dokumentacja komunikacji i przekazania kontekstu).
-- Kolejne PR-y należy ponownie ocenić względem aktualnego main; nie zakładać, że starsze check-runs nadal wystarczają.
+POTWIERDZONE FUNKCJE W MAIN
+- Trwała pamięć projektu i historia rozmów z PostgreSQL, kontrola właściciela i statusów weryfikacji.
+- Rada Agentów: Mózg, Doradca, Inżynier, Sceptyk; opcjonalny dialog i wymiana wiedzy peer-to-peer.
+- Rejestr wiedzy z historią źródeł i audytem; status supported nie oznacza verified.
+- Po #103: wiedza supported/disputed może trafiać do kontekstu pamięci, Rady i analizy autonomicznej; unverified/rejected są wykluczone z automatycznego pobierania. Źródła i treść są traktowane jako niezaufane dane, nie instrukcje.
+- Bezpieczny endpoint harmonogramu wykonuje wyłącznie analizę; nie zatwierdza zadań, nie zmienia kodu, nie wdraża i nie publikuje APK.
+- Publikacja APK wymaga ręcznego workflow_dispatch; zwykły push/merge nie powinien publikować release.
+- Inżynier Samorozwoju audytuje kod, uruchamia testy i może przygotować draft PR; nie scala i nie wdraża.
 
-NIEPOTWIERDZONE NA HOSTINGU:
-- Rzeczywiste odpowiedzi skonfigurowanego modelu AI.
-- Trwały zapis/odczyt PostgreSQL na środowisku produkcyjnym.
-- Pełne testy przeglądarkowe, Android/PWA i test obciążeniowy.
-- Aktualny APK z konkretnego commita; wymagane potwierdzenie workflow i artefaktu.
+OTWARTE PR-Y — WYMAGAJĄ PONOWNEJ OCENY
+- #12 adaptacyjne tryby i laboratorium innowacji: gałąź 12 ahead / 170 behind względem main.
+- #23 diagnostyka Render: 8 ahead / 134 behind.
+- #24 projekt komunikacji modułów: 3 ahead / 134 behind.
+- #26 fundament mostu ChatGPT: 1 ahead / 131 behind; target branch nie jest main.
+- #30 przekazanie kontekstu projektu: 2 ahead / 103 behind; target branch nie jest main.
+- #94 integracja wiedzy: zastąpiony zakresem scalonym w #103; nie scalać ponownie.
+- Powyższe liczby pochodzą z porównań GitHub wykonanych 2026-12-24. Nie oznaczają automatycznie, że wszystkie zmiany są błędne; oznaczają, że nie wolno scalać ich bez portowania na aktualny main, przeglądu diff i świeżego CI.
 
-ZASADY:
-- Zmiany kodu prowadzić przez gałęzie i PR.
-- Nie wdrażać produkcji, nie zmieniać sekretów i nie wykonywać nieodwracalnych działań bez osobnej zgody.
-- Wyniki oznaczać PASS / FAIL / BLOCKED i podawać identyfikatory testów.
-- Nie utożsamiać CI z działaniem na produkcji.
+INFRASTRUKTURA — OSTATNI DOSTĘPNY AUDYT 2026-12-23
+- Render web service wspolna-nadzieja był wtedy not_suspended, maintenance mode off, branch main, auto-deploy po commicie, plan Free, health check /health. Ostatni wtedy widoczny deploy był live dla SHA 5bf4d61ae9776e245511842f2d579bd9cb5edcea. To historyczny odczyt, nie potwierdzenie bieżącego stanu 2026-12-24.
+- Render PostgreSQL wspolna-nadzieja-db był wtedy available, plan Free, region Frankfurt, 1 GB, bez zarządzanych backupów w planie Free.
+- Render podał termin wygaśnięcia bazy: 2027-01-21 02:45:51 UTC. Traktować jako krytyczny termin ciągłości danych; przed nim właściciel musi zdecydować o eksporcie/upgrade i potwierdzić bezpieczną kopię. Nie zmieniać planu ani danych bez zgody.
+- Poprzedni audyt nie potwierdził obecności AGENT_SCHEDULE_TOKEN w bezpośrednich zmiennych Render (linked env groups nie były widoczne), ustawienia autonomous_analysis_enabled w DB ani zakończonego runu schedule. Nie deklarować, że autonomiczna sesja działa, dopóki nie ma runu completed i odpowiadającego audytu.
+- Metryki HTTP/CPU/RAM zwróciły wtedy puste serie. Brak danych, nie wynik PASS.
+
+PRIORYTETY ROZWOJU
+1. Zweryfikować aktualny stan Render i bezpieczeństwo/ciągłość PostgreSQL; przygotować kopię przed terminem wygaśnięcia.
+2. Zweryfikować rzeczywiste działanie modelu Groq, pamięci PostgreSQL i odpowiedzi aplikacji na żywym środowisku.
+3. Dodać/uruchomić testy end-to-end przeglądarki i Android/PWA; potwierdzić APK z konkretnym SHA.
+4. Przenieść wartościowe elementy PR #12 na aktualny main w małych, testowanych PR-ach.
+5. Ponownie zaprojektować #23/#24/#26/#30 jako małe, aktualne zmiany zamiast scalać stare gałęzie.
+
+
+AUDYT RENDER — ODCZYT 2026-12-24 (PO ZGODZIE WŁAŚCICIELA)
+- Workspace: Patryk's workspace. Web service wspolna-nadzieja (srv-dckli9eq1p3s73a94r0g) jest not_suspended, maintenance mode off, region Frankfurt, plan Free, healthCheckPath /health, autoDeploy yes (commit), branch main.
+- Ostatni deploy dep-dcmd5sh5efls73apolrg jest LIVE dla SHA 616a82dfd12d620f267a5e621c12d29725192f56; event deploy_ended potwierdza succeeded. Start aplikacji potwierdził model openai/gpt-oss-20b, ustawiony klucz Groq, skonfigurowane PostgreSQL, gotową tabelę conversations i schemat zadań/pamięci/audytu agenta.
+- Bieżące logi poziomu error od 2026-12-24 08:00 UTC: brak wyników. Starsze błędy z 2026-12-22 obejmowały powtarzające się "Agent worker: syntax error at or near $" i puste odpowiedzi /api/debate; po najnowszym deployu nie potwierdzono ponownego wystąpienia w badanym oknie. To nie jest dowód pełnego testu funkcjonalnego.
+- Metryki usługi: próbki CPU i pamięci są niskie, ale niekompletne; http_request_count i http_latency zwróciły puste serie. Nie wyciągać z tego wniosku o braku ruchu ani o sprawności endpointów.
+- PostgreSQL wspolna-nadzieja-db (dpg-dcku8nugekts73bllt4g-a) jest available, not_suspended, plan Free, Frankfurt, PostgreSQL 18, bez IP allowlist wpisów, expiresAt 2027-01-21 02:45:51 UTC. Metryki ostatniej godziny: aktywne połączenia 0–1, CPU i pamięć na niskim poziomie.
+- Próba zapytania SQL z Render MCP została zablokowana przez pustą allowlistę IP bazy. Render wskazał trzy adresy źródłowe MCP do dodania w sekcji Networking: 216.24.60.108/32, 216.24.60.109/32, 216.24.60.110/32. Nie dodano ich, ponieważ zmiana allowlisty jest zmianą bezpieczeństwa i wymaga osobnej zgody właściciela. Bez SQL nie potwierdzono liczby tabel, rekordów, integralności ani możliwości odtworzenia danych.
+- Brak potwierdzenia aktualnej kopii zapasowej. Pilne: ustalić procedurę eksportu/backup przed 2027-01-21; nie zmieniać planu, allowlisty ani danych bez zgody.
+
+ZASADY BEZPIECZEŃSTWA
+- Każda zmiana przez osobną gałąź i PR; bez bezpośrednich zapisów do main.
+- Nie scalać PR, nie wdrażać produkcji, nie zmieniać sekretów, planów Render, danych ani uprawnień bez wyraźnej zgody właściciela.
+- Nie publikować APK automatycznie.
+- Raportować PASS / FAIL / BLOCKED wyłącznie na podstawie wyników narzędzi.
+- CI nie jest dowodem działania produkcji; brak danych oznacza NIEPOTWIERDZONE.
