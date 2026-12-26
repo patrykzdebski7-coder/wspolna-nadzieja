@@ -11,7 +11,7 @@ function sigmoid(value) {
 function createInitialState() {
   // Małe, deterministyczne wagi: powtarzalne testy i brak losowego zachowania.
   return {
-    version: 1,
+    version: 2,
     samples: 0,
     inputHidden: Array.from({ length: INPUTS }, (_, i) =>
       Array.from({ length: HIDDEN }, (_, j) => (((i + 3) * (j + 5)) % 11 - 5) * 0.006)),
@@ -22,12 +22,12 @@ function createInitialState() {
 }
 
 function normalizeState(value) {
-  if (!value || value.version !== 1 || !Array.isArray(value.inputHidden)
+  if (!value || value.version !== 2 || !Array.isArray(value.inputHidden)
       || value.inputHidden.length !== INPUTS || !Array.isArray(value.hiddenBias)
       || value.hiddenBias.length !== HIDDEN || !Array.isArray(value.hiddenOutput)
       || value.hiddenOutput.length !== HIDDEN) return createInitialState();
   return {
-    version: 1,
+    version: 2,
     samples: Math.max(0, Math.floor(Number(value.samples) || 0)),
     inputHidden: value.inputHidden.map(row => Array.from({ length: HIDDEN }, (_, j) => clamp(row[j], -3, 3))),
     hiddenBias: value.hiddenBias.map(x => clamp(x, -3, 3)),
@@ -45,14 +45,13 @@ export function extractNeuralFeatures({ message = "", answer = "", role = "brain
   const text = String(message).slice(0, 10000);
   const lower = text.toLocaleLowerCase("pl");
   const response = String(answer).slice(0, 10000);
-  const responseLower = response.toLocaleLowerCase("pl");
   return [
     Math.min(1, text.length / 1200),
     /[?？]/.test(text) ? 1 : 0,
     /\b(function|const|let|class|import|api|kod|błąd|error)\b/i.test(text) ? 1 : 0,
     /\b(lista|kroki|plan|porównaj|wymień|analiza)\b/i.test(lower) ? 1 : 0,
     /\b(pilne|natychmiast|awaria|nie działa|pomocy)\b/i.test(lower) ? 1 : 0,
-    Math.min(1, response.length / 1800) * (/[.!?]/.test(response) ? 1 : 0.5),
+    Math.min(1, Math.min(1, response.length / 1800) * (/[.!?]/.test(response) ? 1 : 0.5) + (String(context).trim() ? 0.15 : 0)),
     role === "advisor" ? 1 : 0,
     Math.min(1, Math.max(0, Number(historyCount) || 0) / 12)
   ];
