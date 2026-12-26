@@ -1,0 +1,93 @@
+/* Nadzieja AI — visual refresh 1.0
+   Warstwa prezentacji: bez zmian w logice aplikacji i endpointach. */
+:root{
+  --hope-ink:#050914;--hope-panel:rgba(10,20,39,.88);--hope-panel-2:rgba(13,28,51,.9);
+  --hope-line:rgba(133,207,232,.22);--hope-cyan:#8beaff;--hope-violet:#c4a8ff;
+  --hope-muted:#a5bdd0;--hope-text:#f0f8ff;
+}
+html{scroll-behavior:smooth}
+body{color:var(--hope-text);background-color:var(--hope-ink)}
+.wrap{width:min(1480px,calc(100% - 28px));padding:clamp(16px,2.2vw,30px);border:1px solid rgba(126,194,225,.13);background:linear-gradient(145deg,rgba(8,17,34,.91),rgba(7,12,27,.94));box-shadow:0 28px 90px #0008,0 0 70px rgba(48,151,190,.07)}
+.app-topbar{min-height:64px;padding:12px 16px;border:1px solid var(--hope-line);border-radius:18px;background:linear-gradient(100deg,rgba(11,35,55,.94),rgba(25,23,55,.92));box-shadow:inset 0 1px #ffffff12,0 12px 30px #0003}
+.brand-lockup{gap:12px}.brand-mark{filter:drop-shadow(0 0 12px #7ceaff66)}
+.brand-lockup strong{font-size:clamp(14px,1.4vw,18px);letter-spacing:.015em}
+.brand-lockup small{color:#8eafc6;letter-spacing:.2em}
+.connection-pill{border:1px solid #6be6bd44;background:#0a302c;color:#b9f8df}
+.install-app-button{border-radius:12px;background:linear-gradient(120deg,#126d85,#4c438d);box-shadow:0 0 22px #45c8df22}
+.welcome-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(270px,31vw,410px);margin:22px 0;padding:clamp(24px,4vw,58px);border:1px solid rgba(125,204,231,.26);border-radius:28px;background:radial-gradient(ellipse at 75% 45%,rgba(72,113,179,.28),transparent 42%),radial-gradient(ellipse at 10% 100%,rgba(28,153,172,.17),transparent 45%),linear-gradient(118deg,#0b1c32 0%,#111b3b 55%,#211b45 100%);box-shadow:0 24px 60px #0005,inset 0 1px #ffffff18}
+.welcome-hero:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.23;background-image:linear-gradient(rgba(147,210,239,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(147,210,239,.08) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(90deg,black,transparent 85%)}
+.hero-copy{max-width:620px}.hero-kicker{color:#9ce9f5!important;letter-spacing:.2em!important;font-size:10px!important}
+.hero-copy h1{font-size:clamp(42px,6.2vw,82px);line-height:.98;letter-spacing:-.055em;text-shadow:0 8px 34px #0006}
+.hero-copy h1 em{color:#a7eaff;text-shadow:0 0 30px #65d8ff55}
+.hero-description{max-width:510px;color:#c0d3e4;font-size:clamp(13px,1.25vw,16px);line-height:1.75}
+.hero-signature{color:#a9c5d9}.hero-agent-button{margin-left:0;border-color:#8cecff88;background:linear-gradient(110deg,#126e82aa,#55458eaa);box-shadow:0 0 28px #58d5ed25}
+.hero-art{filter:drop-shadow(0 16px 30px #0007)}.hero-halo{background:radial-gradient(circle,#8bdfff22,transparent 68%);border:1px solid #9deaff25;box-shadow:0 0 70px #65dfff22}
+.hero-orbit{border-color:#9bdfff55}.hero-art-caption{color:#b6eaff}
+.app-nav{z-index:20;border:1px solid #8adcf044;background:rgba(5,13,28,.94);backdrop-filter:blur(20px);box-shadow:0 14px 50px #0009,0 0 26px #45bdda13}
+.app-nav button{min-height:54px;border:1px solid transparent;background:transparent;box-shadow:none;color:#a8bed2}
+.app-nav button.active{border-color:#8beaff66;background:linear-gradient(145deg,#1b617588,#493b7777);color:#effcff;box-shadow:inset 0 1px #ffffff20,0 0 22px #56cde522}
+.app-nav .nav-icon{color:#91e7f5}.app-nav .nav-label{font-weight:650;letter-spacing:.01em}
+.pupun-companion{border:1px solid #8beaff66;background:linear-gradient(135deg,#0b2940f5,#251c4bf5);box-shadow:0 16px 42px #0008,0 0 28px #58cbe522}
+#worldPanel,.chat-workspace,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel,#innovationPanel,#centerPanel{border:1px solid var(--hope-line);border-radius:22px;background:linear-gradient(145deg,rgba(10,25,45,.96),rgba(12,17,39,.96));box-shadow:0 18px 54px #0005,inset 0 1px #ffffff0b}
+.world-heading h2{font-size:clamp(25px,3vw,38px);letter-spacing:-.04em}
+.world-heading>div:first-child>p:last-child{max-width:650px;color:#a9c3d6}
+.world-presence{padding:8px 12px;border:1px solid #62dfb644;border-radius:99px;background:#0b302d88;color:#b8f5dc}
+.world-hud{gap:9px}.world-hud span{padding:9px 13px;border:1px solid #83d8ed28;border-radius:12px;background:#07182c;color:#a8c9dc}
+.world-stage{border:1px solid #7edcf055;border-radius:20px;background:radial-gradient(ellipse at 50% 30%,#183b59,#081426 70%);box-shadow:inset 0 0 45px #0008,0 14px 38px #0005}
+.world-stage-top{padding:12px 14px}.world-stage-top span{color:#9cecff;letter-spacing:.18em}
+.world-controls button,.world-interact{border:1px solid #8deaff77;background:linear-gradient(135deg,#146c83,#55458e);box-shadow:0 5px 18px #0006}
+.world-npc,.world-card{border:1px solid #7dd8ed35;background:linear-gradient(145deg,#102a43,#171e3c);box-shadow:inset 0 1px #ffffff0c}
+.world-npc-messages{border:1px solid #79d8ec20;background:#061426;color:#e5f5ff}
+.world-npc-form input{min-height:48px}.world-npc-form button{min-width:100px}
+.world-destinations button{border:1px solid #5b91ad88;border-radius:12px;background:linear-gradient(145deg,#102c47,#182445)}
+.world-destinations button:hover{border-color:#9beaff;background:linear-gradient(145deg,#17445b,#292650)}
+.chat-heading{border-bottom:1px solid #77dffb22}.chat-heading h2{font-size:clamp(22px,2.5vw,30px)}
+#output.chat-messages{scrollbar-color:#3e7895 #081326}
+.chat-message{border-radius:17px}.chat-composer{border:1px solid #77dffb33;border-radius:17px}
+.chat-composer textarea{min-height:48px}.chat-composer button{min-width:94px}
+button,a,input,textarea,select{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #9beaff;outline-offset:3px}
+@media(min-width:1100px){
+ .app-nav{position:sticky;top:10px;bottom:auto;margin:0 0 22px;justify-content:center;flex-wrap:wrap}
+ .app-nav button{flex:1 1 82px;max-width:125px}
+ .world-stage{min-height:420px}
+}
+@media(max-width:760px){
+ .wrap{width:100%;margin:0;padding:10px 10px calc(112px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(180deg,rgba(8,17,34,.9),rgba(7,12,27,.96))}
+ .app-topbar{display:flex;flex-wrap:wrap;gap:8px;padding:9px 10px;border-radius:15px}
+ .brand-lockup{flex:1 1 150px}.topbar-actions{display:flex;gap:7px;flex:0 1 auto}
+ .topbar-actions .install-app-button{min-height:40px;padding:8px 10px;font-size:11px}
+ .install-status{position:static;flex-basis:100%;text-align:left;font-size:10px}
+ .welcome-hero{min-height:205px;margin:13px 0 16px;padding:18px 15px;grid-template-columns:1.15fr .75fr;border-radius:19px}
+ .hero-copy h1{font-size:clamp(34px,9vw,49px)}
+ .hero-kicker{font-size:7px!important;letter-spacing:.12em!important}
+ .hero-description{font-size:11px;line-height:1.5;max-width:270px}
+ .hero-signature{font-size:10px}.hero-agent-button{margin-top:10px;padding:9px 12px;font-size:11px}
+ .hero-art{min-height:160px}.hero-character{width:145%;height:175px}
+ .app-nav{position:fixed;left:7px;right:7px;bottom:max(7px,env(safe-area-inset-bottom));top:auto;width:auto;height:70px;max-width:none;display:flex;flex-wrap:nowrap;gap:3px;padding:5px;border-radius:17px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .app-nav::-webkit-scrollbar{display:none}.app-nav button{flex:0 0 58px;min-width:58px;min-height:58px;padding:5px 3px;border-radius:12px}
+ .app-nav .nav-icon{font-size:17px}.app-nav .nav-label{font-size:8px;white-space:nowrap}
+ .pupun-companion{right:10px;bottom:calc(87px + env(safe-area-inset-bottom));width:145px;min-height:58px}
+ #worldPanel,.chat-workspace,#debatePanel,#collabPanel,#aiHubPanel,#studioPanel,#businessPanel,#agentPanel,#avatarPanel,#innovationPanel,#centerPanel{margin:0 0 14px;padding:13px;border-radius:17px}
+ .world-hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.world-hud span{font-size:10px;padding:8px}
+ .world-stage{min-height:300px;border-radius:15px}.world-stage canvas{min-height:300px}
+ .world-npc{padding:12px}.world-npc-head{align-items:flex-start}.world-npc-head p{font-size:10px}
+ .world-npc-messages{max-height:190px;font-size:12px}
+ .world-lower{grid-template-columns:1fr}.world-card{padding:13px}
+ .world-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #chatPanel.chat-workspace{height:calc(100dvh - 185px);min-height:390px}
+ .chat-heading{padding:11px 10px}.chat-heading-actions{gap:6px;flex-wrap:wrap}
+ .chat-heading-actions select{max-width:150px}.chat-heading-actions button{min-height:38px;padding:7px 9px;font-size:10px}
+ #output.chat-messages{padding:12px 9px}.chat-composer{gap:7px;padding:7px}
+ .chat-composer textarea{font-size:16px}.chat-composer button{min-width:72px;padding:8px}
+}
+@media(max-width:380px){
+ .welcome-hero{grid-template-columns:1fr .58fr;padding:15px 11px}
+ .hero-copy h1{font-size:32px}.hero-description{font-size:10px}
+ .app-nav button{flex-basis:54px;min-width:54px}
+ .topbar-actions .install-app-button{font-size:10px;padding:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}.hero-character,.pupun-companion-portrait{animation:none!important}
+ *,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}

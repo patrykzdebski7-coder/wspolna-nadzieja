@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-const stylesheets = ["/styles.css", "/magic-theme.css", "/app-shell.css", "/overhaul.css", "/next-interface.css"];
+const stylesheets = ["/styles.css", "/magic-theme.css", "/app-shell.css", "/overhaul.css", "/next-interface.css", "/world.css"];
 
 function headMarkup() {
   const start = html.indexOf("<head");
@@ -22,7 +22,8 @@ test("all application stylesheets are linked in the document head and exist", ()
   }
 });
 
-test("service worker precaches every stylesheet used by the interface", () => {
+test("service worker precaches every stylesheet used by the interface and the open-world engine", () => {
   assert.ok(serviceWorker.includes("const CACHE_NAME ="), "service worker cache must be versioned");
-  for (const href of stylesheets) assert.ok(serviceWorker.includes('"' + href + '"'), "offline shell is missing " + href);
+  for (const href of stylesheets) assert.ok(serviceWorker.includes('"' + href + '"' ), "offline shell is missing " + href);
+  assert.ok(serviceWorker.includes('"/world.js"'), "offline shell is missing the open-world engine");
 });

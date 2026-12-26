@@ -151,7 +151,7 @@ async function loadProjectCodeContext(message) {
     repository: process.env.GITHUB_REPOSITORY || "patrykzdebski7-coder/wspolna-nadzieja",
     ref: process.env.GITHUB_REPO_REF || "main",
     token: process.env.GITHUB_TOKEN || "",
-    maxChars: 6200
+    maxChars: 12000
   });
   if (!result.context && result.warnings.length) console.warn("Repository intelligence:", result.warnings.join("; "));
   return result.context;
@@ -514,11 +514,11 @@ app.post("/api/chat", async (req, res) => {
       { role: "system", content: AGENT_SYSTEM_PROMPTS[role] },
       { role: "system", content: modeInstructions[mode] + " Poziom kreatywności: " + creativity + "/100." },
       ...(neuralGuidance ? [{ role: "system", content: neuralGuidance }] : []),
-      ...(projectCodeContext ? [{ role: "user", content: projectCodeContext }] : []),
       ...publicResearchContext,
       ...memoryContext,
       ...userMemoryContext,
       ...cleanHistory,
+      ...(projectCodeContext ? [{ role: "user", content: projectCodeContext }] : []),
       { role: "user", content: message }
     ];
     // Niezależny provider jest używany tylko po jego jawnej konfiguracji dla roli.
@@ -528,11 +528,11 @@ app.post("/api/chat", async (req, res) => {
     let answer;
     let modelInfo = { provider: "groq", model: MODEL };
     if (selectedProvider && selectedProvider.name !== "groq") {
-      const routed = await chatModelRouter.ask({ role, messages: chatMessages, maxTokens, temperature, maxInputChars: 6000 });
+      const routed = await chatModelRouter.ask({ role, messages: chatMessages, maxTokens, temperature, maxInputChars: projectCodeContext ? 18000 : 6000 });
       answer = cleanPlainText(routed.content);
       modelInfo = { provider: routed.provider, model: routed.model, fallback: routed.fallback };
     } else {
-      answer = await askGroq(chatMessages, { maxTokens, temperature });
+      answer = await askGroq(chatMessages, { maxTokens, temperature, maxInputChars: projectCodeContext ? 18000 : 6000 });
     }
     const updatedHistory = [...baseHistory, { role: "user", content: message }, { role: "assistant", content: answer }].slice(-60);
     let database = false;

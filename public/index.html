@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/overhaul.css">
   <link rel="stylesheet" href="/next-interface.css">
+  <link rel="stylesheet" href="/world.css">
+  <link rel="stylesheet" href="/nadzieja-visual-refresh.css">
   <title>Nadzieja AI — Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
 </head>
@@ -52,7 +54,8 @@
   </section>
 
   <nav class="app-nav" aria-label="Główne moduły">
-    <button type="button" data-tab="brain" class="active"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
+    <button type="button" data-tab="world" class="active"><span class="nav-icon">✧</span><span class="nav-label">Świat</span></button>
+    <button type="button" data-tab="brain"><span class="nav-icon">✧</span><span class="nav-label">Mózg</span></button>
     <button type="button" data-tab="agent"><span class="nav-icon">⌘</span><span class="nav-label">Agent</span></button>
     <button type="button" data-tab="innovation"><span class="nav-icon">✧</span><span class="nav-label">Wynalazki</span></button>
     <button type="button" data-tab="advisor"><span class="nav-icon">☾</span><span class="nav-label">Doradca</span></button>
@@ -88,7 +91,22 @@
       </div>
       <div id="innovationOutput" class="business-output" aria-live="polite"></div>
     </section>
-    <section id="chatPanel" class="chat-workspace">
+    <section id="worldPanel" class="world-panel" aria-label="Otwarty świat Nadziei">
+      <div class="world-heading"><div><p class="world-kicker">WSPÓLNA NADZIEJA · ŻYWY ŚWIAT</p><h2>Kraina Nadziei</h2><p>Odkrywaj, spotykaj mieszkańców AI i zmieniaj świat swoimi działaniami.</p></div><div class="world-presence"><i></i> Świat aktywny</div></div>
+      <div class="world-hud"><span>✦ <b id="worldLevel">Poziom 1</b></span><span>◈ <b id="worldDiscoveries">0 odkryć</b></span><span>⌖ <b id="worldLocation">Plac Początku</b></span></div>
+      <div class="world-stage" id="worldStage">
+        <canvas id="worldCanvas" width="1200" height="760" aria-label="Interaktywna mapa Krainy Nadziei. Użyj klawiszy WASD lub przycisków kierunkowych, aby się poruszać."></canvas>
+        <div class="world-stage-top"><span>MAPA ODKRYWANIA</span><button type="button" id="worldMapToggle">Mapa świata</button></div>
+        <div class="world-minimap" id="worldMinimap" hidden><div class="minimap-title">Krainy Nadziei</div><div id="worldMapList"></div></div>
+        <div class="world-toast" id="worldToast" role="status" aria-live="polite"></div>
+        <div class="world-controls" aria-label="Sterowanie postacią"><button type="button" data-world-move="up">▲</button><div><button type="button" data-world-move="left">◀</button><button type="button" data-world-move="down">▼</button><button type="button" data-world-move="right">▶</button></div></div>
+        <button type="button" class="world-interact" id="worldInteract">Wejdź / porozmawiaj</button>
+      </div>
+      <section class="world-npc" aria-label="Rozmowa z mieszkańcem świata"><div class="world-npc-head"><div class="world-npc-avatar"><img src="/avatar-guide.svg" alt="Pupun, przewodniczka AI"></div><div><span>MIESZKANIEC KRAINY · MÓZG AI</span><h3>Przewodniczka Nadziei</h3><p>Rozmawia z Tobą przez prawdziwy model AI i korzysta z istniejącej pamięci rozmów projektu.</p></div></div><div id="worldNpcMessages" class="world-npc-messages" aria-live="polite">Witaj w Krainie Nadziei. Możesz zapytać mnie o ten świat, jego miejsca albo wspólne plany.</div><form id="worldNpcForm" class="world-npc-form"><input id="worldNpcInput" maxlength="4000" autocomplete="off" placeholder="Porozmawiaj z przewodniczką…" aria-label="Wiadomość do przewodniczki" required><button id="worldNpcSend" type="submit">Wyślij</button></form><p id="worldNpcStatus" class="world-npc-status" aria-live="polite">Połączenie przez /api/chat · historia rozmowy zapisywana przez istniejący serwer.</p></section>
+      <div class="world-lower"><div class="world-card"><span>✧ TWOJA PODRÓŻ</span><h3 id="worldQuestTitle">Pierwsze kroki</h3><p id="worldQuestText">Odwiedź trzy miejsca w Krainie Nadziei. Każde skrywa inną część wspólnej historii.</p><div class="world-progress"><i id="worldQuestProgress"></i></div><small id="worldQuestCount">0 / 3 miejsc odkrytych</small></div><div class="world-card"><span>◈ ODKRYJ MIEJSCE</span><div class="world-destinations" id="worldDestinations"></div></div></div>
+      <p class="world-save-note" id="worldSaveStatus">Postęp podróży zapisuje się na tym urządzeniu.</p>
+    </section>
+    <section id="chatPanel" class="chat-workspace" hidden>
       <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><div class="chat-heading-actions"><select id="chatArchive" aria-label="Archiwum rozmów"><option value="">Archiwum rozmów</option></select><button type="button" id="newChat">Nowa rozmowa</button><span class="chat-status"><i></i> Online</span></div></header>
       <div id="output" class="chat-messages" aria-live="polite" aria-label="Historia rozmowy">Ładowanie rozmowy…</div>
       <details class="chat-settings"><summary>Ustawienia odpowiedzi</summary><div class="brain-controls">
@@ -440,6 +458,8 @@
     </section>
     <p class="foot">Rysowanie i eksport PNG/WebM działają lokalnie w przeglądarce. Generowanie obrazów i filmów przez zewnętrzne modele wymaga osobnego dostawcy AI.</p>
   </main>
+  <script src="/native-api-bridge.js"></script>
+  <script src="/world.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/memory-projects.js" defer></script>
   <script src="/pwa.js" defer></script>

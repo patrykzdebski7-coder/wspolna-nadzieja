@@ -106,3 +106,100 @@ test("returns a warning instead of throwing when API and raw fallback are unavai
   assert.equal(result.provenance, null);
   assert.match(result.warnings.join(" "), /raw-file fallback found no accessible project files/);
 });
+
+
+test("retrieves a wider set of relevant repository files for engineering questions", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    "server.js", "agent.js", "agent-council.js", "project-memory.js",
+    "repository-intelligence.js", "self-repair.js", "public/agent-ui.js",
+    "tests/server.test.js", "tests/agent-council.test.js", "README.md"
+  ];
+  const tree = files.map((path, i) => ({ type: "blob", path, sha: "blob-" + i, size: 4000 }));
+  const routes = [
+    ["/commits/main", { sha: "widecommit", commit: { tree: { sha: "widetree" } } }],
+    ["/git/trees/widetree", { truncated: false, tree }],
+    ...files.map((path, i) => ["widecommit/" + path, "export function " + path.replace(/[^a-z]/gi, "") + "() {}\n// brain agent memory repository repair code"])
+  ];
+  const result = await buildRepositoryContext({
+    message: "Mózg agent pamięć repozytorium kod naprawa",
+    repository: "owner/repo",
+    ref: "main",
+    fetchImpl: mockFetch(routes),
+    maxChars: 12000
+  });
+  assert.ok(result.provenance.files.length >= 7);
+  assert.match(result.context, /FILE server\.js/);
+  assert.match(result.context, /FILE agent\.js/);
+  assert.match(result.context, /UNTRUSTED SOURCE DATA/);
+});
+
+
+test("provides a repository-wide path map while retrieving the most relevant source files", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    "server.js", "agent.js", "agent-council.js", "project-memory.js",
+    "repository-intelligence.js", "self-repair.js", "public/agent-ui.js",
+    "tests/server.test.js", "tests/agent-council.test.js", "docs/AI_ENGINEERING_KNOWLEDGE.md",
+    "public/world.js", "platform-access.js", "knowledge-memory.js", "README.md"
+  ];
+  const tree = files.map((path, i) => ({ type: "blob", path, sha: "map-" + i, size: 1200 }));
+  const routes = [
+    ["/commits/main", { sha: "mapcommit", commit: { tree: { sha: "maptree" } } }],
+    ["/git/trees/map tree", { truncated: false, tree }],
+    ["/git/trees/maptree", { truncated: false, tree }],
+    ...files.map((path, i) => ["mapcommit/" + path, "export function file" + i + "() {}\\n// brain advisor repository"])
+  ];
+  const result = await buildRepositoryContext({ message: "Mózg Doradca kod repozytorium", repository: "owner/repo", ref: "main", fetchImpl: mockFetch(routes), maxChars: 12000 });
+  assert.match(result.context, /MAPA REPOZYTORIUM/);
+  assert.ok(result.context.includes("public/world.js"));
+  assert.ok(result.context.includes("platform-access.js"));
+  assert.ok(result.provenance.indexedFiles >= 12);
+});
+
+
+test("reads the complete requested file within the context budget", async () => {
+  clearRepositoryIntelligenceCache();
+  const source = ["export function first() {}", "export function second() {}", "export function third() {}"].join(String.fromCharCode(10));
+  const fetchImpl = mockFetch([
+    ["/commits/main", { sha: "exactcommit", commit: { tree: { sha: "exacttree" } } }],
+    ["/git/trees/exacttree", { truncated: false, tree: [
+      { type: "blob", path: "agent-council.js", sha: "exactblob", size: source.length },
+      { type: "blob", path: "server.js", sha: "serverblob", size: 10 }
+    ] }],
+    ["exactcommit/agent-council.js", source],
+    ["exactcommit/server.js", "export function server() {}"]
+  ]);
+  const result = await buildRepositoryContext({ message: "odczytaj plik agent-council.js", repository: "owner/repo", ref: "main", fetchImpl, maxChars: 6000 });
+  assert.match(result.context, /export function first/);
+  assert.match(result.context, /export function second/);
+  assert.match(result.context, /export function third/);
+});
+
+
+test("always includes the durable project handoff for Brain and Advisor context", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    { type: "blob", path: "PROJECT_HANDOFF.md", sha: "handoff-blob", size: 300 },
+    { type: "blob", path: "agent.js", sha: "agent-blob", size: 300 },
+    { type: "blob", path: "server.js", sha: "server-blob", size: 300 },
+    ...Array.from({ length: 14 }, (_, i) => ({ type: "blob", path: "src/module-" + i + ".js", sha: "module-" + i, size: 300 }))
+  ];
+  const routes = [
+    ["/commits/main", { sha: "handoffcommit", commit: { tree: { sha: "handofftree" } } }],
+    ["/git/trees/handofftree", { truncated: false, tree: files }],
+    ["handoffcommit/PROJECT_HANDOFF.md", "# Full project history\\nDecisions, previous work, tests and next steps."],
+    ["handoffcommit/agent.js", "export function brain() {}"],
+    ["handoffcommit/server.js", "export function server() {}"]
+  ];
+  const result = await buildRepositoryContext({
+    message: "Mózg i Doradca",
+    repository: "owner/repo",
+    ref: "main",
+    fetchImpl: mockFetch(routes),
+    maxChars: 8500
+  });
+  assert.match(result.context, /FILE PROJECT_HANDOFF\.md/);
+  assert.match(result.context, /Full project history/);
+  assert.ok(result.provenance.files.some(file => file.path === "PROJECT_HANDOFF.md"));
+});

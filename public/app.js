@@ -5,6 +5,7 @@
   const message = document.querySelector("#message");
   const title = document.querySelector("#panelTitle");
   const chatPanel = document.querySelector("#chatPanel");
+  const worldPanel = document.querySelector("#worldPanel");
   const debatePanel = document.querySelector("#debatePanel");
   const studioPanel = document.querySelector("#studioPanel");
   const avatarPanel = document.querySelector("#avatarPanel");
@@ -23,7 +24,7 @@
   }
 
   const STORAGE_KEY = "wspolna_nadzieja_chats_v2";
-  let role = "brain", sending = false, debating = false;
+  let role = "world", sending = false, debating = false;
   let chats = loadChats();
 
   function loadChats() {
@@ -232,9 +233,9 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
+    const isWorld = role === "world", isDebate = role === "debate", isCollab = role === "collab", isStudio = role === "studio", isAiHub = role === "aihub", isInnovation = role === "innovation", isBusiness = role === "business", isAvatar = role === "avatar", isCenter = role === "center", isAgent = role === "agent";
     document.body.classList.toggle("avatar-expanded", isAvatar);
-    chatPanel.hidden = isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
+    chatPanel.hidden = isWorld || isDebate || isCollab || isStudio || isAiHub || isInnovation || isBusiness || isAvatar || isCenter || isAgent; debatePanel.hidden = !isDebate;
     if (collabPanel) collabPanel.hidden = !isCollab;
     const innovationPanel = document.querySelector("#innovationPanel");
     if (innovationPanel) innovationPanel.hidden = !isInnovation;
@@ -245,9 +246,10 @@
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
     if (centerPanel) centerPanel.hidden = !isCenter;
+     if (worldPanel) worldPanel.hidden = !isWorld;
     if (agentPanel) agentPanel.hidden = !isAgent;
-    if (title && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
+    if (title && !isWorld && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isWorld && !isDebate && !isCollab && !isStudio && !isAiHub && !isInnovation && !isBusiness && !isAvatar && !isCenter && !isAgent) renderHistory();
   }));
   document.querySelector("#newChat")?.addEventListener("click", startNewChat);
   document.querySelector("#chatArchive")?.addEventListener("change", event => switchChat(event.target.value));
