@@ -99,7 +99,7 @@ async function getRawFallbackIndex(repository, ref, fetchImpl) {
   const candidates = [
     "package.json", "server.js", "agent.js", "agent-council.js",
     "repository-intelligence.js", "project-memory.js", "agent-scheduler.js",
-    "SELF_MAINTENANCE.md", "README_PL.txt"
+    "SELF_MAINTENANCE.md", "README_PL.txt", "PROJECT_HANDOFF.md", "docs/AI_COLLABORATION_HANDOFF_GPT6.md"
   ];
   const files = [];
   await Promise.all(candidates.map(async path => {
@@ -132,7 +132,10 @@ export async function buildRepositoryContext({ message, repository = process.env
     const ranked = index.files.map(file => ({ ...file, score: scorePath(file.path, terms) }))
       .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
     const explicitPaths = index.files.filter(file => String(message || "").toLowerCase().includes(file.path.toLowerCase()));
-    const selected = [...new Map([...explicitPaths, ...ranked.filter(file => file.score > 0)].map(file => [file.path, file])).values()].slice(0, 12);
+    // The durable project handoff is mandatory context for both Brain and Advisor,
+    // not an optional lexical match that can be displaced by unrelated source files.
+    const continuityPaths = index.files.filter(file => ["PROJECT_HANDOFF.md", "docs/AI_COLLABORATION_HANDOFF_GPT6.md"].includes(file.path));
+    const selected = [...new Map([...continuityPaths, ...explicitPaths, ...ranked.filter(file => file.score > 0)].map(file => [file.path, file])).values()].slice(0, 12);
     if (!selected.length) selected.push(...ranked.filter(file => /^(package\.json|server\.js|agent\.js|agent-council\.js|public\/index\.html)$/.test(file.path)).slice(0, 3));
     const headers = { "User-Agent": "Wspolna-Nadzieja-Repository-Intelligence", ...(token ? { Authorization: "Bearer " + token } : {}) };
     const documents = await Promise.allSettled(selected.map(async file => {
