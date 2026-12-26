@@ -90,3 +90,13 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Ostatni znany commit gałęzi: `fa5548b4c6fad82c40d2bcfbcdb127a40b9a4ba0`. Nowe uruchomienie Actions dla najnowszego SHA nie było jeszcze widoczne w odczycie; nie uznawać CI za zielone bez potwierdzenia.
 - Dwa poprzednie testy aplikacji wykazały 2 niepowodzenia z powodu nieaktualnego oczekiwania v21; pozostałe 251 z 264 testów zaliczono, 11 pominięto. Testy agentów zgłosiły tę samą awarię zestawu testów. W logach środowiska testowego wystąpił też brak tabeli `agent_memory` w tymczasowej bazie; wymaga osobnej oceny, czy to oczekiwany brak migracji w testowym środowisku.
 - Produkcja pozostaje na wcześniejszym `main`; PR #136 jest otwarty. Nie scalać ani nie wdrażać przed pełnym przejściem testów i przeglądem.
+
+
+## Zasada ciągłego zapisu kontekstu — 2026-12-26
+- Użytkownik wyraźnie polecił zapisywać i dopisywać wszystkie istotne informacje, aby kontekst projektu nie zaginął po zmianie czatu lub wyczerpaniu limitu.
+- Trwałym źródłem prawdy jest ten plik `PROJECT_HANDOFF.md` w repozytorium. Po każdej istotnej zmianie kodu, decyzji, wyniku testów, błędzie, zmianie statusu PR/deployu lub ustaleniu kolejnego kroku należy dopisać zwięzły, datowany wpis. Nie polegać wyłącznie na pamięci rozmowy.
+- Przy każdym wznowieniu najpierw odczytać ten plik, następnie zweryfikować aktualny stan GitHub (branch, commit, PR, Actions) i Render. Nie zakładać, że stan z poprzedniego czatu jest nadal aktualny.
+- Aktualny punkt pracy: branch `feat/kraina-otwartego-swiata`, PR #136, nie scalony; nie wdrażać na produkcję bez potwierdzenia testów i bezpiecznego przeglądu.
+- Ostatnio zapisany commit gałęzi w poprzednim checkpointcie: `fa5548b4c6fad82c40d2bcfbcdb127a40b9a4ba0`; po tym wpisie wykonano odczyt stanu, lecz nie należy traktować tego SHA jako najnowszego bez sprawdzenia.
+- Ostatnie znane Actions dla SHA `fa5548b4c6fad82c40d2bcfbcdb127a40b9a4ba0`: CI, Build Android APK, Agent implementation checks i Chat and application tests były w toku; wcześniejszy run Agent implementation checks zakończył się błędem testu regresyjnego Service Workera. W logach pojawiały się też komunikaty o braku tabeli `agent_memory` w testowej bazie oraz ostrzeżenia o niedostępnej bazie pamięci. Trzeba sprawdzić aktualny run i ustalić dokładne źródło asercji cache v21/v22 przed dalszymi zmianami.
+- Nowe testy `tests/open-world.test.js` zostały dodane do gałęzi, sprawdzają ekran świata, lokacje, ruch, zapis postępu i integrację nawigacji z istniejącymi modułami. Ich wynik nie jest jeszcze potwierdzony.
