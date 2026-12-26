@@ -199,7 +199,7 @@ test("always includes the durable project handoff for Brain and Advisor context"
     fetchImpl: mockFetch(routes),
     maxChars: 8500
   });
-  assert.match(result.context, /FILE PROJECT_HANDOFF\\.md/);
+  assert.match(result.context, /FILE PROJECT_HANDOFF\.md/);
   assert.match(result.context, /Full project history/);
   assert.ok(result.provenance.files.some(file => file.path === "PROJECT_HANDOFF.md"));
 });
