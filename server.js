@@ -463,7 +463,7 @@ app.post("/api/chat", async (req, res) => {
     const clientHistory = normalizeHistory(body.history);
     const storedHistory = conversationId ? await loadConversation(conversationId, role) : [];
     // Trwała historia wygrywa, gdy klient przesłał tylko ostatnie 12 tur lub pustą listę.
-    const history = storedHistory.length > clientHistory.length ? storedHistory : clientHistory;
+    const history = storedHistory.length >= clientHistory.length ? storedHistory : clientHistory;
     const last = history[history.length - 1];
     // Ochrona przed duplikatem: message jest przekazywane oddzielnie.
     const baseHistory = last?.role === "user" && last.content === message ? history.slice(0, -1) : history;
