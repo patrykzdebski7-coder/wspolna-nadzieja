@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const world = await readFile(new URL("../public/world.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/world.css", import.meta.url), "utf8");
+const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+
+test("Kraina Nadziei is a first-class screen inside the single app", () => {
+  assert.match(html, /data-tab="world"/);
+  assert.match(html, /id="worldPanel"/);
+  assert.match(html, /id="worldCanvas"/);
+  assert.match(html, /href="\/world\.css"/);
+  assert.match(html, /src="\/world\.js"/);
+  assert.match(app, /worldPanel\.hidden = !isWorld/);
+});
+
+test("open world provides five places, movement, discovery and saved progress", () => {
+  for (const id of ["plaza", "brain", "memory", "council", "lab"]) assert.match(world, new RegExp('id:"' + id + '"'));
+  assert.match(world, /wn_open_world_v1/);
+  assert.match(world, /data-world-move/);
+  assert.match(world, /ArrowUp/);
+  assert.match(world, /localStorage\.setItem/);
+  assert.match(world, /worldDiscoveries/);
+});
+
+test("discovered world places open the existing brain, memory, debate and innovation modules", () => {
+  assert.match(world, /brain:"brain",memory:"center",council:"debate",lab:"innovation"/);
+  for (const id of ["centerPanel", "debatePanel", "innovationPanel"]) assert.match(html, new RegExp('id="' + id + '"'));
+});
+
+test("open world controls have mobile responsive styling", () => {
+  assert.match(styles, /@media\(max-width:620px\)/);
+  assert.match(styles, /touch-action/);
+});
