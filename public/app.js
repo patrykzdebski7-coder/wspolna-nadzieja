@@ -116,7 +116,63 @@
       heading.textContent = item.role === "user" ? "Ty" : (role === "brain" ? "Mózg" : "Doradca");
       const paragraph = document.createElement("p"); paragraph.textContent = item.content;
       const footer = document.createElement("div"); footer.className = "chat-message-tools"; footer.append(createCopyButton(item.content));
-      article.append(heading,paragraph,footer); output.append(article);
+      article.append(heading,paragraph,footer);
+      if (item.role === "assistant") {
+        const previousUser = [...chat.history.slice(0, chat.history.indexOf(item))].reverse().find(entry => entry.role === "user");
+        const feedbackMessage = item.feedbackMessage || previousUser?.content || "";
+        if (feedbackMessage) {
+          const feedback = document.createElement("div");
+          feedback.className = "chat-feedback";
+          if (item.feedbackSubmitted) {
+            const saved = document.createElement("span");
+            saved.className = "foot";
+            saved.textContent = "Dziękuję — ocena odpowiedzi została zapisana (" + item.feedbackRating + "/5).";
+            feedback.append(saved);
+          } else {
+            const prompt = document.createElement("span");
+            prompt.className = "foot";
+            prompt.textContent = "Czy ta odpowiedź była pomocna?";
+            feedback.append(prompt);
+            for (let rating = 1; rating <= 5; rating += 1) {
+              const rate = document.createElement("button");
+              rate.type = "button";
+              rate.className = "feedback-rating";
+              rate.textContent = String(rating);
+              rate.setAttribute("aria-label", "Oceń odpowiedź na " + rating + " z 5");
+              rate.addEventListener("click", async () => {
+                if (rate.disabled || item.feedbackSubmitted) return;
+                feedback.querySelectorAll("button").forEach(button => { button.disabled = true; });
+                try {
+                  await requestJSON("/api/neural/feedback", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      message: feedbackMessage,
+                      answer: item.content,
+                      rating,
+                      role: currentRole,
+                      context: window.WNProjectContext?.() || "",
+                      historyCount: chat.history.length
+                    })
+                  });
+                  item.feedbackSubmitted = true;
+                  item.feedbackRating = rating;
+                  saveChats();
+                  renderHistory();
+                } catch (error) {
+                  const notice = document.createElement("span");
+                  notice.className = "error";
+                  notice.textContent = "Nie zapisano oceny: " + error.message;
+                  feedback.append(notice);
+                  feedback.querySelectorAll("button").forEach(button => { button.disabled = false; });
+                }
+              });
+              feedback.append(rate);
+            }
+          }
+          article.append(feedback);
+        }
+      }
+      output.append(article);
     }
     output.scrollTop = output.scrollHeight;
   }
@@ -143,7 +199,7 @@
         body: JSON.stringify({ role: currentRole, message: text, history, conversationId: chat.conversationId, context: window.WNProjectContext?.() || "", mode: document.querySelector("#brainMode")?.value || "balanced", creativity: Number(document.querySelector("#brainCreativity")?.value || 55) })
       });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Serwer nie zwrócił odpowiedzi AI.");
-      chat.history.push({ role: "assistant", content: data.answer });
+      chat.history.push({ role: "assistant", content: data.answer, feedbackMessage: text, feedbackSubmitted: false });
       chat.database = data.database === true;
       saveChats();
       if (!chat.database) {
