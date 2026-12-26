@@ -164,6 +164,7 @@
       // Ustawienia właściciela nie mogą zależeć od wolnego lub chwilowo niedostępnego
       // endpointu tożsamości, który może dodatkowo wywoływać model językowy.
       setOwnerControlsEnabled(true);
+      window.dispatchEvent(new CustomEvent("wn:world-authenticated", { detail: { token: ownerToken } }));
       statusBox.textContent = "Agent aktywny. Każde zadanie wymaga Twojej zgody przed rozpoczęciem. Przegląd własnych zadań: "+(status.selfReviewEnabled?"włączony":"wyłączony")+". Agent pracuje tylko, gdy serwer jest uruchomiony.";
       selfReview.checked = status.selfReviewEnabled;
       if (autonomousAnalysis) autonomousAnalysis.checked = status.autonomousAnalysisEnabled === true;
