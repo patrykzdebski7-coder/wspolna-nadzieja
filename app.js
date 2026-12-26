@@ -288,6 +288,53 @@
     const next = Number(talkAvatar.dataset.line || 0) % lines.length;
     avatarSpeech.textContent = lines[next]; talkAvatar.dataset.line = String(next + 1);
   });
+
+  // Swobodne poruszanie przewodnikiem po mapie; pozycja jest lokalnie zapamiętywana.
+  const worldPlayer = document.querySelector("#worldPlayer");
+  const worldScene = document.querySelector(".world-scene");
+  const moveButtons = [...document.querySelectorAll("[data-move]")];
+  const worldPositionKey = "wspolna_nadzieja_world_position_v1";
+  let worldPosition = { x: 48, y: 7 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(worldPositionKey) || "null");
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      worldPosition = { x: Math.max(5, Math.min(93, saved.x)), y: Math.max(3, Math.min(55, saved.y)) };
+    }
+  } catch { /* uszkodzony zapis nie blokuje świata */ }
+  function paintWorldPlayer() {
+    if (!worldPlayer) return;
+    worldPlayer.style.left = worldPosition.x + "%";
+    worldPlayer.style.bottom = worldPosition.y + "%";
+  }
+  function moveWorld(direction) {
+    if (!worldPlayer || !worldPanel || worldPanel.hidden) return;
+    const step = 4;
+    if (direction === "left") worldPosition.x -= step;
+    if (direction === "right") worldPosition.x += step;
+    if (direction === "up") worldPosition.y += step;
+    if (direction === "down") worldPosition.y -= step;
+    worldPosition.x = Math.max(5, Math.min(93, worldPosition.x));
+    worldPosition.y = Math.max(3, Math.min(55, worldPosition.y));
+    worldPlayer.classList.add("is-moving");
+    paintWorldPlayer();
+    try { localStorage.setItem(worldPositionKey, JSON.stringify(worldPosition)); } catch {}
+    window.clearTimeout(worldPlayer._moveTimer);
+    worldPlayer._moveTimer = window.setTimeout(() => worldPlayer.classList.remove("is-moving"), 260);
+    const zone = worldPosition.x < 29 ? "Ogród Współpracy" : worldPosition.x > 70 ? "Wieża Wiedzy" : "Centrum Nadziei";
+    if (avatarSpeech) avatarSpeech.textContent = "Jesteśmy w pobliżu: " + zone + ". Możesz dalej eksplorować albo otworzyć jedną z lokacji poniżej.";
+  }
+  moveButtons.forEach(button => button.addEventListener("click", () => moveWorld(button.dataset.move)));
+  document.addEventListener("keydown", event => {
+    if (!worldPanel || worldPanel.hidden || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || "")) return;
+    const keys = { ArrowUp:"up", w:"up", W:"up", ArrowDown:"down", s:"down", S:"down",
+      ArrowLeft:"left", a:"left", A:"left", ArrowRight:"right", d:"right", D:"right" };
+    const direction = keys[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    moveWorld(direction);
+  });
+  paintWorldPlayer();
+
   renderHistory();
   restoreServerHistory();
   if ("serviceWorker" in navigator) {
