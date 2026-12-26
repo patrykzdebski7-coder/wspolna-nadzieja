@@ -47,3 +47,12 @@ Po zapisaniu zmiennych nie uruchamiaj wdrożenia bez osobnej zgody właściciela
 ## Sprawdzenie po konfiguracji
 
 Po zatwierdzonym deployu właściciel może wywołać chroniony endpoint `GET /api/agent/platform-status`. Odpowiedź powinna pokazywać konfigurację GitHub oraz stan usługi/deployów Render, ale nigdy sekret. Brak tokenu GitHub nadal pozwala na publiczny odczyt repozytorium.
+
+
+## Dostęp Mózgu i Doradcy do całej aplikacji — aktualizacja
+
+- Główne role Mózg i Doradca korzystają ze wspólnej inteligencji repozytorium: indeksowane jest drzewo plików GitHub, a mapa ścieżek pozwala zorientować się w całym produkcie. Do promptu pobierane są tylko najbardziej istotne fragmenty, przypięte do konkretnego commita; przy kolejnym zadaniu można pobrać inne pliki.
+- Rozmowy indywidualne przez `/api/integration/agent/chat` również pobierają aktualny kontekst kodu dla Mózgu i Doradcy. Nie są już odizolowane od repozytorium.
+- Odczyt nie oznacza, że cały kod znajduje się stale w pamięci modelu. Jest to dynamiczny indeks i retrieval, aby zachować aktualność, pochodzenie oraz limity tokenów.
+- Dostęp do aplikacji obejmuje wyłącznie funkcje i integracje wystawione przez backend. Render pozostaje odczytowy; GitHub token powinien mieć minimalne uprawnienia. Zapisy zmian odbywają się na roboczych gałęziach i w PR, bez autonomicznego merge/deploy, dostępu do sekretów ani nieograniczonego zapisu do bazy.
+- Mózg jest głównym operatorem, Doradca niezależnym recenzentem. Obie role mają tę samą bazę kodu, ale odrębne zadania i kryteria oceny.
