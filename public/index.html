@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/app-shell.css">
   <link rel="stylesheet" href="/overhaul.css">
   <link rel="stylesheet" href="/next-interface.css">
+  <link rel="stylesheet" href="/fairytale-interface.css">
   <title>Nadzieja AI — Wspólna Nadzieja</title>
   <meta name="color-scheme" content="dark">
 </head>
@@ -90,10 +91,15 @@
     </section>
     <section id="chatPanel" class="chat-workspace">
       <header class="chat-heading"><div class="chat-heading-copy"><span class="chat-eyebrow">WSPÓLNA NADZIEJA</span><h2 id="panelTitle">Mózg</h2><p id="chatSubtitle">Rozmowa, pomysły i wspólne rozwiązywanie problemów.</p></div><span class="chat-status"><i></i> Online</span></header>
+      <div class="chat-avatar-strip" aria-label="Pupun — towarzyszka rozmowy">
+        <img src="/avatar-guide.svg" alt="" class="chat-avatar-portrait">
+        <div class="chat-avatar-copy"><strong>Pupun</strong><span>Twoja towarzyszka AI · może czytać odpowiedzi na głos</span></div>
+        <button type="button" id="chatVoiceToggle" aria-pressed="false">♫ Włącz głos</button>
+      </div>
       <div id="output" class="chat-messages" aria-live="polite" aria-label="Historia rozmowy">Ładowanie rozmowy…</div>
       <details class="chat-settings"><summary>Ustawienia odpowiedzi</summary><div class="brain-controls">
         <label for="brainMode">Styl pracy</label>
-        <select id="brainMode"><option value="quick">Krótko</option><option value="balanced" selected>Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
+        <select id="brainMode"><option value="quick" selected>Krótko</option><option value="balanced">Standardowo</option><option value="deep">Dokładnie</option><option value="creative">Kreatywnie</option></select>
         <label for="brainCreativity">Kreatywność: <output id="brainCreativityValue">55</output>/100</label>
         <input id="brainCreativity" type="range" min="0" max="100" value="55">
       </div></details>
