@@ -44,5 +44,5 @@ $("worldMapToggle").addEventListener("click",()=>{$("worldMinimap").hidden=!$("w
 $("worldMapList").innerHTML=places.map(p=>'<button type="button" data-world-mapgo="'+p.id+'">'+p.name+'</button>').join("");
 $("worldMapList").addEventListener("click",e=>{const b=e.target.closest("[data-world-mapgo]");if(!b)return;const p=places.find(x=>x.id===b.dataset.worldMapgo);state.x=p.x;state.y=p.y;state.active=p.id;draw();update();$("worldMinimap").hidden=true;toast("Dotarłeś do: "+p.name)});
 $("worldDestinations").addEventListener("click",e=>{const b=e.target.closest("[data-world-go]");if(!b)return;const p=places.find(x=>x.id===b.dataset.worldGo);state.x=p.x;state.y=p.y;draw();update();toast("Przeniesiono do "+p.name+". Użyj przycisku odkrywania, aby poznać to miejsce.")});
-window.addEventListener("resize",resize);resize();update();requestAnimationFrame(frame);
+window.addEventListener("resize",resize);if("ResizeObserver" in window)new ResizeObserver(()=>{if(stage.clientWidth)resize()}).observe(stage);requestAnimationFrame(()=>{if(stage.clientWidth)resize()});update();requestAnimationFrame(frame);
 })();
