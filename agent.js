@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { AI_COLLABORATION_BOOTSTRAP } from "./ai-collaboration-bootstrap.js";
 import { constantTimeTokenMatch, validateIntegrationReply } from "./integration-security.js";
+import { dispatchMcpRequest } from "./mcp-bridge.js";
 import { runCognitiveCouncil, validateCouncilInput } from "./agent-council.js";
 import { researchPublicSources, validateResearchQuery } from "./research-engine.js";
 import { loadRenderReadOnlySnapshot } from "./platform-access.js";
@@ -504,6 +505,23 @@ export function registerAgent(app, { pool, isDbReady, askGroq, model }) {
     }
   });
 
+  // Stateless Streamable HTTP MCP bridge. Reuses the existing bearer auth and
+  // rate limit; exposes only enqueue-to-brain and read-own-result operations.
+  app.post("/mcp", requireIntegration, async (req, res) => {
+    try {
+      await ensureSchema();
+      const response = await dispatchMcpRequest(req.body, { pool, audit });
+      if (response.body === null) return res.status(response.status).end();
+      return res.status(response.status).json(response.body);
+    } catch (error) {
+      console.error("MCP bridge:", String(error.message || "error").slice(0, 180));
+      return res.status(503).json({
+        jsonrpc: "2.0",
+        id: req.body?.id ?? null,
+        error: { code: -32000, message: "MCP bridge is temporarily unavailable." }
+      });
+    }
+  });
 
   const BRIDGE_AGENT_ROLES = Object.freeze(["brain", "advisor", "engineer", "skeptic", "developer"]);
 
