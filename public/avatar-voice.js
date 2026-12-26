@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 const panel=$("#avatarPanel");
 if(!panel)return;
-const orb=$("#avatarOrb"),stage=panel.querySelector(".avatar-stage"),state=$("#avatarState"),input=$("#avatarMessage"),out=$("#avatarOutput");
+const orb=$("#avatarOrb"),stage=panel.querySelector(".avatar-stage"),state=$("#avatarState"),input=$("#avatarMessage"),out=$("#avatarOutput"),chatAvatarStrip=$(".chat-avatar-strip");
 const mic=$("#avatarMic"),send=$("#avatarSend"),stop=$("#avatarStop"),correct=$("#avatarCorrect");
 const lessonButton=$("#startLanguageLesson"),saveLesson=$("#saveLanguageLesson"),lessonOut=$("#languageLessonOutput");
 const AVATAR_ID_KEY="wn_avatar_conversation_id_v1",AVATAR_HISTORY_KEY="wn_avatar_history_v1";
@@ -74,11 +74,13 @@ function speak(text){
  utterance.lang=utterance.voice?.lang||"pl-PL";
  utterance.rate=Number($("#avatarRate")?.value||saved.rate||profile.rate);
  utterance.pitch=Number(saved.pitch??profile.pitch);
- utterance.onstart=()=>{setVisual("speaking");status(VOICE_PROFILES[key].label+" mówi…");};
- utterance.onend=()=>{setVisual("");status("Gotowa do rozmowy");};
- utterance.onerror=()=>{setVisual("");status("Nie udało się odtworzyć głosu. Odpowiedź pozostaje widoczna.");};
+ utterance.onstart=()=>{setVisual("speaking");chatAvatarStrip?.classList.add("speaking");status(VOICE_PROFILES[key].label+" mówi…");};
+ utterance.onend=()=>{setVisual("");chatAvatarStrip?.classList.remove("speaking");status("Gotowa do rozmowy");};
+ utterance.onerror=()=>{setVisual("");chatAvatarStrip?.classList.remove("speaking");status("Nie udało się odtworzyć głosu. Odpowiedź pozostaje widoczna.");};
  speechSynthesis.speak(utterance);
 }
+window.WNAvatarSpeak = speak;
+window.WNAvatarStopSpeaking = () => { if(window.speechSynthesis) speechSynthesis.cancel(); chatAvatarStrip?.classList.remove("speaking"); setVisual(""); };
 async function request(url,body){
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
