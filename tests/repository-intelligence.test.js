@@ -152,8 +152,8 @@ test("provides a repository-wide path map while retrieving the most relevant sou
   ];
   const result = await buildRepositoryContext({ message: "Mózg Doradca kod repozytorium", repository: "owner/repo", ref: "main", fetchImpl: mockFetch(routes), maxChars: 12000 });
   assert.match(result.context, /MAPA REPOZYTORIUM/);
-  assert.match(result.context, /public\\/world\\.js/);
-  assert.match(result.context, /platform-access\\.js/);
+  assert.ok(result.context.includes("public/world.js"));
+  assert.ok(result.context.includes("platform-access.js"));
   assert.ok(result.provenance.indexedFiles >= 12);
 });
 
