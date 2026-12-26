@@ -50,3 +50,13 @@ Jedna aplikacja „Nadzieja AI” — nie osobne projekty. Kraina Nadziei, czat,
 
 ## Następny konkretny krok
 Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, następnie zaprojektować bezpieczne odzyskiwanie archiwum i poprawić komunikaty statusu zapisu. Równolegle przygotować procedurę kopii PostgreSQL. Każdy wykonany krok dopisać do tego pliku z datą i SHA.
+
+
+## Aktualizacja wykonawcza — 2026-12-26 18:43
+- Wykryto istotny błąd procesu: produkcyjny frontend ładuje `/public/app.js`, a nie główny `app.js`. Wcześniejsze zmiany archiwizacji wykonane tylko w pliku głównym nie zmieniały aktywnego interfejsu. Od teraz frontend produkcyjny sprawdzać w `public/`.
+- Poprawiono właściwy `public/app.js`: przy starcie lokalna historia jest odświeżana z PostgreSQL także wtedy, gdy liczba wiadomości jest taka sama (wcześniej warunek wymagał większej liczby i mógł zachować nieaktualną kopię). Przywracanie nadal chroni wiadomości wpisane w trakcie żądania i sprawdza rolę.
+- Zwiększono wersję pamięci podręcznej Service Workera z v19 do v20, aby telefony pobrały świeży frontend.
+- Commit frontend: `7b725d996eb6f718efcb17b12dd28222b2d3a713`.
+- Commit cache PWA: `da2835be8fb3eb18a5a595b690626a9ebce9d33d`.
+- Deploy dla dokumentacji `ff42675` potwierdzony jako `live`. Deploy frontendu `7b725d9` był jeszcze `build_in_progress`, a deploy cache `da2835b` `queued` podczas ostatniego odczytu; sprawdzić ponownie przed oznaczeniem jako live.
+- Uwaga: główny `app.js` nie jest aktualnie plikiem używanym przez `public/index.html`; nie traktować zmian tylko w nim jako poprawki UI.
