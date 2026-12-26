@@ -34,3 +34,13 @@ test("open world controls have mobile responsive styling", () => {
   assert.match(styles, /@media\(max-width:620px\)/);
   assert.match(styles, /touch-action/);
 });
+
+test("world guide uses the existing persistent AI chat API without unsafe HTML rendering", () => {
+  assert.match(html, /id="worldNpcForm"/);
+  assert.match(html, /id="worldNpcMessages"/);
+  assert.match(world, /fetch\("\/api\/chat"/);
+  assert.match(world, /conversationId:npcConversationId/);
+  assert.match(world, /data\.database/);
+  assert.match(world, /document\.createTextNode/);
+  assert.match(styles, /\.world-npc/);
+});
