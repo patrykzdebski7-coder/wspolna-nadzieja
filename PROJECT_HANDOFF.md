@@ -113,3 +113,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Commity tej iteracji: `0be08cf` (HTML), `71b0edb` (CSS), `112c7cd` (połączenie z API), test `open-world.test.js` dopisany w kolejnym commicie.
 - CI dla poprzedniego SHA `ca3d8f7` pokazało, że test `tests/entrepreneur-sales-pipeline.test.js` nadal odwoływał się do cache v21, mimo że bieżący plik na gałęzi ma już oczekiwanie v22; ten run był więc starszy od późniejszej poprawki. Dla SHA `c3e3194` wszystkie cztery workflow były w toku w chwili odczytu. Po zmianach przewodniczki trzeba ponownie sprawdzić workflow dla najnowszego SHA.
 - PR #136 pozostaje otwarty i niescalony. Produkcja pozostaje nietknięta; nie wdrażać przed zielonym CI i sprawdzeniem.
+
+
+## Aktualizacja — 2026-12-26: awatar przewodniczki i kontrola CI
+- Panel przewodniczki AI wykorzystuje istniejący zasób `/avatar-guide.svg` (Pupun), zamiast zastępczej ikony. Dodano kadrowanie portretu w CSS.
+- Commity: `deab31a` (HTML: awatar), `0b773b1` (CSS: portret).
+- Weryfikacja istniejącego API: `POST /api/chat` przyjmuje `role`, `message`, `history`, `conversationId`, `mode`; zwraca `answer/reply`, `database` i identyfikator rozmowy. Nowy panel wykorzystuje dokładnie ten endpoint, identyfikator rozmowy zapisuje lokalnie, a status UI rozróżnia zapis potwierdzony od niepotwierdzonego.
+- Wcześniejsze workflow dla SHA `88ebb4903dd9c1bd5322d284bfc3a1b7cf1155e1`: Chat and application tests = success; Agent implementation checks = success. CI i Build Android APK były jeszcze w toku przy ostatnim odczycie. Dla SHA `112c7cd1126862fa72c8783d6e8a26c7755d3a35` wszystkie cztery workflow były w toku. Po ostatnich zmianach portretu nie było jeszcze widocznych workflow dla SHA `0b773b15655ae0b91e198930bd8bc245833db6ab`.
+- Aktualny commit gałęzi na moment zapisu: `0b773b15655ae0b91e198930bd8bc245833db6ab`. PR #136 otwarty, niescalony; produkcja niezmieniona.
+- Kolejne zadania: sprawdzić workflow dla najnowszego SHA; rozwiązać ewentualne awarie testów; następnie zintegrować NPC z akcjami/agentami i prawdziwymi funkcjami pamięci, a nie tylko przełączać do kart; przejrzeć mobilne UX i dostępność; nie wdrażać przed zielonym CI.
