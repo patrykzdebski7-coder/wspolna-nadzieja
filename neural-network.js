@@ -41,16 +41,18 @@ function clamp(value, min, max) {
   return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : 0;
 }
 
-export function extractNeuralFeatures({ message = "", role = "brain", context = "", historyCount = 0 } = {}) {
+export function extractNeuralFeatures({ message = "", answer = "", role = "brain", context = "", historyCount = 0 } = {}) {
   const text = String(message).slice(0, 10000);
   const lower = text.toLocaleLowerCase("pl");
+  const response = String(answer).slice(0, 10000);
+  const responseLower = response.toLocaleLowerCase("pl");
   return [
     Math.min(1, text.length / 1200),
     /[?？]/.test(text) ? 1 : 0,
     /\b(function|const|let|class|import|api|kod|błąd|error)\b/i.test(text) ? 1 : 0,
     /\b(lista|kroki|plan|porównaj|wymień|analiza)\b/i.test(lower) ? 1 : 0,
     /\b(pilne|natychmiast|awaria|nie działa|pomocy)\b/i.test(lower) ? 1 : 0,
-    String(context).trim() ? 1 : 0,
+    Math.min(1, response.length / 1800) * (/[.!?]/.test(response) ? 1 : 0.5),
     role === "advisor" ? 1 : 0,
     Math.min(1, Math.max(0, Number(historyCount) || 0) / 12)
   ];
