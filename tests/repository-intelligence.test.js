@@ -175,3 +175,31 @@ test("reads the complete requested file within the context budget", async () => 
   assert.match(result.context, /export function second/);
   assert.match(result.context, /export function third/);
 });
+
+
+test("always includes the durable project handoff for Brain and Advisor context", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    { type: "blob", path: "PROJECT_HANDOFF.md", sha: "handoff-blob", size: 300 },
+    { type: "blob", path: "agent.js", sha: "agent-blob", size: 300 },
+    { type: "blob", path: "server.js", sha: "server-blob", size: 300 },
+    ...Array.from({ length: 14 }, (_, i) => ({ type: "blob", path: "src/module-" + i + ".js", sha: "module-" + i, size: 300 }))
+  ];
+  const routes = [
+    ["/commits/main", { sha: "handoffcommit", commit: { tree: { sha: "handofftree" } } }],
+    ["/git/trees/handofftree", { truncated: false, tree: files }],
+    ["handoffcommit/PROJECT_HANDOFF.md", "# Full project history\\nDecisions, previous work, tests and next steps."],
+    ["handoffcommit/agent.js", "export function brain() {}"],
+    ["handoffcommit/server.js", "export function server() {}"]
+  ];
+  const result = await buildRepositoryContext({
+    message: "Mózg i Doradca",
+    repository: "owner/repo",
+    ref: "main",
+    fetchImpl: mockFetch(routes),
+    maxChars: 8500
+  });
+  assert.match(result.context, /FILE PROJECT_HANDOFF\\.md/);
+  assert.match(result.context, /Full project history/);
+  assert.ok(result.provenance.files.some(file => file.path === "PROJECT_HANDOFF.md"));
+});
