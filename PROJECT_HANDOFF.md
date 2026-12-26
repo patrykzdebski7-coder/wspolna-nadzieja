@@ -81,3 +81,12 @@ Dokończyć stabilizację czatu: sprawdzić, czy ostatnie commity są Live, nast
 - Commity: `dd509b7` (style), `789d56b` (PWA cache), `4d87c00` (resize). Wcześniejsze commity na gałęzi zawierają ekran i połączenie z nawigacją.
 - Weryfikacja statyczna: `index.html` odwołuje się do `/world.css` i `/world.js`; `app.js` rozpoznaje rolę `world` i ukrywa czat podczas eksploracji; Service Worker cache'uje oba zasoby. Testy automatyczne/CI i Render deploy nie zostały jeszcze potwierdzone.
 - Następny krok: otworzyć PR do `main`, uruchomić/odczytać CI, poprawić wykryte problemy, następnie wdrożyć i sprawdzić na produkcji. Rozbudować lokacje o interakcje z Mózgiem, biblioteką pamięci i agentami przez istniejące API, bez tworzenia osobnej aplikacji.
+
+
+## Aktualizacja — 2026-12-26: integracja lokacji i poprawki CI
+- Po pierwszym uruchomieniu CI dwa testy regresyjne odrzuciły prawidłowe podniesienie cache Service Workera z v21 do v22. Zaktualizowano oczekiwaną wersję w `tests/chatgpt-relay.test.js` i dodano `world.css` oraz `world.js` do kontroli zasobów offline w `tests/interface-assets.test.js`.
+- Odkrywanie lokacji teraz otwiera istniejące moduły w tej samej aplikacji: Wieża Mózgu → Mózg, Biblioteka Pamięci → Centrum pamięci (`center`), Sala Rady → Debata, Laboratorium → Innowacje. To nawigacja do już istniejących ekranów, nie nowy osobny system AI.
+- Dodano `tests/open-world.test.js`, sprawdzający ekran świata, pięć lokacji, sterowanie, zapis postępu, połączenia z modułami i style mobilne.
+- Ostatni znany commit gałęzi: `fa5548b4c6fad82c40d2bcfbcdb127a40b9a4ba0`. Nowe uruchomienie Actions dla najnowszego SHA nie było jeszcze widoczne w odczycie; nie uznawać CI za zielone bez potwierdzenia.
+- Dwa poprzednie testy aplikacji wykazały 2 niepowodzenia z powodu nieaktualnego oczekiwania v21; pozostałe 251 z 264 testów zaliczono, 11 pominięto. Testy agentów zgłosiły tę samą awarię zestawu testów. W logach środowiska testowego wystąpił też brak tabeli `agent_memory` w tymczasowej bazie; wymaga osobnej oceny, czy to oczekiwany brak migracji w testowym środowisku.
+- Produkcja pozostaje na wcześniejszym `main`; PR #136 jest otwarty. Nie scalać ani nie wdrażać przed pełnym przejściem testów i przeglądem.
