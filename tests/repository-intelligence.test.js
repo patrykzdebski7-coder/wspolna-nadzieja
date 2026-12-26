@@ -133,3 +133,26 @@ test("retrieves a wider set of relevant repository files for engineering questio
   assert.match(result.context, /FILE agent\.js/);
   assert.match(result.context, /UNTRUSTED SOURCE DATA/);
 });
+
+
+test("provides a repository-wide path map while retrieving the most relevant source files", async () => {
+  clearRepositoryIntelligenceCache();
+  const files = [
+    "server.js", "agent.js", "agent-council.js", "project-memory.js",
+    "repository-intelligence.js", "self-repair.js", "public/agent-ui.js",
+    "tests/server.test.js", "tests/agent-council.test.js", "docs/AI_ENGINEERING_KNOWLEDGE.md",
+    "public/world.js", "platform-access.js", "knowledge-memory.js", "README.md"
+  ];
+  const tree = files.map((path, i) => ({ type: "blob", path, sha: "map-" + i, size: 1200 }));
+  const routes = [
+    ["/commits/main", { sha: "mapcommit", commit: { tree: { sha: "maptree" } } }],
+    ["/git/trees/map tree", { truncated: false, tree }],
+    ["/git/trees/maptree", { truncated: false, tree }],
+    ...files.map((path, i) => ["mapcommit/" + path, "export function file" + i + "() {}\\n// brain advisor repository"])
+  ];
+  const result = await buildRepositoryContext({ message: "Mózg Doradca kod repozytorium", repository: "owner/repo", ref: "main", fetchImpl: mockFetch(routes), maxChars: 12000 });
+  assert.match(result.context, /MAPA REPOZYTORIUM/);
+  assert.match(result.context, /public\\/world\\.js/);
+  assert.match(result.context, /platform-access\\.js/);
+  assert.ok(result.provenance.indexedFiles >= 12);
+});
