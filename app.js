@@ -8,6 +8,7 @@
   const debatePanel = document.querySelector("#debatePanel");
   const councilPanel = document.querySelector("#councilPanel");
   const studioPanel = document.querySelector("#studioPanel");
+  const worldPanel = document.querySelector("#worldPanel");
   const topic = document.querySelector("#topic");
   const debateOutput = document.querySelector("#debateOutput");
   const sendButton = document.querySelector("#send");
@@ -17,7 +18,7 @@
   }
 
   const STORAGE_KEY = "wspolna_nadzieja_chats_v2";
-  let role = "brain", sending = false, debating = false;
+  let role = "world", sending = false, debating = false;
   let chats = loadChats();
 
   function loadChats() {
@@ -101,14 +102,16 @@
     if (sending || debating) return;
     role = button.dataset.tab;
     tabs.forEach(tab => tab.classList.toggle("active", tab === button));
-    const isDebate = role === "debate", isCouncil = role === "council", isStudio = role === "studio", isBusiness = role === "business";
-    chatPanel.hidden = isDebate || isCouncil || isStudio || isBusiness; debatePanel.hidden = !isDebate;
+    const isWorld = role === "world", isDebate = role === "debate", isCouncil = role === "council", isStudio = role === "studio", isBusiness = role === "business";
+    document.body.dataset.theme = role;
+    if (worldPanel) worldPanel.hidden = !isWorld;
+    chatPanel.hidden = isWorld || isDebate || isCouncil || isStudio || isBusiness; debatePanel.hidden = !isDebate;
     if (councilPanel) councilPanel.hidden = !isCouncil;
     if (studioPanel) studioPanel.hidden = !isStudio;
     const businessPanel = document.querySelector("#businessPanel");
     if (businessPanel) businessPanel.hidden = !isBusiness;
-    if (title && !isDebate && !isCouncil && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
-    if (!isDebate && !isCouncil && !isStudio && !isBusiness) renderHistory();
+    if (title && !isWorld && !isDebate && !isCouncil && !isStudio && !isBusiness) title.textContent = role === "brain" ? "Mózg" : "Doradca";
+    if (!isWorld && !isDebate && !isCouncil && !isStudio && !isBusiness) renderHistory();
   }));
   sendButton.addEventListener("click", sendMessage);
   message.addEventListener("keydown", event => {
@@ -277,6 +280,14 @@
     }
     renderHistory();
   }
+  document.body.dataset.theme = "world";
+  const talkAvatar = document.querySelector("#talkAvatar");
+  const avatarSpeech = document.querySelector("#avatarSpeech");
+  if (talkAvatar && avatarSpeech) talkAvatar.addEventListener("click", () => {
+    const lines = ["Jestem tutaj. Możemy wspólnie planować, rozmawiać i rozwijać kolejne miejsca tego świata.", "Każdy moduł ma własny charakter. Wybierz miejsce na mapie, a przejdziemy tam razem.", "Ten świat ma rosnąć dzięki naszym działaniom. Co dziś stworzymy?"];
+    const next = Number(talkAvatar.dataset.line || 0) % lines.length;
+    avatarSpeech.textContent = lines[next]; talkAvatar.dataset.line = String(next + 1);
+  });
   renderHistory();
   restoreServerHistory();
   if ("serviceWorker" in navigator) {
