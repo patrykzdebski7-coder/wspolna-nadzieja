@@ -317,22 +317,9 @@ test("MCP endpoint authenticates, initializes and advertises only restricted bri
   const listBody = await listed.json();
   assert.deepEqual(
     listBody.result.tools.map(tool => tool.name),
-    ["get_bridge_status", "ask_cognitive_council", "chat_with_agent", "send_agent_message", "read_agent_message", "read_agent_inbox", "acknowledge_agent_message", "read_advisor_inbox", "acknowledge_advisor_message", "send_advisor_message"]
+    ["send_message_to_brain", "get_brain_message_result"]
   );
   assert.ok(listBody.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
-
-  const status = await fetch(bridge.url + "/mcp", {
-    method: "POST",
-    headers: bridge.headers,
-    body: JSON.stringify({
-      jsonrpc: "2.0", id: 3, method: "tools/call",
-      params: { name: "get_bridge_status", arguments: {} }
-    })
-  });
-  assert.equal(status.status, 200);
-  const statusBody = await status.json();
-  assert.equal(statusBody.result.structuredContent.status, "ready");
-  assert.ok(statusBody.result.structuredContent.restrictions.includes("no_deploy"));
 
   const unknown = await fetch(bridge.url + "/mcp", {
     method: "POST",
